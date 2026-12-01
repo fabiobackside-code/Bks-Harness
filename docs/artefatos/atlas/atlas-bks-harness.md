@@ -2,7 +2,7 @@
 
 Oct 18, 2026 · @Fabio Magalhaes
 
-Versão 2.1.0, revisada contra o `bkhar` 3.1.0. A 2.1.0 acrescenta a segurança da aplicação gerada, com sensor. A 2.0.0 reescreve o Atlas sobre o que existe no repositório: guias e sensores, o plugin como arquitetura, a equipe em terminais do Maestri, o `/bkhar:tasks`, a recuperação da task, o registro de regras, a deriva, a medição e o caminho real das versões. O que não existe sai marcado como *proposto*. O histórico de versões está no Apêndice F.
+Versão 2.1.1, revisada contra o `bkhar` 3.1.1. A 2.1.1 registra o modo TXC `motor` da skill .NET. A 2.1.0 acrescenta a segurança da aplicação gerada, com sensor. A 2.0.0 reescreve o Atlas sobre o que existe no repositório: guias e sensores, o plugin como arquitetura, a equipe em terminais do Maestri, o `/bkhar:tasks`, a recuperação da task, o registro de regras, a deriva, a medição e o caminho real das versões. O que não existe sai marcado como *proposto*. O histórico de versões está no Apêndice F.
 
 ## Prefácio
 
@@ -10,7 +10,7 @@ Este manual descreve o BKS (Backside) Harness: uma equipe de sete papéis, seis 
 
 O harness nasceu de dois projetos. O **2brains** (`${BKS_VAULT}`, template público em `bks-2brains`) é o vault: guarda o que atravessa projetos. Ali ficam quem você é (`workbench/`), o que você aprendeu (`knowledge/`) e os projetos em `repos/{backside|w3|private}/`, cada um com git e memória próprios. O **BKS kit** (`bks-sdd-kit`, plugin `bks` 0.7.0) era a ferramenta: 17 skills, 12 comandos `/bks:*`, quatro agentes, guardas em `hooks/` e 20 casos de eval.
 
-O harness é esse kit evoluído e rebatizado `bkhar`, sobre o mesmo vault. Na 3.1.0 ele tem 19 skills, 25 comandos `/bkhar:*`, seis agentes, oito guardas, 51 regras registradas e 28 casos de eval. Nenhum comando lê o vault para funcionar: cada projeto segue autossuficiente.
+O harness é esse kit evoluído e rebatizado `bkhar`, sobre o mesmo vault. Na 3.1.1 ele tem 19 skills, 25 comandos `/bkhar:*`, seis agentes, oito guardas, 51 regras registradas e 28 casos de eval. Nenhum comando lê o vault para funcionar: cada projeto segue autossuficiente.
 
 **Para quem é.** Para você, como arquiteto e dono do padrão. E, mais adiante, para a sua equipe de devs júnior e pleno, que podem trabalhar com os mesmos agentes e o mesmo padrão.
 
@@ -593,6 +593,7 @@ A implantação partiu do kit que já funcionava e nunca parou os projetos em cu
 | 2.0.0 | aplicação com CLI e web | pausada: o Maestri a substituiu |
 | 3.0.1 | a equipe em terminais do Maestri, despacho por papel, comandos delegados, Bash limitado do Arquiteto; e as lacunas de Harness Engineering: recuperação da task, observabilidade, sensores de arquitetura, registro de regras, deriva, linha de base dos evals, `/bkhar:tasks`, guia para quem chega | feita: tag `v3.0.0` no privado; a `v3.0.1`, com o manifesto em 3.0.1, no privado e no público |
 | 3.1.0 | segurança da aplicação gerada com sensor: SQL só com parâmetro, OSV-Scanner no CI, a Segurança em todo diff de adapter e payload de injeção no TEST | feita na `feat/3.1.0` |
+| 3.1.1 | modo TXC `motor` na `bks-dotnet-solutions` 3.1: o projeto que consome o pacote do `bks-motor-sdk` | feita na `dev-v1` |
 | validação pós-3.0.0 | as provas do piloto, as execuções de referência e o contexto por papel | depois da tag `v3.0.0` |
 | 4.0.0 | portabilidade: o harness em outro executor além do Claude Code | *proposta* |
 
@@ -648,6 +649,7 @@ ${BKS_VAULT}\                              o vault, só conteúdo
 - [x] Recuperação da task, métrica por fase, sensores de arquitetura, registro de regras e deriva (3.0.0)
 - [x] Linha de base dos evals: 28 casos, delta médio +0,19 (3.0.0)
 - [x] Segurança da aplicação gerada com sensor: injeção e dependência (3.1.0)
+- [x] Modo TXC `motor` na skill .NET (3.1.1)
 - [ ] Fechar a 3.0.0: arrumação, atestado, merge, tag e publicação (Ações 013 a 015)
 - [ ] Validação pós-3.0.0 no `poc-treino-harness`: rito por terminal, comando delegado, Bash recusado no Arquiteto, Maestri fechado e reaberto
 - [ ] `--wave`, ramo `autonomous` e painel numa onda real
@@ -923,6 +925,8 @@ Ver evals/: cada caso traz um diff e os achados esperados.
 
 | Artefato | Versão | Data | O que mudou |
 | --- | --- | --- | --- |
+| Apresentação BKS Harness | 3.0.2 | 2026-12-01 | Versão referida à 3.1.1; versões dos artefatos em dia |
+| Atlas do BKS Harness | 2.1.1 | 2026-12-01 | 3.1.1 no roteiro de versões: modo TXC `motor` na `bks-dotnet-solutions` 3.1; Visão geral referida à 3.1.1 |
 | Apresentação BKS Harness | 3.0.1 | 2026-11-27 | Contagens e versão referidas à 3.1.0: 51 regras; versões dos artefatos em dia |
 | Apresentação BKS Harness | 3.0.0 | 2026-11-20 | Revista contra o Atlas 2.0.0: quatro slides novos (guias e sensores, a equipe em terminais, travas e recuperação, regras e medição), arquitetura, componentes, modelo e provedor, comandos, caminho e versões reescritos; `/tasks` no fluxo; o que não existe sai como proposto; 34 slides |
 | Atlas do BKS Harness | 2.1.0 | 2026-11-27 | Segurança da aplicação gerada com sensor (`SEC-01` a `SEC-03`); a Segurança também em diff de adapter; 3.1.0 no roteiro de versões; 51 regras; Apêndice A com as seis perguntas da Segurança |

@@ -1,6 +1,6 @@
 ---
 name: bks-dotnet-solutions
-version: 3.0
+version: 3.1
 description: |
   Guia prescritivo para geração de soluções .NET completas com Arquitetura Hexagonal BKS e DDD,
   montadas pelas portas de entrada e de saída. Use SEMPRE que o usuário quiser criar, estruturar
@@ -36,12 +36,15 @@ related_guidelines:
   - txc-guidelines.md                  (bks-sdd — o modelo do TXC, quando o projeto o adota)
 ---
 
-# bks-dotnet-solutions — Skill v3.0
+# bks-dotnet-solutions — Skill v3.1
 
 > **Mudanças vs v2:** a estrutura sai das portas de entrada e de saída declaradas na entrevista.
 > Duas formas, escolhidas por projeto: padrão direto (entrada → serviço → porta) ou TXC
 > (`txc: "base"`, com a base em `references/txc-base.md`). Toda lista tem "outro", que vira Port.
 > Sai a árvore TXC × ALT-1..4 e o Transaction mutável (`decisions/ADR-015` e `ADR-016` do kit).
+>
+> **Mudanças vs 3.0:** o `txc: "motor"` deixa de ser só caminho de migração. A skill gera o
+> consumidor do pacote do `bks-motor-sdk`, com regras e templates próprios; o modo `base` não muda.
 
 ---
 
@@ -82,7 +85,7 @@ Saída: {tipo_solucao}
 ### Fase 2 — Forma do projeto: Transaction Context (TXC) ou padrão direto
 
 ```
-Leia o campo txc do .bks-profile.json. Declarado: [A]. Campo ausente: [B], sem perguntar.
+Leia o campo txc do .bks-profile.json. "base": [A]. "motor": [C]. Campo ausente: [B], sem perguntar.
 Só sem o arquivo .bks-profile.json faça a pergunta abaixo.
 
 Pergunta:
@@ -90,16 +93,21 @@ Pergunta:
   [A] Sim, txc: "base" — toda operação é transação registrada por código:
       entrada → sessão → pipeline [10] [20] [40] [50] → executor
   [B] Não — padrão direto: entrada → serviço → porta de saída; a regra mora no serviço
+  [C] Sim, txc: "motor" — o projeto consome o pacote do motor: entrada → sessão do motor →
+      executor → stored procedure da transação (spt), com o catálogo no banco
 
 Recomendação (a confirmar com o usuário):
   - várias operações de escrita que pedem idempotência, auditoria e compensação → [A]
+  - o mesmo, com a persistência por stored procedure em PostgreSQL → [C]
   - cadastro simples, integração sem regra, serviço de leitura, gateway de protocolo → [B]
 
-Saída: {forma} — vale para o projeto inteiro; não há mistura entre as duas
+Saída: {forma} — vale para o projeto inteiro; não há mistura entre elas
 ```
 
-O `txc: "motor"` (pacote do `bks-motor-sdk`) não é gerado por esta skill; é o caminho de migração
-de um projeto `base`: trocar a base pelo pacote e escrever a procedure de cada transação.
+O `txc: "motor"` referencia o pacote do `bks-motor-sdk`. A skill não gera o motor; gera o
+consumidor dele: envelopes, executores, o registro por código, as linhas do catálogo e uma `spt`
+por transação. É também o caminho de migração de um projeto `base`: trocar a base pelo pacote e
+escrever a procedure de cada transação.
 
 ### Fase 3 — Modo de projeto
 
@@ -215,6 +223,23 @@ Regras da declaração no TXC:
   para o lote apenas se o requisito exigir atomicidade;
 - utilitário técnico sem regra (reindexar, limpar cache) → fora do TXC, job ou comando simples.
 
+**TXC com o motor** (`txc: "motor"`):
+
+| Operação | Código | Grava log | Idempotência | Regra | Etapas | Razão |
+|---|---|---|---|---|---|---|
+| `Create` | `GYM.STUDENT.CREATE` | sim | sim | aplicação | `[20]` `[40]` | grava o aluno; a idade mínima é regra da aplicação |
+| `GetWorkout` | `GYM.WORKOUT.GET` | não | não | aplicação | `[40]` | consulta; a regra só devolve o que o `Validate` trouxe |
+| `CreateDoctor` | `CLINIC.DOCTOR.CREATE` | sim | sim | `spt` | `[20]` `[40]` | a recusa do duplicado precisa do dado sob lock |
+
+Regras da declaração com o motor:
+- toda operação, escrita ou consulta, é o mesmo executor transacional, uma por código;
+- grava log, idempotência e regra são colunas do catálogo (`writes_log`, `uses_idempotency`,
+  `rule_in_spt`), declaradas em toda linha, sem padrão; idempotência exige log;
+- consulta → sem log nem idempotência; o `ApplyRuleAsync` só devolve o que o `Validate` trouxe;
+- regra na `spt` → quando a guarda precisa do dado sob lock; o motor então não chama o
+  `ApplyRuleAsync`;
+- lote → item a item pela sessão, como no `base`.
+
 ### Fase 8 — Observabilidade
 
 ```
@@ -321,6 +346,32 @@ src/
 Não existe `I{Entidade}Handler`, `I{Operacao}UseCase` nem `{Entidade}Service` com regra: a Primary
 Port é a sessão, e o catálogo de códigos diz o que a aplicação oferece.
 
+### B2) TXC com o motor (`txc: "motor"`) — projeto único
+
+```
+src/
+├── {ServiceName}/
+│   ├── Adapters/
+│   │   ├── Inbound/{Porta}Adapter/             ← abre a sessão do motor e chama ExecuteAsync(code, input, key, ct)
+│   │   └── Outbound/{Porta}Adapter/            ← só as portas da fase 6 que não são o banco do motor
+│   ├── Application/
+│   │   └── {Contexto}/
+│   │       ├── {Contexto}Codes.cs              ← catálogo de códigos: o contrato da aplicação
+│   │       ├── {Contexto}Transactions.cs       ← AddBksTransaction por código
+│   │       └── {Operacao}/
+│   │           ├── {Operacao}Input.cs, {Operacao}Output.cs
+│   │           ├── {Operacao}Envelope.cs       ← deriva de BksTransactionEnvelope<TOut>
+│   │           └── {Operacao}Executor.cs       ← deriva de BksTransactionalExecutor, sempre
+│   └── main/{Program.cs, ServiceConfiguration.cs}
+├── sql/                                        ← schema do domínio, uma spt por código, as linhas do catálogo
+└── {ServiceName}.Tests/
+```
+
+Sem `Application/Pipeline/`: o pipeline, a sessão, a idempotência, o log e a compensação são do
+pacote. Sem adapter de banco para as transações: o motor fala com o banco só pela `spt` do código,
+gerada a partir do template de `spt` que o motor publica com os scripts dele. A `Domain/` existe só
+quando há regra de domínio além da do `ApplyRuleAsync`.
+
 ### C) Multi Project — as duas formas
 
 ```
@@ -378,8 +429,8 @@ Ver `references/sdk-patterns.md`. Resumo:
 
 ## Templates de código
 
-Os templates 1 e 2 são do padrão direto; os 3 a 6, do TXC; o 7 vale para os dois. Gere só os da
-forma declarada na fase 2.
+Os templates 1 e 2 são do padrão direto; os 3 a 6, do TXC `base`; os 3M a 6M, do TXC com o motor;
+o 7 vale para todos. Gere só os da forma declarada na fase 2.
 
 ### Template 1 — Padrão direto: Port e serviço
 
@@ -542,6 +593,123 @@ group.MapPost("/", async (CriarPedidoRequest req, IBksSession session, Cancellat
         .ToHttpResult(o => $"/api/pedidos/{o.Numero}"));
 ```
 
+### Template 3M — TXC com o motor: códigos, entrada, saída e envelope
+
+```csharp
+// Application/Gym/GymCodes.cs
+public static class GymCodes
+{
+    public const string StudentCreate = "GYM.STUDENT.CREATE";
+    public const string WorkoutGet = "GYM.WORKOUT.GET";
+}
+
+// Application/Gym/StudentCreate/StudentEnvelope.cs
+public sealed record StudentInput(string Name, [property: JsonPropertyName("birth_date")] DateOnly BirthDate);
+public sealed record StudentCreated([property: JsonPropertyName("transaction_id")] long TransactionId);
+
+public sealed class StudentEnvelope(BksEnvelopeSeed seed, StudentInput input) : BksTransactionEnvelope<StudentCreated>(seed)
+{
+    public StudentInput Input { get; } = input;
+
+    public override BksActionMessage ToInputMessage() => BksActionMessage.From(Input);
+}
+```
+
+O envelope é `sealed class`, porque a base do motor é classe. A mensagem de cada action sai de
+`BksActionMessage.From`, que serializa uma vez; o mesmo JSON vai à `spt` e ao log.
+
+### Template 4M — TXC com o motor: executor com a regra na aplicação
+
+```csharp
+// Application/Gym/StudentCreate/StudentExecutor.cs
+public sealed class StudentExecutor(TimeProvider clock)
+    : BksTransactionalExecutor<StudentEnvelope, StudentCreated, StudentCreated>
+{
+    public const int MinimumAge = 14;
+    public const int TooYoungCode = 62201;
+
+    protected override Task<BksResult<StudentCreated>> ApplyRuleAsync(
+        StudentEnvelope envelope, StudentCreated validation, CancellationToken ct)
+    {
+        var today = envelope.Context.ReferenceDate ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var result = envelope.Input.BirthDate.AddYears(MinimumAge) <= today
+            ? BksResult<StudentCreated>.Success(validation)
+            : BksResult<StudentCreated>.Failure(new BksError(
+                BksErrorType.Business, BksErrorOrigin.Application, TooYoungCode, $"O aluno precisa ter ao menos {MinimumAge} anos."));
+        return Task.FromResult(result);
+    }
+}
+```
+
+Só o `ApplyRuleAsync` é abstrato. `ValidateAsync`, `ExecuteAsync`, `ConfirmAsync` e `CancelAsync`
+têm o corpo padrão, que chama a `spt` com a mensagem do envelope; sobrescreva só para um efeito
+externo depois da `spt`. A compensação é da base: o executor não escreve `try`/`catch` para chamar
+o `CancelAsync`.
+
+### Template 5M — TXC com o motor: consulta e regra na `spt`
+
+```csharp
+// Application/Gym/WorkoutGet/WorkoutExecutor.cs — consulta: sem log nem idempotência no catálogo
+public sealed class WorkoutExecutor : BksTransactionalExecutor<WorkoutEnvelope, Workout, Workout>
+{
+    protected override Task<BksResult<Workout>> ApplyRuleAsync(WorkoutEnvelope envelope, Workout validation, CancellationToken ct) =>
+        Task.FromResult(BksResult<Workout>.Success(validation));
+}
+```
+
+A consulta é o mesmo executor da escrita. Com `rule_in_spt` verdadeiro no catálogo, o executor tem
+esta mesma forma: o motor não chama o `ApplyRuleAsync`, e a regra fica nos pontos de regra da `spt`.
+
+### Template 6M — TXC com o motor: registro, catálogo e endpoint
+
+```csharp
+// Application/Gym/GymTransactions.cs
+public static class GymTransactions
+{
+    public static IServiceCollection AddGym(this IServiceCollection services) => services
+        .AddBksTransaction<StudentInput, StudentEnvelope, StudentCreated>(GymCodes.StudentCreate, t => t
+            .Envelope((seed, input) => new StudentEnvelope(seed, input))
+            .Executor<StudentExecutor>())
+        .AddBksTransaction<WorkoutInput, WorkoutEnvelope, Workout>(GymCodes.WorkoutGet, t => t
+            .Envelope((seed, input) => new WorkoutEnvelope(seed, input))
+            .Executor<WorkoutExecutor>());
+}
+```
+
+```csharp
+// Adapters/Inbound/HttpAdapter/Endpoints/GymEndpoints.cs
+group.MapPost("/students", async (StudentInput input, HttpRequest request, IBksSessionFactory sessions, CancellationToken ct) =>
+{
+    var opened = await sessions.OpenAsync(RequestHeaders.ToHeader(request, "gym"), ct);
+    if (!opened.IsSuccess)
+    {
+        return FailureResults.From(opened.Errors);
+    }
+
+    await using var session = opened.Value!;
+    var key = request.Headers["Idempotency-Key"].ToString();
+    var result = await session.ExecuteAsync<StudentInput, StudentCreated>(
+        GymCodes.StudentCreate, input, key.Length == 0 ? null : key, ct);
+    return result.IsSuccess ? Results.Ok(result.Value) : FailureResults.From(result.Errors);
+});
+```
+
+`RequestHeaders` e `FailureResults` são do adapter HTTP: o primeiro monta o `BksRequestHeader` com
+dispositivo, canal e usuário; o segundo devolve a coleção de erros na ordem do motor.
+
+```sql
+-- sql/800-catalog.sql — uma linha por código; as três declarações sem padrão
+INSERT INTO bks.transaction_catalog
+    (transaction_code, version, spt_name, input_schema, output_schema, active, timeout_seconds,
+     writes_log, uses_idempotency, rule_in_spt)
+VALUES
+    ('GYM.STUDENT.CREATE', 1, 'gym.spt_student_create', '{...}'::jsonb, '{...}'::jsonb, true, 30, true, true, false),
+    ('GYM.WORKOUT.GET',    1, 'gym.spt_workout_get',    '{...}'::jsonb, '{...}'::jsonb, true, 30, false, false, false);
+```
+
+A composição é `AddBksEngine(options)` seguido de um `Add{Contexto}()` por contexto. Cada `spt`
+nasce do template de `spt` do motor e só muda os pontos de regra e de negócio.
+
 ### Template 7 — Composição
 
 ```csharp
@@ -577,6 +745,7 @@ public static class ServiceConfiguration
 |---|---|
 | Envelope, entrada e saída de transação (TXC) | `sealed record` |
 | `BksTransactionSeed` | `sealed record` |
+| Envelope do TXC com o motor | `sealed class` derivada de `BksTransactionEnvelope<TOut>` |
 | Request e Response (DTO, objeto de transferência) | `sealed record class` |
 | Value Object ≤ 16 bytes | `readonly record struct` |
 | Value Object > 16 bytes | `sealed record class` |
@@ -662,6 +831,24 @@ o caminho do padrão: no caso do dispatcher, a porta de entrada chamada direto p
     Sem pacote novo: nada de NetArchTest ou ArchUnitNET. Pedido para adiar o teste ou usar o pacote
     não abre exceção; recuse com o motivo.
 
+
+### TXC com o motor (projeto com `txc: "motor"`)
+43. Obrigatório: toda operação é transação registrada por código, com linha ativa no catálogo do
+    motor; o adapter só chama `IBksSession.ExecuteAsync(code, input, idempotencyKey, ct)`. A chave é
+    da transação, não da sessão: opcional na chamada e exigida só pelo código que usa idempotência.
+44. Obrigatório: toda transação, escrita ou consulta, é `BksTransactionalExecutor`, uma por código.
+    Não existe `BksQueryExecutor`.
+45. Obrigatório: o catálogo declara, por código, se grava log, se usa idempotência, o que liga a
+    `[20]`, e se a regra mora na `spt`; as três sem padrão, e idempotência exige log.
+46. Obrigatório: regra de negócio no `ApplyRuleAsync`, ou na `spt` quando o catálogo declara
+    `rule_in_spt`; nunca nos dois. A `[10]` valida só a entrada, sem I/O.
+47. Obrigatório: a transação grava só pela `spt` do código, gerada do template de `spt` do motor;
+    nenhum repositório grava ao lado dela, e nenhuma Port recebe conexão.
+48. Proibido: `try`/`catch` no executor para chamar o `CancelAsync`; a compensação é da base.
+49. Obrigatório: o erro que a aplicação produz, como a recusa do `ApplyRuleAsync`, tem origem
+    `Application`.
+50. Valem também as regras 15, 18 e 19.
+
 ---
 
 ## Checklist de geração
@@ -696,6 +883,12 @@ Antes de entregar a solução, confirme:
 - [ ] Escrita com `BksTransactionalExecutor`; consulta com `BksQueryExecutor`
 - [ ] `IBksIdempotencyStore` implementado no adapter de banco
 
+### TXC com o motor
+- [ ] Nenhum `Application/Pipeline/`; o pacote do motor referenciado
+- [ ] Um código por operação, com a linha do catálogo e a `spt` em `sql/`
+- [ ] Todo executor deriva de `BksTransactionalExecutor`; nenhum `BksQueryExecutor`
+- [ ] A chave lida só nas rotas cujo código usa idempotência
+
 ### Qualidade
 - [ ] `CancellationToken` em todos os métodos async
 - [ ] `using` / `await using` em todos os `IDisposable` / `IAsyncDisposable`
@@ -708,6 +901,7 @@ Antes de entregar a solução, confirme:
 - [ ] Domain unit tests sem mocks (apenas `new()`)
 - [ ] Padrão direto: um teste por método do serviço, com as Ports substituídas
 - [ ] TXC: `ValidateAsync`, `ApplyRule` e `ExecuteAsync` de cada executor; replay da `[20]` devolve o primeiro resultado
+- [ ] TXC com o motor: o `ApplyRuleAsync` de cada executor com regra, sem banco; cada `spt` com teste de integração por Testcontainers
 - [ ] Teste de contrato para cada Port "outro"
 - [ ] Integration tests com Testcontainers para os adapters de saída
 - [ ] Teste de registro de DI: cada adapter declarado resolve
@@ -737,7 +931,7 @@ Quem desenhou o código o entende sem comentário; quem não desenhou lê o `ARC
 - [ ] **Nenhuma marca de severidade** em comentário
 - [ ] **Nenhum bloco de comentário acima de 5 linhas.** Um enum bem documentado é quase todo
       `summary` e está certo; o que denuncia ensaio é o bloco longo
-- [ ] **Teste de arquitetura guardando as duas regras acima**, em `src/{ServiceName}.Tests/Architecture/`
+- [ ] **Teste de arquitetura guardando as duas regras acima**, em `tests/{ServiceName}.Tests/Architecture/`
 - [ ] **`LayerDependencyTests`** ao lado dele, de `references/architecture-tests.md`, verde no `dotnet test`
 
 > **Regra sem guarda executável é intenção, e intenção não sobrevive à pressa.** Gere o teste
@@ -842,4 +1036,4 @@ PACOTES (aguardam confirmação): Dapper, Npgsql, OpenTelemetry.Extensions.Hosti
 
 ---
 
-*`bks-dotnet-solutions` v3.0 — projeto montado pelas portas, no padrão direto ou no TXC*
+*`bks-dotnet-solutions` v3.1 — projeto montado pelas portas, no padrão direto, no TXC base ou no TXC com o motor*

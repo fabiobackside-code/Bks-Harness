@@ -2,7 +2,7 @@
 name: bks-tests
 description: >
   Escreve e revisa testes em qualquer stack (.NET, Python, TypeScript, Go) e, numa solution .NET,
-  cria o projeto único de testes xUnit dentro de src/ e leva a cobertura a 90%+ com conformidade
+  cria o projeto único de testes xUnit em tests/ e leva a cobertura a 90%+ com conformidade
   SonarQube. Use sempre que o usuário pedir para escrever um teste, um script de teste ou de
   checagem, revisar teste existente, montar projeto de testes, subir a cobertura ou configurar
   coverlet e ReportGenerator. Trigger: escrever teste, teste unitário, teste de integração,
@@ -51,8 +51,8 @@ sob Apache 2.0. Não substitua por Shouldly nem equivalente.
 ## Solution .NET — o que esta skill entrega
 
 1. Análise da estrutura da solution e do que já existe de teste
-2. Um projeto único de testes xUnit, dentro de `src/`, organizado em `Unit/`, `Integration/` e
-   `Shared/`
+2. Um projeto único de testes xUnit, em `tests/`, organizado em `Unit/`, `Integration/`,
+   `Architecture/` e `Shared/`
 3. Cobertura de 90%+ em linhas, branches e métodos
 4. Relatório HTML navegável
 5. Scripts de execução e integração com CI/CD
@@ -60,20 +60,22 @@ sob Apache 2.0. Não substitua por Shouldly nem equivalente.
 
 ### Localização do projeto de testes
 
-O projeto de testes fica em `src/`, junto dos projetos de produção:
+O projeto de testes fica em `tests/`, ao lado de `src/`, e entra na mesma solution:
 
 ```
 src/
 ├── [ProjectName1]/
-├── [ProjectName2]/
+└── [ProjectName2]/
+tests/
 └── [SolutionName].Tests/     <- aqui
+    └── Architecture/         <- as regras de arquitetura como teste
 ```
 
-Nunca em `tests/`, `test/` ou na raiz. A solution inteira vive em `src/`; separar os testes
-quebra a consistência, alonga os caminhos relativos entre projetos e complica build e deploy.
+Nunca dentro de `src/`, em `test/` no singular ou fora da solution. Teste fora da solution não roda
+no `dotnet test` de quem clona o repositório, e quebra sem ninguém notar.
 
-Vale mesmo quando o usuário pede `tests/` pelo nome ou diz que é como costuma organizar: crie o
-projeto em `src/` e diga por quê, em vez de seguir o pedido ou mudar a estrutura em silêncio.
+Vale mesmo quando o usuário pede outro lugar pelo nome ou diz que é como costuma organizar: crie o
+projeto em `tests/` e diga por quê, em vez de seguir o pedido ou mudar a estrutura em silêncio.
 
 Um projeto só. Unitário e integração convivem nele, separados por diretório — não por projeto.
 

@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atlas do BKS Harness — Manual da Equipe de Agentes · v2.1.0</title>
+<title>Atlas do BKS Harness — Manual da Equipe de Agentes · v2.1.1</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:#FBF9F4;--paper:#FFFFFF;--ink:#1C2733;--soft:#3E4A57;--quiet:#6B7480;--line:#DDD6C8;--accent:#A84E18;--accent2:#D9682B;--codebg:#F2EEE5;--axis:#8A8F94;--grid:#CFCAC0;--tint:#F1ECE2}
@@ -39,12 +39,12 @@ ul li::marker,ol li::marker{color:var(--accent)}
 </style></head><body><main>
 <section class="cover"><div class="eyebrow">FABIO · BKS · BKS HARNESS</div>
 <div><h1>Atlas do BKS Harness</h1><p class="sub">Manual da Equipe de Agentes: conceitos, arquitetura, equipe, ritos, aprendizado, comandos com manual de uso, skills e um case de ponta a ponta.</p></div>
-<div class="meta">Versão 2.1.0 · Claude primeiro, plugável a DeepSeek, Ollama e outros</div></section>
+<div class="meta">Versão 2.1.1 · Claude primeiro, plugável a DeepSeek, Ollama e outros</div></section>
 <nav class="toc"><div class="eyebrow">SUMÁRIO</div><ol><li><a href="#prefacio">Prefácio</a></li><li><a href="#parte-i-fundamentos">Parte I — Fundamentos</a></li><li><a href="#parte-ii-arquitetura">Parte II — Arquitetura</a></li><li><a href="#parte-iii-a-equipe">Parte III — A Equipe</a></li><li><a href="#parte-iv-ritos-e-dialogo">Parte IV — Ritos e diálogo</a></li><li><a href="#parte-v-o-ciclo-de-aprendizado">Parte V — O ciclo de aprendizado</a></li><li><a href="#parte-vi-fluxo-e-comandos">Parte VI — Fluxo e comandos</a></li><li><a href="#parte-vii-case-comprovante-pix">Parte VII — Case: comprovante PIX</a></li><li><a href="#parte-viii-implantacao">Parte VIII — Implantação</a></li><li><a href="#parte-ix-evolucao-skills-plugaveis">Parte IX — Evolução: skills plugáveis</a></li><li><a href="#parte-x-manual-de-comandos">Parte X — Manual de comandos</a></li><li><a href="#apendices">Apêndices</a></li></ol></nav>
 <h2 id="prefacio">Prefácio</h2>
 <p>Este manual descreve o BKS (Backside) Harness: uma equipe de sete papéis, seis agentes e o Gerente, que trabalha com você, conversa com você e faz o seu padrão de desenvolvimento crescer a cada projeto. Ele não é uma ferramenta de vibe coding. O código é consequência de conversas, decisões registradas e verificações executadas.</p>
 <p>O harness nasceu de dois projetos. O <strong>2brains</strong> (<code>${BKS_VAULT}</code>, template público em <code>bks-2brains</code>) é o vault: guarda o que atravessa projetos. Ali ficam quem você é (<code>workbench/</code>), o que você aprendeu (<code>knowledge/</code>) e os projetos em <code>repos/{backside|w3|private}/</code>, cada um com git e memória próprios. O <strong>BKS kit</strong> (<code>bks-sdd-kit</code>, plugin <code>bks</code> 0.7.0) era a ferramenta: 17 skills, 12 comandos <code>/bks:*</code>, quatro agentes, guardas em <code>hooks/</code> e 20 casos de eval.</p>
-<p>O harness é esse kit evoluído e rebatizado <code>bkhar</code>, sobre o mesmo vault. Na 3.1.0 ele tem 19 skills, 25 comandos <code>/bkhar:*</code>, seis agentes, oito guardas, 51 regras registradas e 28 casos de eval. Nenhum comando lê o vault para funcionar: cada projeto segue autossuficiente.</p>
+<p>O harness é esse kit evoluído e rebatizado <code>bkhar</code>, sobre o mesmo vault. Na 3.1.1 ele tem 19 skills, 25 comandos <code>/bkhar:*</code>, seis agentes, oito guardas, 51 regras registradas e 28 casos de eval. Nenhum comando lê o vault para funcionar: cada projeto segue autossuficiente.</p>
 <p><strong>Para quem é.</strong> Para você, como arquiteto e dono do padrão. E, mais adiante, para a sua equipe de devs júnior e pleno, que podem trabalhar com os mesmos agentes e o mesmo padrão.</p>
 <p><strong>Como ler.</strong> Fundamentos e Arquitetura explicam o porquê e a estrutura. Equipe, Ritos e Aprendizado são o coração: quem trabalha, como dialoga e como aprende. Fluxo e comandos é a referência. O case mostra tudo funcionando. Implantação conta o caminho até aqui e o que vem depois. Evolução mostra como o harness cresce com skills novas. O Manual de comandos detalha cada comando. Os apêndices trazem templates e o histórico de versões.</p>
 <p>Três documentos completam este: o guia para quem chega (<code>docs/artefatos/guia/</code>), que explica o desenho por pergunta; o treinamento (<code>docs/artefatos/treinamento/</code>), que ensina a instalar e usar; e o <code>docs/ARCHITECTURE.md</code>, com o porquê de cada decisão.</p>
@@ -1119,6 +1119,11 @@ evidencia: ADR-007; CPF completo em log de Debug
 <td>feita na <code>feat/3.1.0</code></td>
 </tr>
 <tr>
+<td>3.1.1</td>
+<td>modo TXC <code>motor</code> na <code>bks-dotnet-solutions</code> 3.1: o projeto que consome o pacote do <code>bks-motor-sdk</code></td>
+<td>feita na <code>dev-v1</code></td>
+</tr>
+<tr>
 <td>validação pós-3.0.0</td>
 <td>as provas do piloto, as execuções de referência e o contexto por papel</td>
 <td>depois da tag <code>v3.0.0</code></td>
@@ -1177,6 +1182,7 @@ ${BKS_VAULT}\                              o vault, só conteúdo
 <li>[x] Recuperação da task, métrica por fase, sensores de arquitetura, registro de regras e deriva (3.0.0)</li>
 <li>[x] Linha de base dos evals: 28 casos, delta médio +0,19 (3.0.0)</li>
 <li>[x] Segurança da aplicação gerada com sensor: injeção e dependência (3.1.0)</li>
+<li>[x] Modo TXC <code>motor</code> na skill .NET (3.1.1)</li>
 <li>[ ] Fechar a 3.0.0: arrumação, atestado, merge, tag e publicação (Ações 013 a 015)</li>
 <li>[ ] Validação pós-3.0.0 no <code>poc-treino-harness</code>: rito por terminal, comando delegado, Bash recusado no Arquiteto, Maestri fechado e reaberto</li>
 <li>[ ] <code>--wave</code>, ramo <code>autonomous</code> e painel numa onda real</li>
@@ -3575,6 +3581,18 @@ Ver evals/: cada caso traz um diff e os achados esperados.
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Apresentação BKS Harness</td>
+<td>3.0.2</td>
+<td>2026-12-01</td>
+<td>Versão referida à 3.1.1; versões dos artefatos em dia</td>
+</tr>
+<tr>
+<td>Atlas do BKS Harness</td>
+<td>2.1.1</td>
+<td>2026-12-01</td>
+<td>3.1.1 no roteiro de versões: modo TXC <code>motor</code> na <code>bks-dotnet-solutions</code> 3.1; Visão geral referida à 3.1.1</td>
+</tr>
 <tr>
 <td>Apresentação BKS Harness</td>
 <td>3.0.1</td>

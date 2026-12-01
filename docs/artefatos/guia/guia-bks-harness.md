@@ -1,6 +1,6 @@
 # Guia do bks-harness — O harness explicado para quem chega
 
-Versão 0.2.0, escrito sobre o plugin `bkhar` 3.1.0.
+Versão 0.2.1, escrito sobre o plugin `bkhar` 3.1.1.
 
 ## Para que serve este guia
 

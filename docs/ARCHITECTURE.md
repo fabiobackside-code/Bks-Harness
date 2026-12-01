@@ -984,6 +984,14 @@ aceita várias entradas no mesmo processo, e a autenticação é perguntada por 
 base fica em `references/txc-base.md`, e o de cada porta em `references/ports-catalog.md`. A
 `bks-typescript-solutions` 3.0 segue o mesmo modelo, só com `txc: "base"`, porque o motor é .NET.
 
+Na `bks-dotnet-solutions` 3.1, o `txc: "motor"` deixa de ser só caminho de migração e vira um
+terceiro modo, com regras, templates e checklist próprios. Ele vale quando a persistência é por
+stored procedure por transação em PostgreSQL, o caso para o qual o motor foi feito. A skill gera o
+consumidor do pacote do `bks-motor-sdk`, não o motor: uma transação por código, sempre no executor
+transacional do motor, e o catálogo no banco declara log, idempotência e se a regra mora na
+procedure. Por isso o modo não tem `BksDirectExecutor` nem journal, que são peças da base. Misturar
+os dois modos no mesmo projeto continua proibido, como entre o padrão direto e o TXC.
+
 A `bks-go-solutions` 2.0 adota o mesmo modelo com duas diferenças, ambas por limite da linguagem.
 Não há registro por código: em Go ele obriga um mapa de `any` com asserção de tipo em tempo de
 execução, e isso troca erro de compilação por erro de execução. Cada transação vira um

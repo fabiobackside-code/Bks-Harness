@@ -71,7 +71,7 @@ dizer *o quê*.
 ## O guarda executável
 
 **Regra sem teste é intenção, e intenção não sobrevive à pressa.** Gerar junto com o código, em
-`src/{Projeto}.Tests/Architecture/`.
+`tests/{Projeto}.Tests/Architecture/`.
 
 ```csharp
 namespace {Projeto}.Tests.Architecture;

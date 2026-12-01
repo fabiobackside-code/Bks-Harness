@@ -21,7 +21,7 @@ Documentação e apresentações de apoio, por onde começar:
 
 Comandos em inglês, prefixo `bkhar`. Documentação em português do Brasil.
 
-## O kit (base 0.7.0, agora `bkhar` 3.1.0)
+## O kit (base 0.7.0, agora `bkhar` 3.1.1)
 
 Plugin do Claude Code com o kit BKS de **Spec-Driven Development** — o processo que leva uma ideia
 de produto até código implementado, passando por PRD, planos, especificações de feature, cenários
@@ -30,6 +30,10 @@ de teste e tasks executáveis.
 Não e um framework de código. É o processo de trabalho: skills que conduzem o ciclo, comandos que
 operam o workbench e agentes com papéis separados.
 
+> **3.1.1.** A `bks-dotnet-solutions` 3.1 ganha o modo TXC `motor` (`txc: "motor"`): gera o
+> projeto que consome o pacote do `bks-motor-sdk`, com regras e templates próprios. O modo `base`
+> não muda.
+>
 > **3.1.0.** Segurança da aplicação gerada com sensor: SQL só com parâmetro, barrado por teste de
 > arquitetura nas três stacks; dependência sem vulnerabilidade conhecida, pelo OSV-Scanner no CI;
 > o `security` em todo diff de adapter; e, no TEST, o caso de payload de injeção contra banco real.

@@ -1,6 +1,6 @@
 # TXC Guidelines — Transaction Context Pattern
 
-> **Versão:** 2.2 (`BksQueryExecutor` e `TDecision`, `decisions/ADR-016`)
+> **Versão:** 2.3 (o modo `motor` com uma base de executor só)
 > **Fonte:** o motor do NQuantic 3.0.0, validado em produção de desenvolvimento, sintetizado pelo
 > `bks-motor-sdk`, sem o que é bancário (`decisions/ADR-015` do kit)
 > **Escopo:** projeto que adota TXC no `.bks-profile.json`; sem a adoção, este guia não se aplica
@@ -269,13 +269,15 @@ O projeto declara no `.bks-profile.json`:
 | `txc` | O que o kit gera |
 |---|---|
 | ausente | nada de TXC; vale a arquitetura do perfil sem este guia |
-| `"base"` | base mínima dentro do projeto (`Application/Pipeline/`), com os nomes do motor (prefixo `Bks`) no namespace do projeto, para não colidir com tipos de framework como `ITransaction`: sessão, registro, etapas `[10]` `[20]` `[50]`, os dois executores, `PipelineResult<T>`. Três pontos divergem do motor: o resultado (`PipelineResult<T>`), o executor de consulta (`BksQueryExecutor`, que no motor é `BksDirectExecutor`; `ADR-016`) e o quarto tipo do executor transacional (`TDecision`): no motor a procedure grava a partir do envelope, na base o `ExecuteAsync` recebe o que a regra decidiu para gravar pela Port. A idempotência usa uma Port (`IBksIdempotencyStore`) que o projeto implementa |
-| `"motor"` | referência ao pacote do `bks-motor-sdk`, com a API dele. Só quando a persistência é por stored procedure por transação em PostgreSQL, o caso para o qual o motor foi feito |
+| `"base"` | base mínima dentro do projeto (`Application/Pipeline/`), com os nomes do motor (prefixo `Bks`) no namespace do projeto, para não colidir com tipos de framework como `ITransaction`: sessão, registro, etapas `[10]` `[20]` `[50]`, os dois executores, `PipelineResult<T>`. Três pontos divergem do motor: o resultado (`PipelineResult<T>`), o executor de consulta (`BksQueryExecutor`, que o motor não tem: lá a consulta é o mesmo executor transacional, sem log nem idempotência; `ADR-016`) e o quarto tipo do executor transacional (`TDecision`): no motor a procedure grava a partir do envelope, na base o `ExecuteAsync` recebe o que a regra decidiu para gravar pela Port. A idempotência usa uma Port (`IBksIdempotencyStore`) que o projeto implementa |
+| `"motor"` | referência ao pacote do `bks-motor-sdk`, com a API dele. Só quando a persistência é por stored procedure por transação em PostgreSQL, o caso para o qual o motor foi feito. O motor tem uma base de executor só, para escrita e consulta, e o catálogo no banco declara por código o log, a idempotência e se a regra mora na procedure. As regras e os templates estão na `bks-dotnet-solutions`, modo `motor` |
 
-A forma é a mesma nos dois: registro por código, envelope por fábrica, executores, pipeline. Migrar
-de `base` para `motor` é trocar a base pelo pacote e escrever a procedure de cada transação. O motor
-acrescenta o que a base não tem: as ações `Validate`, `Execute`, `Confirm` e `Cancel` na procedure,
-journal, modo pendente, recuperação e estorno.
+A forma é a mesma nos dois: registro por código, envelope por fábrica, executor, pipeline. Migrar de
+`base` para `motor` é trocar a base pelo pacote, escrever a procedure e a linha do catálogo de cada
+transação e passar cada consulta para o executor transacional, porque o motor não tem executor de
+consulta. O motor acrescenta o que a base não tem: as ações `Validate`, `Execute`, `Confirm` e
+`Cancel` na procedure, o log de negócio, a chave de idempotência e a trilha dela no banco, o modo
+pendente, a recuperação e o estorno.
 
 ---
 
