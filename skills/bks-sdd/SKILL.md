@@ -329,7 +329,8 @@ vez. Todo artefato nasce `Draft` e só vira `Aprovada` quando o usuário aprova.
 
    | `txc` | Padrão | O que cada operação vira |
    |---|---|---|
-   | `"base"` ou `"motor"` | TXC | uma transação por código: escrita → executor transacional; leitura → executor de consulta (`txc-guidelines.md`, Seção 3) |
+   | `"base"` | TXC | uma transação por código: escrita → executor transacional; leitura → executor de consulta (`txc-guidelines.md`, Seção 3) |
+   | `"motor"` | TXC com o motor | uma transação por código, escrita ou leitura, sempre com o executor transacional; o catálogo declara log, idempotência e onde mora a regra (`bks-dotnet-solutions`, modo `motor`) |
    | ausente | padrão direto | serviço da aplicação com contrato Input/Output, sem sessão nem executores |
 
    Sem `.bks-profile.json`, perguntar antes. O campo `**Padrão de implementação:**` do FEAT é

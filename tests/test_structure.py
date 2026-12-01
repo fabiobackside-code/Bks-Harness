@@ -278,8 +278,8 @@ def test_invariants():
     tests_skill = read('skills', 'bks-tests', 'SKILL.md')
     check('bks-tests proibe FluentAssertions',
           'FluentAssertions' in tests_skill and 'Assert` nativo' in tests_skill)
-    check('bks-tests fixa o projeto de testes em src/',
-          'src/' in tests_skill and 'Nunca em `tests/`' in tests_skill)
+    check('bks-tests fixa o projeto de testes em tests/',
+          'tests/' in tests_skill and 'Nunca dentro de `src/`' in tests_skill)
 
     dotnet = read('skills', 'bks-dotnet-solutions', 'SKILL.md')
     check('bks-dotnet-solutions cita o padrao TXC', 'TXC' in dotnet)
@@ -556,7 +556,7 @@ def test_team():
     check('bks-tests: payload de injeção roda contra banco real',
           'payload de injeção' in bks_tests and 'testcontainers' in bks_tests)
     check('bks-tests: modelo de integração com o caso de injeção',
-          'ComPayloadDeInjecao' in read('skills', 'bks-tests', 'references', 'test-templates.md'))
+          'WithInjectionPayload' in read('skills', 'bks-tests', 'references', 'test-templates.md'))
     loop_text = read('commands', 'loop.md')
     check('/bkhar:loop lê o arquivo que o /bkhar:tasks escreve',
           'specs/tasks/TASK-[feature].md' in loop_text and '/bkhar:tasks' in loop_text)

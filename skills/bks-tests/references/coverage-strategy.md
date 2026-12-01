@@ -9,7 +9,7 @@
 
 ## Estrutura do Projeto
 
-**Localização dos Testes:** `src/[SolutionName].Tests/`
+**Localização dos Testes:** `tests/[SolutionName].Tests/`
 
 ```
 src/
@@ -22,7 +22,7 @@ src/
 
 ### 1. Domain
 **Meta:** 98%+ de cobertura
-**Localização no projeto de testes:** `src/[SolutionName].Tests/Unit/Domain/`
+**Localização no projeto de testes:** `tests/[SolutionName].Tests/Unit/Domain/`
 
 - [ ] Aggregates, entidades e Value Objects (`Domain/Core/Models/`)
 - [ ] Padrão direto: o `{Entidade}Service` com a regra (`Domain/Services/`)
@@ -31,7 +31,7 @@ src/
 
 ### 2. Application (só com `txc: "base"`)
 **Meta:** 95%+ de cobertura
-**Localização no projeto de testes:** `src/[SolutionName].Tests/Unit/Application/`
+**Localização no projeto de testes:** `tests/[SolutionName].Tests/Unit/Application/`
 
 - [ ] `ApplyRule` de cada executor, testado com valores
 - [ ] Executor pela sessão: `[10]`, `[20]` (replay) e compensação no desvio
@@ -40,7 +40,7 @@ src/
 
 ### 3. Adapters
 **Meta:** 90%+ de cobertura
-**Localização no projeto de testes:** `src/[SolutionName].Tests/Unit/Adapters/` e `Integration/`
+**Localização no projeto de testes:** `tests/[SolutionName].Tests/Unit/Adapters/` e `Integration/`
 
 - [ ] Repositories (lógica, não apenas CRUD)
 - [ ] External Service Clients
@@ -52,7 +52,7 @@ src/
 
 ### 4. Controllers/API Endpoints
 **Meta:** 90%+ de cobertura
-**Localização no projeto de testes:** `src/[SolutionName].Tests/Integration/API/`
+**Localização no projeto de testes:** `tests/[SolutionName].Tests/Integration/API/`
 
 - [ ] Validação de requests
 - [ ] Mapeamento de responses
@@ -60,7 +60,7 @@ src/
 
 ### 5. Utilities/Helpers
 **Meta:** 85%+ de cobertura
-**Localização no projeto de testes:** `src/[SolutionName].Tests/Unit/Utilities/`
+**Localização no projeto de testes:** `tests/[SolutionName].Tests/Unit/Utilities/`
 
 - [ ] Extensions methods
 - [ ] Helper classes
@@ -68,7 +68,7 @@ src/
 ## Prioridade MÉDIA (pode ficar 75-85%)
 
 ### 6. Configuration/Startup
-**Localização no projeto de testes:** `src/[SolutionName].Tests/Integration/Configuration/`
+**Localização no projeto de testes:** `tests/[SolutionName].Tests/Integration/Configuration/`
 
 - [ ] DI Configuration
 - [ ] Middleware setup
@@ -86,10 +86,10 @@ src/
 
 ---
 
-## Organização no Projeto Único (src/)
+## Organização no Projeto Único (tests/)
 
 ```
-src/[SolutionName].Tests/
+tests/[SolutionName].Tests/
 ├── Unit/              ← Testes Unitários (isolados, rápidos, < 100ms)
 │   └── [Espelha estrutura dos projetos em src/]
 │
@@ -117,7 +117,7 @@ Cada teste DEVE seguir:
 
 ✅ **Nomenclatura Clara**
 - Formato: `[MetodoTestado]_[Cenário]_[ResultadoEsperado]`
-- Exemplo: `CalcularDesconto_ComValorNegativo_DeveLancarException`
+- Exemplo: `CalculateDiscount_WithNegativeValue_ThrowsException`
 
 ✅ **Um Assert por Conceito**
 - Pode ter múltiplos asserts, mas testando o MESMO conceito
