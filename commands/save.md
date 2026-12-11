@@ -6,6 +6,11 @@ description: Fecha a sessão. Roteia decisões para decisions/, specs para specs
 Com `terminal <nome>`, siga a seção "Delegação de comando" da skill `bks-team` e não execute
 os passos abaixo neste terminal. Com `local: <motivo>`, siga normalmente.
 
+**Passo 0b — recusar numa linha.** Rode `python ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py role .`.
+Saída 1: a sessão é uma linha paralela (worktree em `.claude/worktrees/` ou branch `lane/` ou
+`linha/`), e só a raiz escreve `STATUS.md`, `JOURNAL.md`, ADR e canônicos. Pare, mostre a mensagem
+do script e diga que o registro vai para o pacote de entrega da linha. Saída 0: siga.
+
 Feche a sessão registrando o que ela produziu. Rode com a sessão aberta na raiz do repositório do
 projeto.
 

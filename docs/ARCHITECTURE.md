@@ -635,7 +635,9 @@ método, e a task inteira se desfaz com um `revert -m 1`. O squash daria histór
 essa prova.
 
 O `reset --hard` só roda em `task/*` e `wave/*`, no script e no `secret_guard`. Voltar a um ponto
-na branch de trabalho levaria junto o que o usuário commitou nela.
+na branch de trabalho levaria junto o que o usuário commitou nela. O guarda lê o comando por
+segmento e acompanha os `cd` anteriores, porque a sessão aberta num diretório pode rodar o `git`
+em outro; a remoção recursiva segue a mesma leitura, e `cd .. && rm -rf vizinho` é recusado.
 
 ### A métrica recorta o transcript pelas fases da task
 
@@ -780,6 +782,15 @@ O `legacy-docs` passou a fechar com histórias de usuário e FEATs com sufixo `-
 descrevem o sistema de hoje, defeitos incluídos, e `specs/` é o lugar do sistema novo. O
 `/bkhar:canonize` as consolida, e no `reengineering` a diferença entre a FEAT atual e a nova é o que
 a reescrita muda.
+
+### Numa linha paralela, só a raiz escreve os compartilhados
+
+O nquantic abre uma sessão por frente, cada uma num worktree (a linha), e só o checkout principal
+(a raiz) escreve `STATUS.md`, `JOURNAL.md`, ADR e canônicos. O porte completo do mecanismo fica
+para a 3.5.0. Por ora, o `scripts/lanes.py role` diz o papel da sessão e o `/bkhar:save` para
+numa linha. Linha é o worktree em `.claude/worktrees/` ou numa branch `lane/` ou `linha/`; um
+worktree qualquer não basta, porque a versão do kit e a task do `/bkhar:loop` também usam worktree
+e escrevem o próprio registro.
 
 ### O painel escreve só na inbox
 

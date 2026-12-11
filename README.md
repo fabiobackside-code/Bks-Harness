@@ -19,9 +19,13 @@ Documentação e apresentações de apoio, por onde começar:
 | `evals/BASELINE.md` | 2026-11-19 | A linha de base dos evals: o delta de cada skill |
 | `CONTRIBUTING.md` | — | Como contribuir com skill, agente, comando ou guarda |
 
+
+
 Comandos em inglês, prefixo `bkhar`. Documentação em português do Brasil.
 
-## O kit (base 0.7.0, agora `bkhar` 3.4.0)
+
+
+## O kit (base 0.7.0, agora `bkhar` 3.4.1)
 
 Plugin do Claude Code com o kit BKS de **Spec-Driven Development** — o processo que leva uma ideia
 de produto até código implementado, passando por PRD, planos, especificações de feature, cenários
@@ -30,6 +34,10 @@ de teste e tasks executáveis.
 Não e um framework de código. É o processo de trabalho: skills que conduzem o ciclo, comandos que
 operam o workbench e agentes com papéis separados.
 
+> **3.4.1.** O `/bkhar:save` para numa linha paralela (worktree em `.claude/worktrees/` ou branch
+> `lane/`/`linha/`), pelo `scripts/lanes.py role`; o porte completo das linhas fica para a 3.5.0. O
+> guarda de segredo acompanha os `cd` do comando na remoção recursiva e no `git reset --hard`.
+>
 > **3.4.0.** O TEST prova regra de negócio: um cenário por critério de aceite, as bordas que a
 > FEAT nomeia e um caso por dependência externa parada. O RED antecipado e a cobertura de 90% ficam
 > só na classe `sensivel`; na `produto`, o developer escreve código e testes na mesma tentativa. O
@@ -363,6 +371,8 @@ relatório `docs/regras.md` diz quantas têm verificação, e de que tipo; mudou
 
 Os scripts têm suíte própria, uma por script: `python tests/test_<script>.py` (`readiness`,
 `wave_graph`, `run_state`, `dashboard`, `learning`, `harvest`, `library`).
+
+
 
 Para contribuir, veja o `CONTRIBUTING.md`: o caminho do pull request e o checklist de instrução
 suspeita.
