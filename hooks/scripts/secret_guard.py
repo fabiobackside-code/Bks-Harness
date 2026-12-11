@@ -37,6 +37,7 @@ PLACEHOLDER = re.compile(r'^(?:\$|\{|<|%|\*+$|x+$|changeme$|null$|none$|true$|fa
 ENV_NAME = re.compile(r'^[A-Z][A-Z0-9_]+$')
 SETTINGS = re.compile(r'^settings(\.[a-z]+)?\.json$')
 
+CD_COMMANDS = ('cd', 'pushd', 'chdir', 'set-location', 'sl')
 RM_COMMANDS = ('rm', 'remove-item', 'ri', 'del', 'rd', 'rmdir', 'erase')
 SEGMENT_SPLIT = re.compile(r'&&|\|\||[;|&\n]')
 SHELL_TOKEN = re.compile(r'"[^"]*"|\'[^\']*\'|\S+')
@@ -144,10 +145,27 @@ def secret_in(content, path):
     return None
 
 
-def mass_delete_target(command, cwd):
+def segments(command, cwd):
+    """Tokens de cada segmento do comando, com o diretório em que ele roda depois dos cd anteriores."""
+    where = cwd
     for segment in SEGMENT_SPLIT.split(command):
         tokens = [t.strip('"\'') for t in SHELL_TOKEN.findall(segment)]
-        if not tokens or tokens[0].lower() not in RM_COMMANDS:
+        if not tokens:
+            continue
+        if tokens[0].lower() in CD_COMMANDS:
+            args = [t for t in tokens[1:] if not t.startswith('-')]
+            target = os.path.expanduser('~') if not args else None
+            if args and (where or os.path.isabs(native(args[0]))):
+                target = resolve(args[0], where or os.getcwd())
+            if target and os.path.isdir(target):
+                where = target
+            continue
+        yield tokens, where
+
+
+def mass_delete_target(command, cwd):
+    for tokens, where in segments(command, cwd):
+        if tokens[0].lower() not in RM_COMMANDS:
             continue
         flags = [t for t in tokens[1:] if t.startswith('-')]
         targets = [t for t in tokens[1:] if not t.startswith('-')]
@@ -156,19 +174,19 @@ def mass_delete_target(command, cwd):
         if not recursive:
             continue
         for target in targets:
-            if dangerous_target(target, cwd):
+            if dangerous_target(target, cwd, where):
                 return target
     return None
 
 
-def dangerous_target(target, cwd):
+def dangerous_target(target, cwd, where=None):
     if target in ('/', '/*', '*', '.', './', '..') or DRIVE_ROOT.match(target):
         return True
     if target.startswith(('~', '$HOME', '${HOME}', '$env:USERPROFILE', '..')):
         return True
     if not cwd:
         return os.path.isabs(native(target))
-    return not inside(resolve(target, cwd), resolve(cwd, cwd))
+    return not inside(resolve(target, where or cwd), resolve(cwd, cwd))
 
 
 def git_branch(path):
@@ -181,13 +199,12 @@ def git_branch(path):
 
 
 def hard_reset_branch(command, cwd):
-    for segment in SEGMENT_SPLIT.split(command):
-        tokens = [t.strip('"\'') for t in SHELL_TOKEN.findall(segment)]
-        if not tokens or tokens[0].lower() not in ('git', 'git.exe'):
+    for tokens, where in segments(command, cwd):
+        if tokens[0].lower() not in ('git', 'git.exe'):
             continue
         if 'reset' not in tokens or '--hard' not in tokens:
             continue
-        where = cwd or os.getcwd()
+        where = where or os.getcwd()
         if '-C' in tokens[:-1]:
             where = resolve(tokens[tokens.index('-C') + 1], where)
         branch = git_branch(where)

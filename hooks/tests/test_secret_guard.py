@@ -84,6 +84,9 @@ cases = [
     ('Bash rm -rf ./bin passa', bash('rm -rf ./bin'), 'ALLOW'),
     ('Bash rm -rf node_modules passa', bash('rm -rf node_modules obj'), 'ALLOW'),
     ('Bash rm -rf dentro por absoluto passa', bash('rm -rf "%s"' % p('bin')), 'ALLOW'),
+    ('Bash cd .. e rm -rf do vizinho', bash('cd .. && rm -rf outro-projeto'), 'DENY'),
+    ('Bash cd para fora e rm -rf', bash('cd "%s" && rm -rf bin' % os.path.dirname(PROJECT)), 'DENY'),
+    ('Bash cd para subpasta e rm -rf passa', bash('cd "%s" && rm -rf bin' % p('src')), 'ALLOW'),
     ('Bash rm sem -r passa', bash('rm build.log'), 'ALLOW'),
     ('PowerShell Remove-Item dentro passa', bash('Remove-Item -Recurse -Force .\\bin', 'PowerShell'), 'ALLOW'),
 
@@ -149,6 +152,9 @@ reset_cases = [
     ('reset --hard na task/T-003 passa', 'git reset --hard HEAD', 'task/T-003', 'ALLOW'),
     ('reset --hard na wave/2/T-004 passa', 'git reset --hard HEAD', 'wave/2/T-004', 'ALLOW'),
     ('reset --hard fora de repositório passa', 'git reset --hard', NO_REPO, 'ALLOW'),
+    ('reset --hard depois de cd para o repo recusado', 'cd "%s" && git reset --hard' % REPO, NO_REPO, 'DENY'),
+    ('reset --hard depois de cd para fora passa', 'cd "%s"; git reset --hard' % NO_REPO, None, 'ALLOW'),
+    ('reset --hard depois de cd que falha recusado', 'cd "%s"; git reset --hard' % os.path.join(NO_REPO, 'nao-existe'), None, 'DENY'),
 ]
 for name, command, ctx, expect in reset_cases:
     cwd = REPO
