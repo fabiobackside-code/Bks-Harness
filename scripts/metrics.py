@@ -36,7 +36,11 @@ def _label(e):
     phase = e['phase']
     if phase == 'impl':
         return 'impl-%d' % e['attempt'] if e['attempt'] else 'red'
-    return {'reviewed': 'review', 'integration': 'integracao'}.get(phase, phase)
+    return {'reviewed': 'review', 'integration': 'integracao', 'smoke': 'fumaca'}.get(phase, phase)
+
+
+def _class(st):
+    return st.get('class') or recovery.DEFAULT_CLASS
 
 
 def windows(st, now):
@@ -51,7 +55,8 @@ def windows(st, now):
         if out and out[-1]['phase'] == label and out[-1]['cycle'] == e['cycle']:
             win = out[-1]
         else:
-            win = {'task': st['task'], 'cycle': e['cycle'], 'phase': label, 'start': e['at'], 'whats': []}
+            win = {'task': st['task'], 'class': _class(st), 'cycle': e['cycle'], 'phase': label,
+                   'start': e['at'], 'whats': []}
             out.append(win)
         win['whats'].append(e['what'])
         win['end'] = nxt['at'] if nxt else None
@@ -184,14 +189,16 @@ def _usd(v):
 
 
 def render(states, wins, now):
-    by_phase = {}
+    by_phase, by_class = {}, {}
     for w in wins:
         key = 'impl' if w['phase'].startswith('impl-') else w['phase']
         acc = by_phase.setdefault(key, {'n': 0, 'time': 0, 'tokens': 0, 'cost': 0.0})
-        acc['n'] += 1
-        acc['time'] += w['duration_s']
-        acc['tokens'] += w['tokens']
-        acc['cost'] += w['cost_usd']
+        row = by_class.setdefault((w['class'], key), {'n': 0, 'time': 0, 'tokens': 0, 'cost': 0.0})
+        for a in (acc, row):
+            a['n'] += 1
+            a['time'] += w['duration_s']
+            a['tokens'] += w['tokens']
+            a['cost'] += w['cost_usd']
     total = sum(a['cost'] for a in by_phase.values()) or 1.0
     ranked = sorted(by_phase.items(), key=lambda kv: (kv[1]['cost'], kv[1]['time']), reverse=True)
     top, ta = ranked[0]
@@ -210,19 +217,31 @@ def render(states, wins, now):
     for w in wins:
         for role, tokens in w['roles'].items():
             roles[role] = roles.get(role, 0) + tokens
+    tasks = {}
+    for st in states:
+        tasks.setdefault(_class(st), set()).add(st['task'])
+    lines += ['', '## Por classe e fase', '',
+              '| Classe | Tasks | Fase | Janelas | Tempo | Tokens | Custo | % do custo |',
+              '|---|---:|---|---:|---:|---:|---:|---:|']
+    for (cls, key), a in sorted(by_class.items(), key=lambda kv: (kv[0][0], -kv[1]['cost'], kv[0][1])):
+        lines.append('| %s | %d | %s | %d | %s | %d | %s | %d%% |' % (
+            cls, len(tasks.get(cls, ())), key, a['n'], _dur(a['time']), a['tokens'], _usd(a['cost']),
+            round(100 * a['cost'] / total)))
     lines += ['', '## Por papel', '', '| Papel | Tokens |', '|---|---:|']
     lines += ['| %s | %d |' % (r, t) for r, t in sorted(roles.items(), key=lambda kv: -kv[1])] or ['| — | 0 |']
     lines += ['', '## Onde travou', '',
-              '| Task | Estado | Ciclos | Bloqueios | Quedas | Fase mais longa | Último placar |',
-              '|---|---|---:|---:|---:|---|---|']
+              '| Task | Classe | Estado | Ciclos | Bloqueios | Quedas | Fase mais longa | Último placar |',
+              '|---|---|---|---:|---:|---:|---|---|']
     for st in states:
         mine = [w for w in wins if w['task'] == st['task']]
         longest = max(mine, key=lambda w: w['duration_s']) if mine else None
         whats = [e['what'] for e in st.get('events', [])]
         scores = [v['score'] for h in st.get('history', []) for v in h.get('snapshots', {}).values()]
         scores += [v['score'] for _, v in sorted(st.get('snapshots', {}).items())]
-        lines.append('| %s | %s | %d | %d | %d | %s | %s |' % (
-            st['task'], STATUS_LABEL.get(st['status'], st['status']), st.get('cycle', 1),
+        if st.get('smoke'):
+            scores.append(st['smoke']['score'])
+        lines.append('| %s | %s | %s | %d | %d | %d | %s | %s |' % (
+            st['task'], _class(st), STATUS_LABEL.get(st['status'], st['status']), st.get('cycle', 1),
             sum(1 for w in whats if w.startswith('bloqueio')), sum(1 for w in whats if w.startswith('queda')),
             '%s (%s)' % (longest['phase'], _dur(longest['duration_s'])) if longest else '—',
             scores[-1] if scores else '—'))

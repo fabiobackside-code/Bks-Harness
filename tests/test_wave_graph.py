@@ -128,6 +128,14 @@ def test_ready():
         ready = wg.ready(BASE, root, {'T-001': 'em curso', 'T-002': 'passou'})
         check('produtor ainda em curso segura quem consome', 'T-003' not in ready, ready)
 
+        ready = wg.ready(BASE, root, {'T-001': 'nao-reproduz', 'T-002': 'passou'})
+        check('produtor em nao-reproduz conta como concluído', ready == ['T-003'], ready)
+
+        chain = graph(task('T-010', consome=['docs/canonical/PRD-p.md'], arquivos=['app/a.cs']),
+                      task('T-011', deps=['T-010'], arquivos=['app/b.cs']))
+        ready = wg.ready(chain, root, {'T-010': 'nao-reproduz'})
+        check('depende_de de task em nao-reproduz libera a cadeia', ready == ['T-011'], ready)
+
         state = {'T-001': 'passou', 'T-002': 'passou', 'T-003': 'bloqueada'}
         os.makedirs(os.path.join(root, 'app', 'api'))
         ready = wg.ready(BASE, root, state)

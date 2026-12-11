@@ -327,11 +327,91 @@ def test_integrate_conflict_and_crash():
     cleanup(repo)
 
 
+def py(code):
+    return '"%s" -c "%s"' % (sys.executable, code)
+
+
+def test_tool_class():
+    print('\nclasse ferramenta: sem RED, fecha pela fumaça')
+    repo = repo_on_feature()
+    check('classe desconhecida é recusada', refused(rec.begin, repo, TID, cls='baixa'))
+    rec.begin(repo, TID, cls='ferramenta')
+    st = rec.get(repo, TID)
+    check('estado guarda a classe', st['class'] == 'ferramenta', st)
+    check('começa na fumaça, sem fase red', st['phase'] == 'smoke', st)
+    check('portão red é recusado', refused(rec.gate, repo, TID, 'red'))
+    check('tentativa é recusada', refused(rec.attempt, repo, TID, 1))
+    check('bloqueio por tentativas é recusado', refused(rec.block, repo, TID, 'G1', 'e', 'q'))
+    check('smoke sem comando é recusado', refused(rec.smoke, repo, TID, ''))
+    write(repo, 'scripts/lab.sh', 'echo um\necho dois\n')
+    write(repo, 'tests/lab/lab.test.sh', 'bash scripts/lab.sh\n')
+    rec.smoke(repo, TID, py('import sys; sys.exit(1)'))
+    st = rec.get(repo, TID)
+    check('fumaça vermelha não commita', st['phase'] == 'smoke' and 'smoke' not in st['gates']
+          and not st['smoke']['passed'], st)
+    out = rec.resume(repo, TID)
+    check('queda na fumaça segue sobre a árvore', os.path.exists(os.path.join(repo, 'scripts', 'lab.sh'))
+          and 'fumaça' in out['action'], out)
+    rec.smoke(repo, TID, py('print(1)'))
+    st = rec.get(repo, TID)
+    check('fumaça verde vira commit do portão smoke',
+          git(repo, 'log', '-1', '--format=%s').startswith('smoke(T-003)')
+          and st['gates']['smoke'] == git(repo, 'rev-parse', 'HEAD'), st)
+    check('placar medido pelo script: tempo e linhas',
+          st['smoke']['passed'] and ' s; teste 1 linhas para peça de 2' in st['smoke']['score'], st['smoke'])
+    rec.integrate(repo, TID)
+    check('integra sem portão red nem review', rec.get(repo, TID)['status'] == 'done')
+    cleanup(repo)
+
+
+def test_smoke_sensor():
+    print('\nsensor da fumaça: nome, tamanho e tempo do teste')
+    repo = repo_on_feature()
+    rec.begin(repo, TID, cls='ferramenta')
+    write(repo, 'scripts/restore.sh', 'pg_dump\npg_restore\n')
+    write(repo, 'tests/lab/T-027.sh', 'bash scripts/restore.sh\n')
+    msg = refused(rec.smoke, repo, TID, py('print(1)'))
+    check('teste com nome de task é recusado', msg and 'T-027.sh' in msg, msg)
+    os.remove(os.path.join(repo, 'tests', 'lab', 'T-027.sh'))
+    write(repo, 'tests/lab/restore.test.sh', ''.join('check %d\n' % i for i in range(10)))
+    msg = refused(rec.smoke, repo, TID, py('print(1)'))
+    check('teste maior que 1,5 vez a peça é recusado', msg and '10 linhas para peça de 2' in msg, msg)
+    write(repo, 'tests/lab/restore.test.sh', 'bash scripts/restore.sh\n')
+    write(repo, 'docs/restore.md', ''.join('linha %d\n' % i for i in range(50)))
+    rec.smoke(repo, TID, py('import time; time.sleep(3)'), limit=1)
+    st = rec.get(repo, TID)
+    check('fumaça acima do teto falha e diz o teto', not st['smoke']['passed']
+          and 'estourou o teto' in st['smoke']['score'] and st['phase'] == 'smoke', st['smoke'])
+    check('documentação não entra na conta da peça', 'peça de 2' in st['smoke']['score'], st['smoke'])
+    cleanup(repo)
+
+
+def test_product_class_default():
+    print('\nclasse ausente vale produto')
+    repo = repo_on_feature()
+    rec.begin(repo, TID)
+    st = rec.get(repo, TID)
+    check('classe produto por padrão, LOOP-4 de hoje', st['class'] == 'produto' and st['phase'] == 'red', st)
+    check('smoke fora da ferramenta é recusado', refused(rec.smoke, repo, TID, 'echo x'))
+    del st['class']
+    rec._save(repo, st)
+    check('estado antigo sem classe lê como produto', rec.risk_class(rec.get(repo, TID)) == 'produto')
+    write(repo, 'tests/T-003_test.py', 'assert False\n')
+    msg = refused(rec.gate, repo, TID, 'red')
+    check('portão red recusa teste com nome de task', msg and 'T-003_test.py' in msg, msg)
+    os.remove(os.path.join(repo, 'tests', 'T-003_test.py'))
+    write(repo, 'tests/calc_test.py', 'assert soma(1, 1) == 2\n')
+    rec.gate(repo, TID, 'red')
+    check('portão red aceita teste com nome de peça', rec.get(repo, TID)['phase'] == 'impl')
+    cleanup(repo)
+
+
 def main():
     print('testes do recovery.py')
     for fn in (test_begin, test_gates_and_attempts, test_block_and_resume, test_resume_from_red_after_fix,
                test_terminal, test_crash, test_crash_in_red_and_review, test_divergence_and_reset_guard,
-               test_integrate, test_integrate_conflict_and_crash):
+               test_integrate, test_integrate_conflict_and_crash, test_tool_class, test_smoke_sensor,
+               test_product_class_default):
         try:
             fn()
         except Exception as exc:

@@ -69,6 +69,15 @@ BLOCKED = {'task': 'T-002', 'status': 'blocked', 'cycle': 1, 'attempt': 4, 'bloc
                ev('12:17:00', 'bloqueio (attempts)', 'impl', status='blocked', attempt=4),
            ]}
 
+TOOL = {'task': 'T-003', 'class': 'ferramenta', 'status': 'done', 'cycle': 1, 'attempt': 0,
+        'snapshots': {}, 'smoke': {'score': 'fumaça 2/2, shellcheck limpo', 'passed': True},
+        'history': [], 'events': [
+            ev('13:30:00', 'begin em task/T-003 a partir de feat/x, classe ferramenta', 'smoke'),
+            ev('13:40:00', 'fumaça verde: fumaça 2/2, shellcheck limpo', 'reviewed'),
+            ev('13:41:00', 'integração', 'integration'),
+            ev('13:42:00', 'integrada em feat/x', 'done', status='done'),
+        ]}
+
 
 def msg(at, mid, output, model='claude-sonnet-5-5'):
     return {'timestamp': '2026-11-20T%s.000Z' % at,
@@ -116,7 +125,7 @@ def fixture():
     subprocess.run(['git', '-C', repo, 'init', '-q'], capture_output=True)
     rec_dir = os.path.join(repo, '.git', 'bkhar', 'recovery')
     os.makedirs(rec_dir)
-    for st in (DONE, BLOCKED):
+    for st in (DONE, BLOCKED, TOOL):
         with io.open(os.path.join(rec_dir, '%s.json' % st['task']), 'w', encoding='utf-8') as fh:
             json.dump(st, fh, ensure_ascii=False)
     tdir = os.path.join(repo, 'transcripts')
@@ -150,6 +159,10 @@ def test_build():
     blk = by[('T-002', 'bloqueio')]
     check('bloqueio em aberto até agora', blk['open'] and blk['duration_s'] == 7200, blk)
     check('bloqueio conta a espera pelo usuário', blk['tokens'] == 7000, blk)
+    check('janela leva a classe; estado sem classe vale produto',
+          by[('T-001', 'red')]['class'] == 'produto' and by[('T-003', 'fumaca')]['class'] == 'ferramenta', by)
+    check('ferramenta sem red nem tentativa', not any(t == 'T-003' and (p == 'red' or p.startswith('impl'))
+                                                      for t, p in by), sorted(by))
     check('arquivo jsonl gravado', os.path.isfile(os.path.join(repo, 'outputs', 'run', 'metrics', 'metrics.jsonl')))
     shutil.rmtree(repo, onerror=_rm_readonly)
 
@@ -162,7 +175,9 @@ def test_report():
         text = fh.read()
     check('fase que mais gasta', 'Fase que mais gasta: `impl`' in text, text[:400])
     check('onde travou', 'T-002' in text and 'bloqueada' in text and 'testes verdes 5/6' in text)
-    check('queda contada', '| T-002 | bloqueada | 1 | 1 | 1 |' in text, text)
+    check('queda contada', '| T-002 | produto | bloqueada | 1 | 1 | 1 |' in text, text)
+    check('tabela por classe e fase', '## Por classe e fase' in text and '| ferramenta | 1 | fumaca |' in text, text)
+    check('placar da fumaça em onde travou', 'fumaça 2/2, shellcheck limpo' in text, text)
     check('papel developer', '| developer |' in text)
     check('limite declarado', 'terminais do Maestri' in text)
     shutil.rmtree(repo, onerror=_rm_readonly)

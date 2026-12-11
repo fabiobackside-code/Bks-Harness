@@ -380,6 +380,46 @@ rubrica, com confiança baixa. Cofre de credenciais e OpenShift saíram do núcl
 O `/bkhar:canonize` sugere o comando no fim quando `app/` tem código. Antes disso, não há aplicação
 para avaliar, e a sugestão seria ruído.
 
+Desde a 3.2.0, o comando não descobre as aplicações pelo modelo: o inventário, o mapa de cada
+aplicação, a estimativa de custo e o estado da execução saem do `scripts/app_map.py`, e o parecer
+sai acompanhado de um backlog `fix-N` (seção seguinte). Execução interrompida retoma com
+`--resume`, pulando as aplicações que já têm parecer gravado.
+
+### O mapa da aplicação sai de script, e o backlog é formato de máquina
+
+Antes da 3.2.0, o modelo lia `app/` para descobrir as aplicações, montava o mapa de projetos de
+cabeça e marcava quase tudo como **estimado**. Cada parecer gastava tokens para achar o que um
+script acha em segundos, e duas execuções podiam ver mapas diferentes do mesmo código. O plano de
+melhoria vivia só no HTML, que gente lê e máquina não.
+
+O `scripts/app_map.py` faz a parte sem julgamento, sem chamar modelo:
+
+| Subcomando | O que entrega |
+|---|---|
+| `inventory` | aplicações de `app/` com stack, tipo e raiz |
+| `map --app` | partes, referências, arquivos por camada, totais e violações de premissa, em `outputs/maintainability/map/<app>.json` e `.mmd` |
+| `estimate` | tokens e custo do parecer de cada aplicação, pelo `scripts/pricing.json`, antes de gastar |
+| `route --git` | segmento de cada arquivo do diff e os revisores que ele chama, com o motivo |
+| `run start, done, show, discard` | o estado da execução do `/bkhar:maintainability`, para a retomada |
+
+As violações que o mapa acusa (dispatcher, domínio com infraestrutura, dependência invertida) e os
+totais contam como **medidos** no parecer. O mapa cobre .NET e SQL, as stacks com critérios; nas
+outras, o modelo volta à árvore de pastas.
+
+O backlog é o plano de melhoria em blocos `fix-N`, com prioridade de P0 a P3, arquivos, local,
+correção e verificação. O `scripts/backlog.py` valida o formato e monta ondas sem arquivo
+repetido, no teto de quatro itens do loop. Ele liga três comandos: o `/bkhar:maintainability`
+grava, o `/bkhar:tasks --backlog` transforma em tasks, e o `/bkhar:review` no modo `autonomous`
+grava os bloqueantes no mesmo formato. Task de correção começa conferindo se o achado ainda
+existe; se o código já mudou, ela encerra como `nao-reproduz`, que conta como concluída.
+
+A escolha dos revisores pelo `route` tira do Gerente uma decisão que ele tomava lendo o diff. A
+"Área sensível" do manifesto continua com ele, porque o script não lê o manifesto.
+
+As seis ideias vieram do plugin `cartographer`, que não foi instalado porque não lê C# nem SQL. O
+kit `bks` recebe a mesma evolução por porte manual, em branch e versão próprias, por decisão do
+Fabio que emenda a regra de não escrever no kit para esta evolução (`decisions/ADR-022`).
+
 ### O plano macro tem comando próprio, entre o PRD e a spec
 
 O perfil `fullstack` declarava o plano macro obrigatório, mas nenhum comando o produzia. A forma
@@ -532,7 +572,8 @@ piloto.
 
 O estado vive em `outputs/run/onda-N/T-NNN.json` e só o orquestrador o escreve, pelo
 `scripts/run_state.py`, que recusa transição inválida: 5ª tentativa, task não liberada, execução
-pausada. O motor continua um só (decisão 10 do desenho): o `/bkhar:loop` ganhou o `--wave`, e não
+pausada. A task termina em `passou`, `bloqueada` ou `nao-reproduz`; o último, da task de correção
+cujo achado já não existe, libera a cadeia como o `passou`. O motor continua um só (decisão 10 do desenho): o `/bkhar:loop` ganhou o `--wave`, e não
 nasceu um `bkhar run`.
 
 ### As tasks têm comando próprio, uma por peça, com o RED dentro do loop
@@ -609,9 +650,10 @@ e pergunta ao usuário entra na janela em que caiu.
 
 A janela tem duração, tokens, custo, tokens por papel, perguntas e resultado. O registro fino vai
 para o `outputs/run/metrics/metrics.jsonl`, uma linha por janela, no formato que uma exportação
-OpenTelemetry futura consome. A leitura vai para o `METRICAS.md`, com três tabelas:
+OpenTelemetry futura consome. A leitura vai para o `METRICAS.md`, com quatro tabelas:
 
 - **por fase:** responde qual fase gasta mais;
+- **por classe e fase:** compara o custo do rito de cada classe de risco, entre tasks e projetos;
 - **por papel;**
 - **onde travou:** bloqueios, ciclos, quedas, fase mais longa e último placar.
 
@@ -625,6 +667,59 @@ confunde a leitura.
 Ficam fora os terminais do Maestri, que têm transcript próprio: medir o `tester` e o `developer`
 lá é da validação pós-3.0.0. Em onda, duas tasks podem rodar ao mesmo tempo. A mensagem da sessão
 principal nesse intervalo se divide em partes iguais entre as janelas que se sobrepõem.
+
+### O rito segue a classe de risco da peça
+
+Até a 3.2.0, toda task recebia o mesmo rito: RED do `tester`, LOOP-4 com o `developer`, revisão em
+painel e sugestões da revisão entrando como escopo da própria task. A `F01` do layan-platform, um
+laboratório local sem linha de domínio, mediu o preço disso numa peça de baixo risco:
+
+- 6,6 mil linhas de roteiro de teste contra 1,5 mil de produção, e um roteiro que testava os outros;
+- 35% do custo na revisão, com as sugestões reabrindo a task revisada;
+- 12 tasks em dez dias sem fechar a feature.
+
+Toda task passa a declarar a classe da peça, e a classe fixa o rito (`decisions/ADR-023`):
+
+| Classe | O que entra | Rito |
+|---|---|---|
+| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, teste de fumaça e linter; `security` só se a peça tocar segredo ou apagar dado |
+| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 com RED; um revisor |
+| `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED; painel completo |
+
+Classe ausente vale `produto`, e o estado antigo do `recovery.py`, sem o campo, lê como `produto`.
+O `/bkhar:tasks` escreve a classe, e só o usuário a troca.
+
+A classe entra nos três scripts que já decidiam o rito, para a escolha não depender de leitura do
+modelo:
+
+- **`recovery.py`:** `begin --class ferramenta` abre a task na fase `smoke`, sem portão `red`. O
+  `smoke --cmd` roda a fumaça e o linter, e o verde vira o commit `smoke(T-NNN)` e libera a
+  integração. Portão, tentativa e bloqueio são recusados nessa classe: falha volta ao usuário com o
+  placar.
+- **`app_map.py route --class`:** monta o painel da classe. Em `produto`, o par `tester` e
+  `quality` vira um revisor só; os revisores que o segmento chama continuam, porque a regra de
+  injeção do `security` em adapter (`ADR-020`) é sensor de segurança, não custo de rito.
+- **`metrics.py`:** cada janela leva a classe, e a fase `smoke` vira `fumaca`.
+
+Sugestão de revisão vira item `fix-N` no backlog, em qualquer classe. Só o bloqueante reabre a
+task: era a sugestão que impedia a `T-025` do layan de fechar. Também não existe teste de teste: o
+roteiro de teste fica com o linter e com os guardas do kit.
+
+As regras de tamanho e de tempo têm sensor, porque só em texto não seguraram a `F01`
+(`decisions/ADR-024`). O `smoke` roda o comando ele mesmo, em vez de aceitar placar declarado, e
+interrompe acima de 120 segundos. Antes de rodar, recusa teste com mais de 1,5 vez as linhas da
+peça. O teto é 1,5 e não 1:1 para não barrar a peça curta que precisa de preparo; a `F01` estava
+em 4:1.
+
+O teste leva o nome da peça, nunca o da task. No layan, os roteiros `T-016.sh` a `T-027.sh`
+sobreviveram às peças aposentadas e viraram 4 mil linhas de retrabalho. O `smoke` e o portão `red`
+recusam arquivo de teste com nome de task, e quem aposenta uma peça apaga o teste dela junto. O
+"não existe teste de teste" segue sem sensor próprio: o teto de tamanho cobre o caso do layan, mas
+não reconhece um roteiro que chama outro.
+
+Duas alternativas foram descartadas. Manter o rito uniforme faz o custo crescer com o número de
+peças, não com o risco delas. Decidir o rito caso a caso, sem classe declarada, transforma cada task
+em negociação, e a escolha some do registro.
 
 ### O painel escreve só na inbox
 

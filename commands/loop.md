@@ -11,6 +11,39 @@ implementação ao `developer`, cada um em invocação separada.
 A task vem de `specs/tasks/TASK-[feature].md`, escrito pelo `/bkhar:tasks`. Task que não está
 lá não roda: indique o `/bkhar:tasks`.
 
+## Classe de risco: o rito sai da task
+
+Antes do passo 0, leia o `**Classe:**` da task (`decisions/ADR-023`). Classe ausente vale
+`produto`. A classe vai ao `recovery.py begin --class <classe>`.
+
+| Classe | Rito |
+|---|---|
+| `ferramenta` | seção "Classe ferramenta" abaixo: sem passo 0, sem RED do `tester`, sem tentativas |
+| `produto` | LOOP-4 abaixo; revisão por um revisor |
+| `sensivel` | LOOP-4 abaixo; revisão em painel completa |
+
+Em qualquer classe, a guarda contra perda de dado se mantém pela forma mais barata: lista fechada,
+privilégio mínimo, recusa antes de gravar.
+
+## Classe ferramenta
+
+  1. recovery.py begin --class ferramenta  -> cria a task/T-00X, já na fase de fumaça.
+  2. Chamar o `developer` com a TASK: ele implementa a peça e o teste de fumaça dela, com o nome
+     da peça, do tamanho dela (proporção perto de 1:1), rodando em menos de 2 minutos.
+  3. A peça toca segredo ou apaga dado? Então o `security` revisa antes do passo 4; senão, não há
+     revisão.
+  4. recovery.py smoke --cmd "<linter da linguagem> && <teste de fumaça>"  -> cole a saída.
+     O script recusa teste com nome de task ou com mais de 1,5 vez as linhas da peça, roda o
+     comando, interrompe acima de 120 s e decide pelo código de saída. Verde vira o commit
+     `smoke(T-00X)` com o tempo e as linhas; vermelho registra o placar, e o `developer` corrige.
+  6. recovery.py integrate, marcar a task como concluída, /bkhar:save e PARAR.
+
+Falha que o `developer` não resolve volta ao usuário, com o placar da fumaça: a classe ferramenta
+não tem BLOQUEIO por tentativas. Se a peça se revelou de risco maior, o usuário troca a classe e a
+task recomeça pelo LOOP-4.
+
+## LOOP-4 — classes produto e sensivel
+
 GOAL padrão (ajuste por task):
   G1. dotnet build sem erros e sem warnings novos
   G2. dotnet test 100% verde
@@ -21,7 +54,7 @@ Toda chamada abaixo a `recovery.py` é `python ${CLAUDE_PLUGIN_ROOT}/scripts/rec
 --task T-00X`. Saída `recusado:` para o loop e vai ao usuário como está; não contorne.
 
 PASSO 0 — branch e RED (antes da primeira tentativa):
-  1. recovery.py begin  -> cria a task/T-00X a partir da branch atual; recusa árvore suja
+  1. recovery.py begin --class <classe>  -> cria a task/T-00X a partir da branch atual; recusa árvore suja
      e branch protegida (main, master e `guards.protected_branches` do perfil).
   2. Chamar o agente `tester` com a TASK, o TEST-[feature].md e as entradas
      do LEARNINGS.md cujas tags batem com a área da task.
@@ -43,7 +76,9 @@ PROTOCOLO:
     5. recovery.py snapshot --score "<placar: testes verdes X/Y, build ok>" [--passed]
        -> foto da tentativa em refs/bkhar/T-00X/impl-K, fora do histórico.
     6. SE todos os goals passaram (snapshot com --passed):
-         -> revisão; aprovada: recovery.py gate --phase review e recovery.py integrate
+         -> revisão pelo painel da classe (`/bkhar:review`). Só achado bloqueante reabre a
+            task. Sugestão vira item `fix-N` no backlog.
+            Aprovada: recovery.py gate --phase review e recovery.py integrate
             (merge --no-ff na branch de origem; conflito para e lista os arquivos)
          -> marcar a task como concluída em specs/tasks/TASK-[feature].md,
             rodar /bkhar:save, reportar e PARAR (OK)
@@ -88,6 +123,16 @@ Com `axes.mode: autonomous` no `.bks-profile.json`:
 - O loop só para em `BLOQUEIO`, e o `BLOQUEIO` para a cadeia de tasks que depende desta, não a onda.
 - Os goals, o passo 0 e o teto de 4 tentativas não mudam.
 
+## Task de correção vinda de backlog
+
+Task que nasce de um item `fix-N` (do `/bkhar:tasks --backlog` ou da revisão do modo
+`autonomous`) tem um passo antes do passo 0: abrir o `local` citado e conferir se o achado ainda
+existe. Se o código já mudou e o achado não aparece, a task encerra como **não reproduz**, com a
+evidência colada (o trecho atual do `local`), sem branch e sem RED: marque-a assim em
+`specs/tasks/TASK-*.md` e, no modo onda, `run_state.py finish . --task T-00X --result
+nao-reproduz`. Conta como sucesso e libera quem depende dela. Se o achado existe, siga o passo 0
+normalmente, com o cenário igual à `verificacao` do item.
+
 ## Modo onda — `/bkhar:loop --wave N`
 
 Roda a onda N do grafo (`--wave next` escolhe a primeira com task pendente). Só no `autonomous`: no
@@ -116,12 +161,14 @@ CICLO, enquanto a onda N tiver task pendente ou em curso:
      - `construcao`, `front`, `integracao`: worktree própria,
        git worktree add ../{repo}-wt/T-00X -b wave/N/T-00X
        recovery.py begin ../{repo}-wt/T-00X --task T-00X --base <branch de trabalho>
-       FEAT e TEST pelo `/bkhar:refine` no modo `autonomous`, se faltarem; depois o LOOP-4 acima,
+       FEAT e TEST pelo `/bkhar:refine` no modo `autonomous`, se faltarem; depois o rito da classe
+       da task (seção "Classe ferramenta" ou LOOP-4 acima),
        com `tester` e `developer` trabalhando dentro da worktree e o `recovery.py` apontado para
        ela. Cada tentativa vai aos dois estados: `recovery.py attempt` (o teto) e
        run_state.py attempt . --task T-00X --n K (o painel)
-  5. Task encerrada: run_state.py finish . --task T-00X --result passou|bloqueada [--cost USD].
-     `bloqueada` gera `outputs/BLOQUEIO-[task].md` e segura só a cadeia que depende dela.
+  5. Task encerrada: run_state.py finish . --task T-00X --result passou|bloqueada|nao-reproduz
+     [--cost USD]. `bloqueada` gera `outputs/BLOQUEIO-[task].md` e segura só a cadeia que depende
+     dela. `nao-reproduz` conta como concluída e libera a cadeia (seção "Task de correção").
      Avise o usuário com uma notificação (a ferramenta de notificação da sessão, quando houver);
      o painel também avisa pelo navegador. Em seguida, `status_note.py sync .`: no Maestri, o
      `floor status` em `blocked` também notifica.
@@ -150,5 +197,5 @@ INBOX (`outputs/run/inbox/`, escrita pelo painel):
   aplique cada pedido que ele listar e confirme com `run_state.py applied . --id <pedido>`.
 
 PROIBIDO: 5ª tentativa, relaxar o goal, marcar como concluído com teste falhando, o `developer`
-editar o teste do `tester`, pular o passo 0, voltar a um ponto fora do `--resume` ou `git reset
+editar o teste do `tester`, pular o passo 0 fora da classe ferramenta, trocar a classe sem o usuário, voltar a um ponto fora do `--resume` ou `git reset
 --hard` fora da branch da task (o `secret_guard` recusa).

@@ -1660,13 +1660,13 @@ bkhar -- &lt;args do claude&gt;
 <td>8</td>
 <td><code>/bkhar:loop</code></td>
 <td>repo</td>
-<td>o <code>tester</code> escreve o teste que falha, o <code>developer</code> implementa; no máximo 4 tentativas</td>
+<td>o rito segue a classe da task: em <code>produto</code> e <code>sensivel</code>, o <code>tester</code> escreve o teste que falha e o <code>developer</code> implementa, no máximo 4 tentativas; em <code>ferramenta</code>, implementação direta com teste de fumaça</td>
 </tr>
 <tr>
 <td>9</td>
 <td><code>/bkhar:review</code></td>
 <td>repo</td>
-<td>revisão em painel: <code>tester</code>, <code>quality</code> e, em área sensível ou diff de adapter, <code>security</code></td>
+<td>revisão pelo painel da classe: nenhum em <code>ferramenta</code>, um revisor em <code>produto</code>, <code>tester</code>, <code>quality</code> e <code>security</code> em <code>sensivel</code></td>
 </tr>
 <tr>
 <td>10</td>
@@ -2331,9 +2331,37 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <li>Confere o portão: arquitetura, FEAT e TEST aprovados.</li>
 <li>Numera as tasks a partir do maior <code>T-NNN</code> do projeto, em <code>specs/tasks/</code> e no grafo do plano.</li>
 <li>Chama o <code>architect</code>, que escreve uma task por peça: no padrão TXC, uma por passo da ficha de cada transação; no padrão direto, setup, regra, adapter e integração.</li>
-<li>Lista as tasks com os cenários do TEST que cada uma cobre e avisa se algum cenário ficou sem task.</li>
-<li>Espera a sua aprovação; aprovada, preenche a tabela de tasks da FEAT e a marca <code>Em execução</code>.</li>
+<li>Lista as tasks com a classe de risco e os cenários do TEST que cada uma cobre, e avisa se algum cenário ficou sem task.</li>
+<li>Espera a sua aprovação, classes incluídas; aprovada, preenche a tabela de tasks da FEAT e a marca <code>Em execução</code>.</li>
 </ol>
+<p><strong>Classe de risco.</strong> Cada task traz <code>**Classe:** ferramenta | produto | sensivel</code>, com uma linha de motivo, e a classe fixa o rito do <code>/bkhar:loop</code> e o painel do <code>/bkhar:review</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>O que entra</th>
+<th>Rito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ferramenta</code></td>
+<td>laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação</td>
+<td>implementação direta, teste de fumaça do tamanho da peça e abaixo de 2 minutos, linter; <code>security</code> só se a peça tocar segredo ou apagar dado</td>
+</tr>
+<tr>
+<td><code>produto</code></td>
+<td>blocos de domínio, procedures, BFF (backend for frontend), front</td>
+<td>LOOP-4 com RED; um revisor</td>
+</tr>
+<tr>
+<td><code>sensivel</code></td>
+<td>pagamento, saúde, identidade, dado pessoal, autorização</td>
+<td>LOOP-4 com RED; painel completo</td>
+</tr>
+</tbody>
+</table>
+<p>Classe ausente vale <code>produto</code>. Você pode trocar a classe de qualquer task antes do <code>/bkhar:loop</code>. A task se escreve no nível da intenção e do critério verificável, sem contagem de asserções. O arquivo de teste leva o nome da peça, nunca o da task, e a task que aposenta uma peça apaga o teste dela junto.</p>
 <p>Não há par Teste e Implementação: o teste que falha é escrito pelo <code>tester</code> no passo 0 do <code>/bkhar:loop</code>, a partir dos cenários que a task carrega.</p>
 <p><strong>O que produz.</strong></p>
 <ul>
@@ -2350,6 +2378,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
   Nenhum cenário sem task. Aprova? — sim
 → Próximo: /bkhar:loop T-012
 </code></pre>
+<p><strong>Origem: backlog de manutenibilidade.</strong> <code>/bkhar:tasks --backlog &lt;arquivo&gt;</code> transforma o backlog <code>fix-N</code> que o <code>/bkhar:maintainability</code> grava ao lado do parecer em tasks, sem FEAT nem TEST. O portão é o <code>scripts/backlog.py check</code>; você escolhe os itens por prioridade ou por ID, o <code>backlog.py waves</code> mostra as ondas sem arquivo repetido, e cada item vira uma task em <code>specs/tasks/TASK-manutencao-&lt;app&gt;.md</code>, com os arquivos do item e a <code>verificacao</code> como cenário.</p>
 <p><strong>Cuidados.</strong></p>
 <ul>
 <li>O comando nunca implementa nem escreve teste.</li>
@@ -2361,6 +2390,15 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <p><strong>Onde rodar.</strong> Raiz do repo do projeto.</p>
 <p><strong>Quando usar.</strong> Na fase de código, uma task por vez.</p>
 <p><strong>Pré-requisito.</strong> FEAT e TEST aprovados.</p>
+<p><strong>A classe decide o rito.</strong> Antes do passo 0, o loop lê o <code>**Classe:**</code> da task. Em <code>produto</code> e <code>sensivel</code>, segue o LOOP-4 abaixo. Em <code>ferramenta</code>, não há passo 0 nem tentativas:</p>
+<ol>
+<li><code>recovery.py begin --class ferramenta</code> abre a <code>task/T-NNN</code> já na fase de fumaça.</li>
+<li>O <code>developer</code> implementa a peça e o teste de fumaça dela, com o nome da peça.</li>
+<li>Se a peça toca segredo ou apaga dado, o <code>security</code> revisa antes do commit.</li>
+<li><code>recovery.py smoke --cmd "&lt;linter&gt; &amp;&amp; &lt;fumaça&gt;"</code> roda o comando e mede o tempo. Antes, recusa teste com nome de task ou com mais de 1,5 vez as linhas da peça; acima de 120 segundos, interrompe. Verde vira o commit <code>smoke(T-NNN)</code>; vermelha só registra o placar.</li>
+<li>Integração, <code>/bkhar:save</code> e fim.</li>
+</ol>
+<p>Falha que o <code>developer</code> não resolve volta a você com o placar da fumaça. Se a peça se revelou de risco maior, troque a classe e a task recomeça pelo LOOP-4.</p>
 <p>Os goals padrão, ajustáveis por task:</p>
 <table>
 <thead>
@@ -2394,7 +2432,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <li><strong>Portão "RED confirmado".</strong> Os testes precisam compilar e falhar pelo motivo certo, com a saída colada. Teste que já passa volta ao <code>tester</code>. O portão aberto vira commit na branch da task; sem ele, não há tentativa.</li>
 <li>Em cada tentativa, chama o <code>developer</code> com a TASK, a FEAT, o TEST, os testes RED e o registro das tentativas anteriores.</li>
 <li>Confere na sessão: <code>dotnet build</code> e <code>dotnet test</code>. Audita <code>G3</code> e <code>G4</code> explicitamente. Guarda a tentativa como foto fora do histórico, com o placar.</li>
-<li>Se todos os goals passaram: revisão; aprovada, vira commit e a task entra na branch de origem por <code>merge --no-ff</code>. Marca a task como concluída em <code>specs/tasks/TASK-[feature].md</code>, roda o <code>/bkhar:save</code>, reporta e para.</li>
+<li>Se todos os goals passaram: revisão pelo painel da classe, em que só achado bloqueante reabre a task; aprovada, vira commit e a task entra na branch de origem por <code>merge --no-ff</code>. Marca a task como concluída em <code>specs/tasks/TASK-[feature].md</code>, roda o <code>/bkhar:save</code>, reporta e para.</li>
 <li>Se algum falhou: registra o erro e a hipótese de correção na seção "Tentativas" da task e começa a próxima tentativa.</li>
 <li>Depois da quarta tentativa sem sucesso: para, volta a árvore ao portão RED e gera o registro de bloqueio.</li>
 </ol>
@@ -2436,7 +2474,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 </code></pre>
 <p><strong>Cuidados.</strong></p>
 <ul>
-<li>Proibido: quinta tentativa, relaxar o goal, marcar como concluído com teste falhando, pular o passo 0, o <code>developer</code> editar o teste do <code>tester</code> ou voltar a um ponto fora do <code>--resume</code>. O <code>git reset --hard</code> fora da branch da task é recusado pelo <code>secret_guard</code>.</li>
+<li>Proibido: quinta tentativa, relaxar o goal, marcar como concluído com teste falhando, pular o passo 0 fora da classe <code>ferramenta</code>, trocar a classe sem você, o <code>developer</code> editar o teste do <code>tester</code> ou voltar a um ponto fora do <code>--resume</code>. O <code>git reset --hard</code> fora da branch da task é recusado pelo <code>secret_guard</code>.</li>
 <li>Decisão que foge da FEAT volta do <code>developer</code> para a sessão, que pergunta a você antes da próxima tentativa.</li>
 <li>Os goals padrão são de .NET. Em outra stack, ajuste <code>G1</code> e <code>G2</code> na task.</li>
 <li>O registro de cada tentativa fica na própria task, não em arquivo solto: quem retoma o trabalho lê a task e vê o que já foi tentado.</li>
@@ -2463,7 +2501,29 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <p><strong>Para que serve.</strong> Revisão em painel. Cada agente revisa a entrega em invocação separada e read-only, sem ver a resposta dos outros. Quem escreveu o código não revisa a si mesmo.</p>
 <p><strong>Onde rodar.</strong> Raiz do repo do projeto.</p>
 <p><strong>Quando usar.</strong> Antes de aprovar uma entrega com código. Também quando a mudança toca documentação viva.</p>
-<p><strong>Quem roda.</strong></p>
+<p><strong>Quem roda.</strong> Sai do <code>scripts/app_map.py route . --git &lt;base&gt;..HEAD --class &lt;classe&gt;</code>, que aplica o painel da classe da task, classifica cada arquivo do diff num segmento, diz que revisor ele chama e por quê, e estima o custo. A área sensível do manifesto continua conferida pelo Gerente.</p>
+<table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Painel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ferramenta</code></td>
+<td>nenhum; <code>security</code> só se a peça tocar segredo ou apagar dado</td>
+</tr>
+<tr>
+<td><code>produto</code></td>
+<td>o <code>quality</code>, ou o <code>tester</code> quando o risco é de cobertura, mais os que o segmento chama</td>
+</tr>
+<tr>
+<td><code>sensivel</code></td>
+<td><code>tester</code>, <code>quality</code> e <code>security</code>, mais o <code>architect</code> quando o segmento chama</td>
+</tr>
+</tbody>
+</table>
 <table>
 <thead>
 <tr>
@@ -2475,17 +2535,17 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <tbody>
 <tr>
 <td><code>tester</code></td>
-<td>sempre que há diff de código</td>
+<td>classe <code>sensivel</code>, ou no lugar do <code>quality</code> em <code>produto</code> com risco de cobertura</td>
 <td>se cada cenário do TEST está coberto no código</td>
 </tr>
 <tr>
 <td><code>quality</code></td>
-<td>sempre que há diff de código</td>
+<td>classes <code>produto</code> e <code>sensivel</code></td>
 <td>legibilidade, os arquivos de teste, os resultados da execução</td>
 </tr>
 <tr>
 <td><code>security</code></td>
-<td>quando o diff toca área sensível do manifesto, um adapter de entrada ou um adapter de saída de banco</td>
+<td>classe <code>sensivel</code>; em <code>produto</code>, quando o diff toca área sensível do manifesto, um adapter de entrada ou um adapter de saída de banco</td>
 <td>dado sensível, autorização, log, segredo, zona de contenção, injeção</td>
 </tr>
 <tr>
@@ -2495,17 +2555,18 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 </tr>
 </tbody>
 </table>
+<p>Não existe teste de teste: ninguém revisa um roteiro escrito para testar outro roteiro de teste.</p>
 <p>O <code>tester</code> não revisa os próprios testes. A força das asserções e a fragilidade são do <code>quality</code>.</p>
 <p><strong>Pré-requisito.</strong> O manifesto em <code>{repo}/.claude/multiagente.md</code>. Sem ele, <code>tester</code> e <code>quality</code> rodam, o <code>security</code> só roda se o diff tocar adapter, e o comando orienta a criar o manifesto a partir do template <code>manifesto-projeto.md</code>.</p>
 <p><strong>Argumentos.</strong> O repo a revisar, <code>${BKS_VAULT}/repos/{categoria}/{projeto}</code>. Sem argumento, o comando pergunta. Ele nunca adivinha o projeto ativo.</p>
 <p><strong>O que ele faz, passo a passo.</strong></p>
 <ol>
-<li>Confere se o diff toca adapter de entrada ou de saída de banco e, pelo manifesto, se toca área sensível. Qualquer um dos dois faz o <code>security</code> rodar; pelo adapter, ele revisa a injeção mesmo sem manifesto.</li>
+<li>Roda o <code>app_map.py route</code> e cola a saída: segmentos, revisores com o motivo e estimativa. Confere, pelo manifesto, se o diff toca área sensível. Qualquer um dos dois faz o <code>security</code> rodar; pelo adapter, ele revisa a injeção mesmo sem manifesto.</li>
 <li>Monta o contexto de cada agente: o diff da entrega, o TEST, as invariantes e áreas sensíveis do manifesto, <code>decisions/</code>.</li>
 <li>Chama os agentes em invocações separadas e paralelas.</li>
 <li>Junta os achados, cada um com <code>arquivo:linha</code>, e classifica:</li>
 <li><strong>bloqueante</strong>: vira proposta de task, que o <code>architect</code> só escreve depois do seu ok. Crítica do <code>security</code> é sempre bloqueante.</li>
-<li><strong>sugestão</strong>: você decide.</li>
+<li><strong>sugestão</strong>: vai para o backlog como item <code>fix-N</code>, em <code>outputs/review/backlog.md</code>, e nunca vira escopo da task revisada.</li>
 <li><strong>aprendizado</strong>: defeito resolvido, com evidência, que o <code>quality</code> devolve como caso para o <code>LEARNINGS.md</code>.</li>
 <li>Revisão sem achado declara o escopo verificado por agente. A correção volta ao <code>developer</code>, em outra invocação.</li>
 </ol>
@@ -2539,26 +2600,29 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 <li>Não gaste o <code>security</code>, que roda em Opus, com mudança só de documentação. Para isso existe a revisão de escrita.</li>
 <li>Os agentes recebem o diff ou os arquivos da entrega, não o repo inteiro.</li>
 <li>Achado já decidido e aceito em <code>decisions/</code> não volta como novo.</li>
+<li>No modo <code>autonomous</code>, o bloqueante vai para <code>outputs/run/onda-N/backlog.md</code> no formato <code>fix-N</code> e vira task de correção do loop, em ondas sem arquivo repetido. A task que não acha mais o problema no local citado encerra como <code>nao-reproduz</code>, que conta como concluída.</li>
 </ul>
 <h4><code>/bkhar:maintainability</code></h4>
 <p><strong>Para que serve.</strong> Inventaria as aplicações de <code>app/</code>, gera um parecer de manutenibilidade por aplicação e atualiza o documento único de fundamentação do projeto. Usa a skill <code>bks-maintainability-review</code>.</p>
 <p><strong>Onde rodar.</strong> Raiz do repo do projeto, com <code>STATUS.md</code> na raiz. Na raiz do vault, o comando pergunta qual projeto e para.</p>
 <p><strong>Quando usar.</strong> Quando há código em <code>app/</code> e você quer uma nota de manutenibilidade, comparar versões ou ver a fundamentação teórica do projeto.</p>
 <p><strong>Pré-requisito.</strong> <code>app/</code> com código. Sem código, o comando diz isso e para.</p>
-<p><strong>Argumentos.</strong> <code>[opcional: nomes das aplicações a avaliar]</code>. Vazio avalia todas.</p>
+<p><strong>Argumentos.</strong> <code>[opcional: nomes das aplicações a avaliar] [--resume]</code>. Vazio avalia todas. <code>--resume</code> retoma a execução interrompida e pula as aplicações que já têm parecer.</p>
 <p><strong>O que ele faz, passo a passo.</strong></p>
 <ol>
-<li>Inventaria <code>app/</code> pela detecção de cada stack conhecida e mostra a tabela de aplicação, stack, tipo e raiz.</li>
+<li>Roda <code>scripts/app_map.py inventory</code>, que inventaria <code>app/</code> sem chamar modelo, e mostra a tabela de aplicação, stack, tipo e raiz.</li>
 <li>Pergunta, uma pergunta por vez, quando o tipo é indeterminado, a stack não tem critérios ou não está claro o que é uma aplicação.</li>
-<li>Acima de três aplicações, confirma a lista antes, porque cada parecer lê muito código.</li>
+<li>Mostra a estimativa de tokens e custo (<code>app_map.py estimate</code>) antes de gastar. Acima de três aplicações, confirma a lista, porque cada parecer lê muito código. Confirmada, abre a execução (<code>app_map.py run start</code>).</li>
 <li>Lê <code>CLAUDE.md</code>, <code>specs/</code>, <code>decisions/</code> e <code>brain/engineering/</code>. Com <code>BKS_VAULT</code> definido, calibra a persona pelo vault.</li>
-<li>Gera um parecer por aplicação e compara com o parecer anterior, se houver.</li>
+<li>Para cada aplicação, grava o mapa (<code>app_map.py map</code>: partes, referências e violações medidas), gera o parecer e o backlog <code>fix-N</code> ao lado dele, compara com o parecer anterior, se houver, e marca a aplicação como feita (<code>app_map.py run done</code>).</li>
 <li>Gera nova versão da fundamentação só se algum conceito ou decisão entrou, mudou ou saiu.</li>
 <li>Grava o critério da execução e reporta uma linha por aplicação.</li>
 </ol>
 <p><strong>O que produz.</strong></p>
 <ul>
 <li><code>outputs/maintainability/&lt;app&gt;_&lt;tipo&gt;_&lt;AAAA-MM-DD&gt;.html</code>, um por aplicação; nome repetido ganha <code>_HHmm</code></li>
+<li><code>outputs/maintainability/&lt;app&gt;_&lt;tipo&gt;_&lt;AAAA-MM-DD&gt;.backlog.md</code>, o backlog <code>fix-N</code> de P0 a P3, que o <code>/bkhar:tasks --backlog</code> consome</li>
+<li><code>outputs/maintainability/map/&lt;app&gt;.json</code> e <code>.mmd</code>, o mapa de cada aplicação</li>
 <li>a fundamentação do projeto em <code>outputs/references/</code></li>
 <li><code>docs/prompts/prompt-maintainability-{YYYY-MM-DD}.md</code></li>
 </ul>
@@ -3216,7 +3280,7 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 <td><code>/bkhar:maintainability</code></td>
 <td>raiz do repo</td>
 <td>código em <code>app/</code></td>
-<td><code>outputs/maintainability/*.html</code>, <code>outputs/references/</code></td>
+<td><code>outputs/maintainability/*.html</code> e <code>*.backlog.md</code>, <code>outputs/maintainability/map/</code>, <code>outputs/references/</code></td>
 </tr>
 <tr>
 <td><code>/bkhar:save</code></td>

@@ -2,10 +2,14 @@
 """Recuperação da task do LOOP-4: branch própria, portão como commit, tentativa como foto, trava e retomada.
 
 Uso:
-  recovery.py begin [REPO] --task T-003 [--base feat/x]     passo 0; --base só numa branch wave/N/T-NNN
+  recovery.py begin [REPO] --task T-003 [--base feat/x] [--class ferramenta|produto|sensivel]
+                                                            passo 0; --base só numa branch wave/N/T-NNN
   recovery.py gate [REPO] --task T-003 --phase spec|red|review
   recovery.py attempt [REPO] --task T-003 --n 2
   recovery.py snapshot [REPO] --task T-003 --score "testes verdes 5/6" [--passed]
+  recovery.py smoke [REPO] --task T-003 --cmd "shellcheck x.sh && bash tests/lab/x.test.sh"
+                                                            fechamento da classe ferramenta, sem RED: roda o
+                                                            comando, mede o tempo e confere os testes
   recovery.py block [REPO] --task T-003 --goal G2 --error "..." --question "..."
   recovery.py resume [REPO] --task T-003
   recovery.py integrate [REPO] --task T-003
@@ -32,6 +36,13 @@ TASK_BRANCH = re.compile(r'^(task/T-\d+|wave/\d+/T-\d+)$')
 BLOCK_PREFIX = 'outputs/BLOQUEIO-'
 EXCLUDE_BLOCK = ':(exclude)%s*' % BLOCK_PREFIX
 GATES = ('spec', 'red', 'review')
+CLASSES = ('ferramenta', 'produto', 'sensivel')
+DEFAULT_CLASS = 'produto'
+SMOKE_LIMIT_S = 120
+MAX_TEST_RATIO = 1.5
+TEST_PATH = re.compile(r'(^|/)(tests?|__tests__)/|(^|/)test_[^/]+$|[._-]test\.[^/]+$|_test\.go$|\.spec\.[^/]+$', re.I)
+TASK_NAMED = re.compile(r'(^|[^a-z0-9])t-?\d{2,}([^0-9]|$)', re.I)
+DOC_PATH = re.compile(r'\.(md|txt)$|(^|/)docs/', re.I)
 RESUME_FIELDS = re.compile(r'^O que mudou:(.*?)^Partir de:[ \t]*(\S*)', re.M | re.S)
 
 
@@ -151,6 +162,15 @@ def _running(st, *phases):
         raise StateError('task %s na fase %s; esperado %s' % (st['task'], st['phase'], ' ou '.join(phases)))
 
 
+def risk_class(st):
+    return st.get('class') or DEFAULT_CLASS
+
+
+def _not_tool(st, what):
+    if risk_class(st) == 'ferramenta':
+        raise StateError('task %s é da classe ferramenta, sem %s; feche com smoke' % (st['task'], what))
+
+
 def _on_branch(repo, st):
     branch = current_branch(repo)
     if branch != st['branch']:
@@ -158,7 +178,10 @@ def _on_branch(repo, st):
                          % (st['branch'], branch or 'HEAD solto'))
 
 
-def begin(repo, tid, base=None):
+def begin(repo, tid, base=None, cls=DEFAULT_CLASS):
+    cls = cls or DEFAULT_CLASS
+    if cls not in CLASSES:
+        raise StateError('classe %r; use %s' % (cls, ', '.join(CLASSES)))
     if os.path.isfile(_path(repo, tid)) and get(repo, tid)['status'] != 'done':
         raise StateError('task %s já tem estado; use resume' % tid)
     branch = current_branch(repo)
@@ -175,19 +198,23 @@ def begin(repo, tid, base=None):
             raise StateError('branch protegida %s; abra a task a partir da branch de trabalho' % branch)
         base, task_branch = branch, 'task/%s' % tid
         _git(repo, 'switch', '-q', '-c', task_branch)
-    st = {'task': tid, 'branch': task_branch, 'base_branch': base, 'status': 'running', 'phase': 'red',
+    st = {'task': tid, 'class': cls, 'branch': task_branch, 'base_branch': base, 'status': 'running',
+          'phase': 'smoke' if cls == 'ferramenta' else 'red',
           'cycle': 1, 'attempt': 0, 'gates': {'spec': _out(repo, 'rev-parse', 'HEAD')}, 'snapshots': {},
           'interruptions': {}, 'block_cause': None, 'blocked_file': None, 'blocked_head': None,
           'history': [], 'events': []}
-    return _save(repo, st, 'begin em %s a partir de %s' % (task_branch, base))
+    return _save(repo, st, 'begin em %s a partir de %s, classe %s' % (task_branch, base, cls))
 
 
 def gate(repo, tid, phase):
     if phase not in GATES:
         raise StateError('portão %r; use %s' % (phase, ', '.join(GATES)))
     st = get(repo, tid)
+    _not_tool(st, 'portão %s' % phase)
     _running(st, 'review' if phase == 'review' else 'red')
     _on_branch(repo, st)
+    if phase == 'red':
+        _split(repo, st['gates']['spec'])
     _git(repo, 'add', '-A', '--', '.', EXCLUDE_BLOCK)
     if _git(repo, 'diff', '--cached', '--quiet', check=False).returncode == 0:
         raise StateError('portão %s sem mudança para commitar' % phase)
@@ -204,6 +231,7 @@ def gate(repo, tid, phase):
 
 def attempt(repo, tid, n):
     st = get(repo, tid)
+    _not_tool(st, 'tentativa')
     _running(st, 'impl', 'review')
     _on_branch(repo, st)
     if n != st['attempt'] + 1 or n > MAX_ATTEMPTS:
@@ -222,6 +250,79 @@ def snapshot(repo, tid, score, passed=False):
     st['snapshots'][name] = {'sha': sha, 'score': score, 'passed': bool(passed)}
     st['phase'] = 'review' if passed else 'impl'
     return _save(repo, st, 'foto %s: %s' % (name, score))
+
+
+def _changed(repo, since):
+    files = _out(repo, 'diff', '--name-only', since).splitlines()
+    files += _out(repo, 'ls-files', '--others', '--exclude-standard').splitlines()
+    out = []
+    for f in files:
+        f = f.strip().strip('"')
+        if f and f not in out and not f.startswith(BLOCK_PREFIX) and os.path.isfile(os.path.join(repo, f)):
+            out.append(f)
+    return out
+
+
+def _lines(repo, rel):
+    with io.open(os.path.join(repo, rel), encoding='utf-8', errors='replace') as fh:
+        return sum(1 for ln in fh if ln.strip())
+
+
+def _split(repo, since):
+    files = [f for f in _changed(repo, since) if not DOC_PATH.search(f)]
+    tests = [f for f in files if TEST_PATH.search(f)]
+    named = [f for f in tests if TASK_NAMED.search(os.path.basename(f))]
+    if named:
+        raise StateError('teste com nome de task, não de peça: %s; nomeie pela peça que ele prova'
+                         % ', '.join(named))
+    return tests, [f for f in files if f not in tests]
+
+
+def test_budget(repo, since):
+    """Sensor da classe ferramenta: teste com nome de peça e do tamanho dela, desde o ponto `since`."""
+    tests, piece = _split(repo, since)
+    t_lines = sum(_lines(repo, f) for f in tests)
+    p_lines = sum(_lines(repo, f) for f in piece)
+    if tests and t_lines > MAX_TEST_RATIO * max(p_lines, 1):
+        raise StateError('teste com %d linhas para peça de %d; o teto da classe ferramenta é %.1f vez a peça'
+                         % (t_lines, p_lines, MAX_TEST_RATIO))
+    return t_lines, p_lines
+
+
+def smoke(repo, tid, cmd, limit=SMOKE_LIMIT_S):
+    """Fecha a task da classe ferramenta: roda a fumaça e o linter, e o verde vira um commit, sem RED."""
+    st = get(repo, tid)
+    if risk_class(st) != 'ferramenta':
+        raise StateError('smoke é da classe ferramenta; a task %s é %s e segue o LOOP-4' % (tid, risk_class(st)))
+    _running(st, 'smoke')
+    _on_branch(repo, st)
+    if not (cmd or '').strip():
+        raise StateError('smoke pede --cmd com a fumaça e o linter da peça')
+    t_lines, p_lines = test_budget(repo, st['gates']['spec'])
+    started = datetime.now(timezone.utc)
+    try:
+        r = subprocess.run(cmd, shell=True, cwd=repo, capture_output=True, text=True, encoding='utf-8',
+                           errors='replace', timeout=limit)
+        code, tail = r.returncode, (r.stdout + r.stderr).strip().splitlines()[-3:]
+    except subprocess.TimeoutExpired:
+        code, tail = None, ['passou de %d s' % limit]
+    secs = (datetime.now(timezone.utc) - started).total_seconds()
+    passed = code == 0
+    score = '%s em %.1f s; teste %d linhas para peça de %d' % (
+        'fumaça verde' if passed else 'fumaça falhou' if code is not None else 'fumaça estourou o teto',
+        secs, t_lines, p_lines)
+    st['smoke'] = {'score': score, 'passed': passed, 'cmd': cmd, 'seconds': round(secs, 1), 'tail': tail}
+    if not passed:
+        return _save(repo, st, score)
+    _git(repo, 'add', '-A', '--', '.', EXCLUDE_BLOCK)
+    if _git(repo, 'diff', '--cached', '--quiet', check=False).returncode == 0:
+        raise StateError('fumaça verde sem mudança para commitar')
+    r = _git(repo, 'commit', '-q', '-m', 'smoke(%s): %s' % (tid, score), check=False)
+    if r.returncode != 0:
+        raise StateError('commit da fumaça recusado: %s' % (r.stderr or r.stdout).strip())
+    st['gates']['smoke'] = _out(repo, 'rev-parse', 'HEAD')
+    st['phase'] = 'reviewed'
+    return _save(repo, st, score)
 
 
 def _block_text(st, goal, error, question):
@@ -282,6 +383,7 @@ def _block(repo, st, goal, error, question, cause):
 
 def block(repo, tid, goal, error, question):
     st = get(repo, tid)
+    _not_tool(st, 'tentativas para bloquear')
     _running(st)
     _on_branch(repo, st)
     if st['phase'].startswith('impl-'):
@@ -336,6 +438,9 @@ def _recover(repo, st):
         _save(repo, st, 'queda na integração: merge abortado')
         return {'action': 'refazer a integração'}
     _on_branch(repo, st)
+    if phase == 'smoke':
+        _save(repo, st, 'queda na fumaça: a árvore guarda o trabalho em curso')
+        return {'action': 'seguir com a fumaça sobre a árvore atual'}
     if phase == 'red':
         reset_hard(repo, st['gates']['spec'])
         _save(repo, st, 'queda no red')
@@ -410,14 +515,16 @@ def integrate(repo, tid):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description='recuperação da task do LOOP-4')
-    ap.add_argument('cmd', choices=('begin', 'gate', 'attempt', 'snapshot', 'block', 'resume', 'integrate',
-                                      'show'))
+    ap.add_argument('cmd', choices=('begin', 'gate', 'attempt', 'snapshot', 'smoke', 'block', 'resume',
+                                      'integrate', 'show'))
     ap.add_argument('repo', nargs='?', default=os.getcwd())
     ap.add_argument('--task', required=True)
     ap.add_argument('--base')
+    ap.add_argument('--class', dest='cls', choices=CLASSES, default=DEFAULT_CLASS)
     ap.add_argument('--phase')
     ap.add_argument('--n', type=int)
     ap.add_argument('--score')
+    ap.add_argument('--cmd', dest='cmd_line')
     ap.add_argument('--passed', action='store_true')
     ap.add_argument('--goal', default='')
     ap.add_argument('--error', default='')
@@ -426,13 +533,19 @@ def main(argv=None):
     repo = os.path.abspath(a.repo)
     try:
         if a.cmd == 'begin':
-            begin(repo, a.task, a.base)
+            begin(repo, a.task, a.base, a.cls)
         elif a.cmd == 'gate':
             gate(repo, a.task, a.phase)
         elif a.cmd == 'attempt':
             attempt(repo, a.task, a.n)
         elif a.cmd == 'snapshot':
             snapshot(repo, a.task, a.score or 'sem placar', a.passed)
+        elif a.cmd == 'smoke':
+            st = smoke(repo, a.task, a.cmd_line)
+            print(st['smoke']['score'])
+            for ln in st['smoke']['tail']:
+                print('  %s' % ln)
+            return 0 if st['smoke']['passed'] else 1
         elif a.cmd == 'block':
             st = block(repo, a.task, a.goal, a.error, a.question)
             print(st['blocked_file'])

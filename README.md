@@ -21,7 +21,7 @@ Documentação e apresentações de apoio, por onde começar:
 
 Comandos em inglês, prefixo `bkhar`. Documentação em português do Brasil.
 
-## O kit (base 0.7.0, agora `bkhar` 3.1.1)
+## O kit (base 0.7.0, agora `bkhar` 3.3.0)
 
 Plugin do Claude Code com o kit BKS de **Spec-Driven Development** — o processo que leva uma ideia
 de produto até código implementado, passando por PRD, planos, especificações de feature, cenários
@@ -30,6 +30,18 @@ de teste e tasks executáveis.
 Não e um framework de código. É o processo de trabalho: skills que conduzem o ciclo, comandos que
 operam o workbench e agentes com papéis separados.
 
+> **3.3.0.** O rito segue a classe de risco da peça: `ferramenta` (laboratório, scripts, CI) é
+> implementação direta com teste de fumaça e linter, sem RED nem tentativas; `produto` é LOOP-4 com
+> um revisor; `sensivel` é LOOP-4 com painel completo. Sugestão de revisão vai para o backlog
+> `fix-N`. O teste leva o nome da peça, e o `recovery.py smoke --cmd` roda a fumaça com teto de
+> 120 segundos e de 1,5 vez as linhas da peça.
+>
+> **3.2.0.** O mapa da aplicação sai de script: o `scripts/app_map.py` faz o inventário, o mapa
+> com as violações medidas, a estimativa de custo antes de gastar, a escolha dos revisores pelo
+> diff e a retomada do `/bkhar:maintainability --resume`. O parecer ganha o backlog `fix-N`, de P0
+> a P3, que o `/bkhar:tasks --backlog` transforma em tasks; no modo `autonomous`, os bloqueantes da
+> revisão seguem o mesmo formato, em ondas sem arquivo repetido, e "não reproduz" é desfecho.
+>
 > **3.1.1.** A `bks-dotnet-solutions` 3.1 ganha o modo TXC `motor` (`txc: "motor"`): gera o
 > projeto que consome o pacote do `bks-motor-sdk`, com regras e templates próprios. O modo `base`
 > não muda.
@@ -116,9 +128,9 @@ campo, as skills geram o padrão direto (entrada → serviço → porta de saíd
 | `/bkhar:arch` | Portão de arquitetura: com o PLAN aprovado, escreve o índice ARCH e um modelo por arquivo em `docs/library/architecture/`, pela `bks-arch`, para você aprovar; `--update` refaz só o que está defasado |
 | `/bkhar:library` | Biblioteca do projeto: catálogo `docs/library/LIBRARY.md`, dashboard `docs/library/site/index.html`, aviso de arquitetura defasada e exportação para `knowledge/` do vault |
 | `/bkhar:refine` | Refinamento: a equipe pergunta antes; o `architect` escreve a especificação e o `tester`, os cenários |
-| `/bkhar:tasks` | Com FEAT e TEST aprovados, o `architect` decompõe a feature em `specs/tasks/TASK-[feature].md`, uma task por peça, no formato do `/bkhar:loop` |
-| `/bkhar:loop` | LOOP-4: o `tester` escreve o teste que falha, o `developer` implementa; máximo 4 tentativas. Com `--wave N`, no modo `autonomous`, roda a onda do grafo com até 4 tasks em paralelo, cada uma em worktree |
-| `/bkhar:review` | Revisão em painel: `tester`, `quality` e, em área sensível ou diff de adapter de entrada ou de banco, `security`, cada um em invocação separada |
+| `/bkhar:tasks` | Com FEAT e TEST aprovados, o `architect` decompõe a feature em `specs/tasks/TASK-[feature].md`, uma task por peça, cada uma com a classe de risco (`ferramenta`, `produto`, `sensivel`), no formato do `/bkhar:loop` |
+| `/bkhar:loop` | O rito segue a classe da task. Em `produto` e `sensivel`, LOOP-4: o `tester` escreve o teste que falha, o `developer` implementa; máximo 4 tentativas. Em `ferramenta`, implementação direta com teste de fumaça e linter, fechada pelo `recovery.py smoke`. Com `--wave N`, no modo `autonomous`, roda a onda do grafo com até 4 tasks em paralelo, cada uma em worktree |
+| `/bkhar:review` | Revisão pelo painel da classe, cada revisor em invocação separada: nenhum em `ferramenta`; um revisor em `produto`, mais `security` em área sensível ou diff de adapter de entrada ou de banco; `tester`, `quality` e `security` em `sensivel`. Sugestão vai para o backlog `fix-N` |
 | `/bkhar:maintainability` | Inventaria `app/`, gera um parecer de manutenibilidade por aplicação em `outputs/maintainability/` e a fundamentação do projeto em `outputs/references/` |
 | `/bkhar:ask` | Pergunta direta a um agente da equipe, com resposta que cita a fonte |
 | `/bkhar:panel` | Painel: 2 ou 3 agentes respondem sem ver os outros; você escolhe e o `scribe` registra a decisão |
@@ -413,8 +425,16 @@ O mesmo comando retoma depois de uma queda, do último ponto seguro. São no má
 task; no terceiro bloqueio, a task volta ao `/bkhar:refine`. O estado da task fica visível com
 `python scripts/recovery.py show . --task T-NNN`.
 
+Task da classe `ferramenta` não tem portão RED nem tentativas: o `begin --class ferramenta` abre a
+branch já na fumaça, e o `recovery.py smoke --cmd "<linter> && <fumaça>"` roda o comando, mede o
+tempo e transforma a fumaça verde no commit `smoke(T-NNN)`. Ele recusa teste com nome de task ou
+com mais de 1,5 vez as linhas da peça, e interrompe a fumaça acima de 120 segundos. Sem `--class`,
+a task é `produto`. Em qualquer classe, o teste leva o nome da peça que prova, e o portão red
+recusa teste com nome de task.
+
 O `/bkhar:save` mede as tasks por fase com `python scripts/metrics.py build .`. O resultado vai para
-`outputs/run/metrics/METRICAS.md`, que diz qual fase gasta mais e onde o fluxo travou.
+`outputs/run/metrics/METRICAS.md`, que diz qual fase gasta mais e onde o fluxo travou, com a tabela
+por classe e fase para comparar o custo do rito de cada classe.
 
 ### `/bkhar:spec` ou a skill `bks-sdd`?
 

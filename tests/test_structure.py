@@ -884,6 +884,35 @@ def test_maestri_dispatch():
           'outputs/run/status-canvas.md' in read('templates', 'project-skeleton', '.gitignore'))
 
 
+def test_app_map_and_backlog():
+    print('\nmapa da aplicação e backlog fix-N')
+    for script in ('app_map.py', 'backlog.py'):
+        check('%s tem teste' % script,
+              os.path.isfile(os.path.join(ROOT, 'tests', 'test_' + script)))
+    maint = read('commands', 'maintainability.md')
+    check('/bkhar:maintainability usa o app_map', all(s in maint for s in (
+        'scripts/app_map.py', 'app_map.py inventory', 'app_map.py estimate', 'app_map.py map',
+        'app_map.py run start', 'app_map.py run done', 'app_map.py run show', '--resume')))
+    check('/bkhar:maintainability valida o backlog', 'scripts/backlog.py check' in maint)
+    review = read('commands', 'review.md')
+    check('/bkhar:review escolhe revisores pelo route', 'scripts/app_map.py route' in review)
+    check('/bkhar:review grava bloqueante do autonomous em fix-N',
+          all(s in review for s in ('outputs/run/onda-N/backlog.md', 'scripts/backlog.py check', 'backlog.py waves')))
+    check('/bkhar:loop aceita nao-reproduz', 'passou|bloqueada|nao-reproduz' in read('commands', 'loop.md'))
+    tasks = read('commands', 'tasks.md')
+    check('/bkhar:tasks consome o backlog', all(s in tasks for s in (
+        '--backlog', 'scripts/backlog.py check', 'TASK-manutencao-<app>.md')))
+    check('bks-team tira o painel da revisão do route',
+          'scripts/app_map.py route' in read('skills', 'bks-team', 'SKILL.md'))
+    skill = read('skills', 'bks-maintainability-review', 'SKILL.md')
+    check('a skill de manutenibilidade cita o mapa, o backlog e a referência', all(s in skill for s in (
+        'app_map.py inventory', 'app_map.py map', 'scripts/backlog.py check', 'references/backlog.md')))
+    check('o template do parecer tem o marcador do backlog', '{{ARQUIVO_BACKLOG}}' in read(
+        'skills', 'bks-maintainability-review', 'assets', 'template-parecer.html'))
+    check('run_state aceita nao-reproduz', "'nao-reproduz'" in read('scripts', 'run_state.py'))
+    check('wave_graph libera com nao-reproduz', "'nao-reproduz'" in read('scripts', 'wave_graph.py'))
+
+
 def main():
     print('suite estrutural do bks-harness')
     for fn in (test_manifests, test_skills, test_commands, test_pointers,
@@ -891,7 +920,7 @@ def main():
                test_hooks, test_invariants, test_profiles, test_renderers,
                test_evals, test_control_bytes, test_team, test_training,
                test_mode_and_models, test_autonomous_branches, test_library_and_arch_gate,
-               test_design_system, test_maestri_dispatch):
+               test_design_system, test_maestri_dispatch, test_app_map_and_backlog):
         fn()
 
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))
