@@ -683,7 +683,7 @@ Toda task passa a declarar a classe da peça, e a classe fixa o rito (`decisions
 | Classe | O que entra | Rito |
 |---|---|---|
 | `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, teste de fumaça e linter; `security` só se a peça tocar segredo ou apagar dado |
-| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 com RED; um revisor |
+| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 sem RED antecipado; um revisor |
 | `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED; painel completo |
 
 Classe ausente vale `produto`, e o estado antigo do `recovery.py`, sem o campo, lê como `produto`.
@@ -720,6 +720,66 @@ não reconhece um roteiro que chama outro.
 Duas alternativas foram descartadas. Manter o rito uniforme faz o custo crescer com o número de
 peças, não com o risco delas. Decidir o rito caso a caso, sem classe declarada, transforma cada task
 em negociação, e a escolha some do registro.
+
+### O TEST prova regra de negócio, e o RED antecipado é da classe sensível
+
+Os cenários de teste existiam para validar o negócio. Cinco camadas os incharam, cada uma com motivo
+próprio:
+
+- a persona do `tester`, que caçava a borda que ninguém pediu;
+- o caso de injeção em toda FEAT com texto livre;
+- a documentação como cenário;
+- o `LEARNINGS.md` gerando teste a cada defeito;
+- o RED escrito antes do código por um agente que não vê a implementação.
+
+O `TEST-laboratorio-local.md` do layan chegou a 25 cenários principais, e 11 dos 12 casos do
+`LEARNINGS.md` de lá são defeitos do aparato de teste.
+
+O TEST agora tem um cenário por critério de aceite de negócio, as bordas que a FEAT nomeia e um caso
+simples por dependência externa parada ou quebrada, que vale em todo projeto
+(`decisions/ADR-025`). Documentação volta à definição de pronto. O caso de injeção fica onde texto
+livre chega a SQL por um adapter. O `LEARNINGS.md` informa e não gera teste.
+
+O RED antecipado ficou só na classe `sensivel`. Ali, o teste escrito por outro agente antes do
+código é a prova independente que paga o custo. Na classe `produto`, o agente imaginava a interface
+antes de ela existir, e o resto do fluxo tratava a invenção como especificação: era a fonte mais
+provável das alucinações. O `developer` escreve código e testes na mesma tentativa, e o G3 é
+auditado pelo Gerente e pelo revisor. O `recovery.py` abre a task `produto` direto na
+implementação, com o ponto de partida como portão `red`, para o bloqueio voltar ao início. A foto
+aprovada recusa teste com nome de task. A cobertura de 90% vale só na classe `sensivel`.
+
+### O rigor do projeto limita a classe da task, e nunca a eleva
+
+O eixo `rigor` tem três níveis: `poc`, `mvp` e `completo`, este o padrão; `producao` é lido como
+`completo`. Antes, nenhum comando lia o eixo. Agora ele entra numa tabela só, em `scripts/risk.py`:
+em `poc`, a task `produto` roda como `ferramenta` e a `sensivel` como `produto`; em `mvp` e
+`completo`, vale a classe declarada (`decisions/ADR-026`). O `recovery.py` e o `app_map.py route`
+consultam a tabela, e o estado da task grava a classe declarada, o rigor e a classe efetiva.
+
+Rigor e classe não viraram dois eixos independentes porque a combinação `poc` + `sensivel` ficaria
+sem resposta. O teto resolve: o rigor diz quanto o projeto aceita gastar, a classe diz quanto a
+peça exige, e vale o menor.
+
+As duas rodadas usam o mesmo motor. A primeira roda em `mvp` e registra o que saltou em
+`outputs/SALTOS.md`, no formato `fix-N` do backlog. O `scripts/rigor.py promote` sobe para
+`completo`, valida o arquivo e entrega os saltos ao `/bkhar:tasks --backlog`. O `promote` só sobe
+de nível.
+
+### O perfil `agent` escolhe o motor pelo eixo `agent_runtime`
+
+Agente de IA (inteligência artificial) tem ficha, ferramentas e limites que o `backend` não
+pergunta, e o comportamento se prova por eval, não por teste unitário de texto. O perfil `agent`
+trata o eval como cenário do TEST e escolhe o motor num eixo próprio: `n8n`, `langgraph-ts`,
+`langgraph-py` ou `claude-agent-sdk` (`decisions/ADR-027`). Um perfil por motor repetiria fases e
+régua em quatro arquivos; o eixo guarda só o que muda.
+
+### O legado vira história e FEAT como está, como entrada do canônico
+
+O `legacy-docs` passou a fechar com histórias de usuário e FEATs com sufixo `-ATUAL`, em
+`docs/input/legado/` (`decisions/ADR-028`). Elas ficam em `docs/input/` e não em `specs/`, porque
+descrevem o sistema de hoje, defeitos incluídos, e `specs/` é o lugar do sistema novo. O
+`/bkhar:canonize` as consolida, e no `reengineering` a diferença entre a FEAT atual e a nova é o que
+a reescrita muda.
 
 ### O painel escreve só na inbox
 

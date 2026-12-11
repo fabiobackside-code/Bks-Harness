@@ -35,7 +35,7 @@ Interface, design, mock de tela. Consumidor da API é outro projeto ou outro per
 | `output` | sim | `md` |
 | `architecture_renderer` | sim | `mermaid` |
 | `frontend_target` | não | — |
-| `rigor` | sim | `producao` |
+| `rigor` | sim | `completo` |
 
 ## Skills
 

@@ -53,7 +53,7 @@ o Gerente nunca a troca sozinho.
 | Classe | O que entra | Rito |
 |---|---|---|
 | `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, sem LOOP-4 nem RED do `tester`; um teste de fumaça por peça; linter da linguagem; `security` só se a peça tocar segredo ou apagar dado |
-| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 com RED; revisão por um revisor (`quality`, ou `tester` quando o risco é de cobertura) |
+| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 sem RED antecipado: o `developer` escreve código e testes dos cenários na tentativa; revisão por um revisor (`quality`, ou `tester` quando o risco é de cobertura) |
 | `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED e revisão em painel completa (`tester`, `quality`, `security`) |
 
 Seis regras valem para as três classes:
@@ -70,9 +70,33 @@ Seis regras valem para as três classes:
 6. **A guarda contra perda de dado se mantém em qualquer classe**, pela forma mais barata: lista
    fechada, privilégio mínimo, recusa antes de gravar.
 
+O TEST prova regra de negócio (`decisions/ADR-025`): um cenário por critério de aceite, as bordas
+que a FEAT nomeia e um caso por dependência externa parada; documentação não é cenário, injeção só
+onde texto livre chega a SQL por um adapter, e o `LEARNINGS.md` informa sem gerar teste. A cobertura
+de 90% vale só na classe `sensivel`.
+
 E uma de organização (`decisions/ADR-024`): **o teste leva o nome da peça que prova**, nunca o da
 task, e quem aposenta uma peça apaga o teste dela junto. As regras 4, 5 e a do nome têm sensor no
 `recovery.py smoke --cmd` e no portão `red`.
+
+## O rigor do projeto limita a classe
+
+O `axes.rigor` do `.bks-profile.json` vale para o projeto todo (`decisions/ADR-026`):
+
+| Rigor | Para quê | Efeito no rito |
+|---|---|---|
+| `poc` | provar uma hipótese; descartável | toda task roda como `ferramenta`, menos a `sensivel`, que roda como `produto` |
+| `mvp` | entregar ao cliente para validar | classes normais; o que o rito pula vai para `outputs/SALTOS.md` |
+| `completo` | o rito inteiro, para DEV e depois PROD | classes normais, sem salto |
+
+O `recovery.py begin` e o `app_map.py route` aplicam o limite sozinhos e dizem a classe declarada
+quando ela muda. `producao`, dos projetos antigos, vale `completo`.
+
+**Duas rodadas.** No `mvp`, cada etapa que o Gerente pula ou reduz vira um item `fix-N` em
+`outputs/SALTOS.md`, no formato do backlog: o painel reduzido, a cobertura não medida, o modelo de
+arquitetura adiado. A rodada 2 começa com
+`python ${CLAUDE_PLUGIN_ROOT}/scripts/rigor.py promote . --to completo`, que valida o registro, e
+segue com o `/bkhar:tasks --backlog outputs/SALTOS.md`.
 
 ## O modelo de cada chamada
 
@@ -239,6 +263,7 @@ entra na lista.
 Com `axes.mode: autonomous` no perfil, o passo 5 muda: o Gerente não para a cada artefato, só nos
 três portões — PRD, PLAN e ARCH (com os modelos) aprovados, contratos da onda de desenho, entrega
 final. Em `rigor: poc`, a revisão sem bloqueante aprova os contratos e cada aprovação vira evento.
+Em `completo` e `mvp`, os contratos esperam o usuário.
 
 - **Pergunta vira suposição.** O `architect` responde às perguntas agrupadas a partir do canônico,
   do PRD, do PLAN, dos contratos, de `decisions/` e de `brain/`, citando a fonte. Cada resposta

@@ -21,6 +21,18 @@ ser considerada completa — ele precede e orienta a implementação.
 
 ---
 
+## O que entra e o que não entra
+
+O TEST prova regra de negócio (`decisions/ADR-025` do harness):
+
+- um cenário principal por critério de aceite de negócio da FEAT;
+- borda só a que a FEAT nomeia em §3;
+- um caso de `Resiliência` por dependência externa (banco, fila, serviço, ferramenta) parada ou
+  quebrada: o erro é claro e nenhum dado fica pela metade;
+- caso de injeção (`Segurança`) só onde texto livre chega a SQL por um adapter, nas classes
+  `produto` e `sensivel`;
+- critério de documentação (README, ARCHITECTURE) não vira cenário: é da definição de pronto.
+
 ## 1. Objetivo
 
 [1–2 frases. Descreve o que está test spec valida e por que esses cenários foram escolhidos.

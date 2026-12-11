@@ -86,7 +86,7 @@ def cleanup(repo):
 
 
 def to_red(repo):
-    rec.begin(repo, TID)
+    rec.begin(repo, TID, cls='sensivel')
     write(repo, 'tests/calc_test.py', 'assert soma(1, 1) == 2\n')
     rec.gate(repo, TID, 'red')
 
@@ -123,7 +123,7 @@ def test_begin():
     check('branch protegida é recusada', refused(rec.begin, repo, TID))
     git(repo, 'switch', '-q', 'feat/x')
     head = git(repo, 'rev-parse', 'HEAD')
-    rec.begin(repo, TID)
+    rec.begin(repo, TID, cls='sensivel')
     st = rec.get(repo, TID)
     check('cria a task/T-003', git(repo, 'branch', '--show-current') == 'task/T-003')
     check('guarda a branch de origem', st['base_branch'] == 'feat/x', st)
@@ -139,7 +139,7 @@ def test_begin():
 def test_gates_and_attempts():
     print('\nportões, tentativas e fotos')
     repo = repo_on_feature()
-    rec.begin(repo, TID)
+    rec.begin(repo, TID, cls='sensivel')
     check('tentativa antes do RED é recusada', refused(rec.attempt, repo, TID, 1))
     write(repo, 'tests/calc_test.py', 'assert soma(1, 1) == 2\n')
     rec.gate(repo, TID, 'red')
@@ -256,7 +256,7 @@ def test_crash():
 def test_crash_in_red_and_review():
     print('\nqueda no red e na revisão')
     repo = repo_on_feature()
-    rec.begin(repo, TID)
+    rec.begin(repo, TID, cls='sensivel')
     write(repo, 'tests/meio.py', 'pela metade')
     out = rec.resume(repo, TID)
     check('queda no red descarta e refaz o RED', read(repo, 'tests/meio.py') is None and 'red' in out['action'], out)
@@ -387,22 +387,66 @@ def test_smoke_sensor():
 
 
 def test_product_class_default():
-    print('\nclasse ausente vale produto')
+    print('\nclasse ausente vale produto: sem RED antecipado')
     repo = repo_on_feature()
     rec.begin(repo, TID)
     st = rec.get(repo, TID)
-    check('classe produto por padrão, LOOP-4 de hoje', st['class'] == 'produto' and st['phase'] == 'red', st)
+    check('classe produto abre direto na implementação', st['class'] == 'produto' and st['phase'] == 'impl'
+          and st['gates']['red'] == st['gates']['spec'], st)
+    check('portão red é recusado em produto', refused(rec.gate, repo, TID, 'red'))
     check('smoke fora da ferramenta é recusado', refused(rec.smoke, repo, TID, 'echo x'))
+    rec.attempt(repo, TID, 1)
+    write(repo, 'src/calc.py', 'def soma(a, b): return a + b\n')
+    write(repo, 'tests/T-003_test.py', 'assert soma(1, 1) == 2\n')
+    msg = refused(rec.snapshot, repo, TID, 'testes verdes 1/1', passed=True)
+    check('foto aprovada recusa teste com nome de task', msg and 'T-003_test.py' in msg, msg)
+    os.remove(os.path.join(repo, 'tests', 'T-003_test.py'))
+    write(repo, 'tests/calc_test.py', 'assert soma(1, 1) == 2\n')
+    rec.snapshot(repo, TID, 'testes verdes 1/1', passed=True)
+    rec.gate(repo, TID, 'review')
+    rec.integrate(repo, TID)
+    check('produto integra com código e teste da tentativa', rec.get(repo, TID)['status'] == 'done')
+    cleanup(repo)
+    repo = repo_on_feature()
+    rec.begin(repo, TID)
+    for n in range(1, 5):
+        fail_attempt(repo, n, 'versao %d\n' % n)
+    rec.block(repo, TID, goal='G2', error='e', question='q')
+    check('bloqueio em produto volta ao início da task', read(repo, 'src/calc.py') is None)
+    write(repo, 'specs/FEAT-x.md', 'feat corrigida\n')
+    git(repo, 'commit', '-qam', 'corrige a FEAT')
+    fill_resume(repo, 'a regra mudou', 'spec')
+    out = rec.resume(repo, TID)
+    st = rec.get(repo, TID)
+    check('retomada de spec em produto segue para a implementação', st['phase'] == 'impl' and st['cycle'] == 2,
+          (out, st['phase']))
+    st['class'] = None
     del st['class']
     rec._save(repo, st)
     check('estado antigo sem classe lê como produto', rec.risk_class(rec.get(repo, TID)) == 'produto')
-    write(repo, 'tests/T-003_test.py', 'assert False\n')
-    msg = refused(rec.gate, repo, TID, 'red')
-    check('portão red recusa teste com nome de task', msg and 'T-003_test.py' in msg, msg)
-    os.remove(os.path.join(repo, 'tests', 'T-003_test.py'))
-    write(repo, 'tests/calc_test.py', 'assert soma(1, 1) == 2\n')
-    rec.gate(repo, TID, 'red')
-    check('portão red aceita teste com nome de peça', rec.get(repo, TID)['phase'] == 'impl')
+    cleanup(repo)
+
+
+def test_rigor_caps_class():
+    print('\nrigor poc limita a classe')
+    repo = repo_on_feature()
+    write(repo, '.bks-profile.json', '{"profile": "backend", "category": "p", "axes": {"rigor": "poc"}}\n')
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-qm', 'perfil poc')
+    rec.begin(repo, TID, cls='sensivel')
+    st = rec.get(repo, TID)
+    check('poc: sensivel roda como produto', st['class'] == 'produto' and st['declared_class'] == 'sensivel'
+          and st['rigor'] == 'poc' and st['phase'] == 'impl', st)
+    check('evento diz a classe declarada e o rigor', 'declarada sensivel, rigor poc' in st['events'][-1]['what'],
+          st['events'][-1])
+    cleanup(repo)
+    repo = repo_on_feature()
+    write(repo, '.bks-profile.json', '{"profile": "backend", "category": "p", "axes": {"rigor": "producao"}}\n')
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-qm', 'perfil antigo')
+    rec.begin(repo, TID, cls='sensivel')
+    st = rec.get(repo, TID)
+    check('producao é lido como completo', st['rigor'] == 'completo' and st['class'] == 'sensivel', st)
     cleanup(repo)
 
 
@@ -411,7 +455,7 @@ def main():
     for fn in (test_begin, test_gates_and_attempts, test_block_and_resume, test_resume_from_red_after_fix,
                test_terminal, test_crash, test_crash_in_red_and_review, test_divergence_and_reset_guard,
                test_integrate, test_integrate_conflict_and_crash, test_tool_class, test_smoke_sensor,
-               test_product_class_default):
+               test_product_class_default, test_rigor_caps_class):
         try:
             fn()
         except Exception as exc:

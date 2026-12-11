@@ -39,7 +39,7 @@ primeira carga real.
 | `output` | sim | `md` |
 | `architecture_renderer` | sim | `mermaid` |
 | `frontend_target` | não | — |
-| `rigor` | sim | `producao` |
+| `rigor` | sim | `completo` |
 
 ## Skills
 

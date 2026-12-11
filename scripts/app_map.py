@@ -24,6 +24,9 @@ import sys
 import unicodedata
 from datetime import datetime, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import risk  # noqa: E402
+
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, 'reconfigure'):
         _stream.reconfigure(encoding='utf-8')
@@ -462,7 +465,7 @@ ROLE_OF = {
     'dominio': ('architect', 'domínio: premissa de agnosticismo'),
     'projeto': ('architect', 'arquivo de projeto muda a fronteira entre partes'),
 }
-CLASSES = ('ferramenta', 'produto', 'sensivel')
+CLASSES = risk.CLASSES
 CLASS_NOTE = {
     'ferramenta': 'classe ferramenta: fumaça e linter, sem painel; security só se a peça tocar segredo ou '
                   'apagar dado, conferência do Gerente',
@@ -509,9 +512,12 @@ def changed_files(repo, git_range):
 
 
 def route(repo, files, model=DEFAULT_MODEL, risk_class='produto'):
-    risk_class = risk_class or 'produto'
-    if risk_class not in CLASSES:
-        raise MapError('classe %r; use %s' % (risk_class, ', '.join(CLASSES)))
+    declared = risk_class or risk.DEFAULT_CLASS
+    try:
+        rigor = risk.rigor_of(repo)
+        risk_class = risk.effective_class(declared, rigor)
+    except risk.RiskError as exc:
+        raise MapError('%s' % exc)
     rows = [{'arquivo': f, 'segmento': segment_of(repo, f)} for f in files]
     roles, reasons = [], {}
     code = any(r['segmento'] != 'documentacao' for r in rows)
@@ -534,7 +540,11 @@ def route(repo, files, model=DEFAULT_MODEL, risk_class='produto'):
                if os.path.isfile(os.path.join(repo, r['arquivo'])))
     tokens_in = (size // 4 + TOKENS_PER_ROLE) * len(roles)
     tokens_out = 3000 * len(roles)
-    return {'classe': risk_class, 'nota': CLASS_NOTE[risk_class], 'arquivos': rows, 'revisores': roles,
+    note = CLASS_NOTE[risk_class]
+    if risk_class != declared:
+        note = 'rigor %s limita a classe %s a %s; %s' % (rigor, declared, risk_class, note)
+    return {'classe': risk_class, 'classe_declarada': declared, 'rigor': rigor, 'nota': note,
+            'arquivos': rows, 'revisores': roles,
             'motivos': reasons,
             'escrita': any(r['segmento'] == 'documentacao' for r in rows),
             'estimativa': {'modelo': model, 'tokens_entrada': tokens_in, 'tokens_saida': tokens_out,

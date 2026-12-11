@@ -35,6 +35,8 @@ mesmo quando o usuário diz que o resumo impresso basta; explique o motivo ao re
 
 ### Payload de injeção roda contra banco real
 
+O caso de injeção existe só onde texto livre chega a SQL por um adapter, nas classes `produto` e
+`sensivel`; roteiro da classe `ferramenta` fica de fora.
 O cenário de payload de injeção do plano de teste (`TEST-*.md`) vira teste de integração contra banco real
 (Testcontainers), nunca contra mock de repositório. O teste envia o payload pela porta de entrada e
 confere no banco que o valor gravado é idêntico ao enviado e que a tabela segue íntegra (a contagem
@@ -69,8 +71,13 @@ Os dois tetos têm sensor: o `recovery.py smoke --cmd` roda a fumaça, interromp
 segundos e recusa teste com mais de 1,5 vez as linhas da peça.
 
 A guarda contra perda de dado continua: lista fechada, privilégio mínimo, recusa antes de gravar.
-A classe vem da task (`**Classe:**`); classe ausente vale `produto`, e as regras de cobertura
-abaixo valem para `produto` e `sensivel`.
+A classe vem da task (`**Classe:**`); classe ausente vale `produto`.
+
+### A régua de cobertura segue a classe
+
+Na classe `produto`, a régua é cada cenário do `TEST-*.md` coberto por um teste. A cobertura de 90%
+desta skill vale na classe `sensivel`, ou quando o usuário pede pelo nome. Documentação não tem
+teste: README e ARCHITECTURE são da definição de pronto.
 
 ### Biblioteca de asserção em .NET
 

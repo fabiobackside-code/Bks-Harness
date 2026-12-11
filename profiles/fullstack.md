@@ -40,7 +40,7 @@ ordem, e a primeira fase nunca fecha.
 | `output` | sim | `md` |
 | `architecture_renderer` | sim | `mermaid` |
 | `frontend_target` | **sim** | `web` |
-| `rigor` | sim | `producao` |
+| `rigor` | sim | `completo` |
 
 ## Skills
 

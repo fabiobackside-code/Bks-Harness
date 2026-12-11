@@ -30,6 +30,7 @@ Apresente os perfis com uma linha cada, para o usuário poder escolher:
 | `data` | ETL, modelagem, BI |
 | `legacy-docs` | documentar um legado, sem alterá-lo |
 | `reengineering` | documentar e reescrever um legado |
+| `agent` | agente de IA: n8n, LangGraph (TypeScript ou Python) ou Claude Agent SDK |
 
 A lista canônica está em `${CLAUDE_PLUGIN_ROOT}/profiles/`. Leia o diretório — não confie nesta
 tabela se ela divergir dos arquivos.
@@ -46,7 +47,8 @@ Pergunte apenas os eixos que o perfil usa:
 | `output` | `md`, `html` | `md` |
 | `architecture_renderer` | ver `profiles/architecture-renderers/` | `mermaid` |
 | `frontend_target` | `web`, `mobile`, `both` | `web` — só em `frontend` e `fullstack` |
-| `rigor` | `producao`, `poc` | `producao` |
+| `rigor` | `poc`, `mvp`, `completo` | `completo` — apresente as três com a linha de `profiles/README.md`; `producao` dos projetos antigos vale `completo` |
+| `agent_runtime` | `n8n`, `langgraph-ts`, `langgraph-py`, `claude-agent-sdk` | sem padrão — só no perfil `agent`; apresente a tabela de `profiles/agent.md` com vantagens e onde cada uma se aplica |
 | `mode` | `collaborative`, `autonomous` | `collaborative` — o `autonomous` não se escolhe aqui: o projeto nasce sem as entradas que a prontidão exige; depois, `/bkhar:mode autonomous` |
 | `git_host` | `github`, `gitlab`, `none` | `github` — vale para todo perfil; decide o CI dos guardas, e `none` instala só o pre-commit |
 
@@ -75,7 +77,7 @@ Copie `${CLAUDE_PLUGIN_ROOT}/templates/project-skeleton/` para
     "output": "md",
     "architecture_renderer": "mermaid",
     "frontend_target": null,
-    "rigor": "producao",
+    "rigor": "completo",
     "mode": "collaborative",
     "git_host": "github"
   },

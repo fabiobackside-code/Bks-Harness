@@ -177,6 +177,12 @@ def test_route():
         tool = am.route(root, ['scripts/lab.sh', 'docs/lab.md'], risk_class='ferramenta')
         check('ferramenta não chama painel e diz por quê',
               tool['revisores'] == [] and 'fumaça' in tool['nota'] and tool['escrita'], tool)
+        write(root, '.bks-profile.json', '{"profile": "backend", "category": "p", "axes": {"rigor": "poc"}}\n')
+        poc = am.route(root, files, risk_class='sensivel')
+        check('poc limita sensível a produto e diz por quê',
+              poc['classe'] == 'produto' and poc['classe_declarada'] == 'sensivel' and 'rigor poc' in poc['nota'],
+              poc)
+        os.remove(os.path.join(root, '.bks-profile.json'))
         bad = None
         try:
             am.route(root, files, risk_class='baixa')

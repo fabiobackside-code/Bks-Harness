@@ -27,8 +27,9 @@ Vale nos dois modos.
    escreve `specs/tasks/TASK-[feature].md` pelo template `TASK.md` (precedência:
    `{repo}/.bks/templates/`, senao `${BKS_VAULT}/workbench/templates/`, senao
    `${CLAUDE_PLUGIN_ROOT}/templates/`), com estas regras:
-   - **uma task por peça**, sem par Teste e Implementação: o RED é do `tester`, no passo 0 do
-     `/bkhar:loop`, e a task carrega os cenários que ele vai escrever;
+   - **uma task por peça**, sem par Teste e Implementação: o teste nasce dentro do `/bkhar:loop`
+     (o RED do `tester` na classe `sensivel`, o teste do `developer` na `produto`), e a task
+     carrega os cenários que esse teste prova;
    - **padrão TXC** (campo `txc` do `.bks-profile.json`): uma task por peça da ficha de cada
      transação, na ordem `[10]`, `ValidateAsync`, `ApplyRule`, `ExecuteAsync` (com `CancelAsync` se
      houver compensação), `[50]`, registro do código e adapter de entrada; executor de consulta tem

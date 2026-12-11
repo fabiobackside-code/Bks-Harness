@@ -1660,7 +1660,7 @@ bkhar -- &lt;args do claude&gt;
 <td>8</td>
 <td><code>/bkhar:loop</code></td>
 <td>repo</td>
-<td>o rito segue a classe da task: em <code>produto</code> e <code>sensivel</code>, o <code>tester</code> escreve o teste que falha e o <code>developer</code> implementa, no máximo 4 tentativas; em <code>ferramenta</code>, implementação direta com teste de fumaça</td>
+<td>o rito segue a classe da task: em <code>sensivel</code>, o <code>tester</code> escreve o teste que falha e o <code>developer</code> implementa; em <code>produto</code>, o <code>developer</code> escreve código e teste dos cenários; no máximo 4 tentativas; em <code>ferramenta</code>, implementação direta com teste de fumaça</td>
 </tr>
 <tr>
 <td>9</td>
@@ -1785,11 +1785,15 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 </tr>
 <tr>
 <td><code>legacy-docs</code></td>
-<td>documentar um legado, sem alterá-lo</td>
+<td>documentar um legado, sem alterá-lo, até as histórias e FEATs do sistema como está em <code>docs/input/legado/</code></td>
 </tr>
 <tr>
 <td><code>reengineering</code></td>
 <td>documentar e reescrever um legado</td>
+</tr>
+<tr>
+<td><code>agent</code></td>
+<td>agente de IA (inteligência artificial): <code>n8n</code>, LangGraph em TypeScript ou Python, Claude Agent SDK</td>
 </tr>
 </tbody>
 </table>
@@ -1820,8 +1824,13 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 </tr>
 <tr>
 <td><code>rigor</code></td>
-<td><code>producao</code>, <code>poc</code></td>
-<td><code>producao</code></td>
+<td><code>poc</code>, <code>mvp</code>, <code>completo</code></td>
+<td><code>completo</code>; <code>producao</code> dos projetos antigos vale <code>completo</code>. Em <code>poc</code>, nenhuma task roda acima de <code>produto</code></td>
+</tr>
+<tr>
+<td><code>agent_runtime</code></td>
+<td><code>n8n</code>, <code>langgraph-ts</code>, <code>langgraph-py</code>, <code>claude-agent-sdk</code></td>
+<td>sem padrão, só no perfil <code>agent</code>; o comando mostra vantagens e onde cada um se aplica</td>
 </tr>
 <tr>
 <td><code>git_host</code></td>
@@ -1854,11 +1863,11 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 → Autenticação? — provedor externo
 → Saída md ou html? — md
 → Renderer de arquitetura? — mermaid
-→ Rigor? — producao
+→ Rigor? — completo
 
 → Vou criar:
     ${BKS_VAULT}/repos/backside/pix-comprovante/
-    perfil backend · output md · renderer mermaid · rigor producao
+    perfil backend · output md · renderer mermaid · rigor completo
   Confirma? — sim
 
 → Criado em repos/backside/pix-comprovante (backend).
@@ -2352,7 +2361,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <tr>
 <td><code>produto</code></td>
 <td>blocos de domínio, procedures, BFF (backend for frontend), front</td>
-<td>LOOP-4 com RED; um revisor</td>
+<td>LOOP-4 sem RED antecipado; um revisor</td>
 </tr>
 <tr>
 <td><code>sensivel</code></td>
@@ -2390,7 +2399,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <p><strong>Onde rodar.</strong> Raiz do repo do projeto.</p>
 <p><strong>Quando usar.</strong> Na fase de código, uma task por vez.</p>
 <p><strong>Pré-requisito.</strong> FEAT e TEST aprovados.</p>
-<p><strong>A classe decide o rito.</strong> Antes do passo 0, o loop lê o <code>**Classe:**</code> da task. Em <code>produto</code> e <code>sensivel</code>, segue o LOOP-4 abaixo. Em <code>ferramenta</code>, não há passo 0 nem tentativas:</p>
+<p><strong>A classe decide o rito.</strong> Antes do passo 0, o loop lê o <code>**Classe:**</code> da task. Em <code>sensivel</code>, segue o LOOP-4 abaixo inteiro. Em <code>produto</code>, pula o passo 0: o <code>developer</code> escreve o código e um teste por cenário do TEST na mesma tentativa. Em <code>ferramenta</code>, não há passo 0 nem tentativas:</p>
 <ol>
 <li><code>recovery.py begin --class ferramenta</code> abre a <code>task/T-NNN</code> já na fase de fumaça.</li>
 <li>O <code>developer</code> implementa a peça e o teste de fumaça dela, com o nome da peça.</li>
@@ -2428,7 +2437,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 </table>
 <p><strong>O que ele faz, passo a passo.</strong></p>
 <ol>
-<li><strong>Passo 0.</strong> Abre a branch <code>task/T-NNN</code> a partir da branch atual. Recusa árvore suja e branch protegida. Chama o <code>tester</code> com a TASK, o TEST e as entradas do <code>LEARNINGS.md</code> cujas tags batem com a área da task. Ele escreve os testes dos cenários e roda.</li>
+<li><strong>Passo 0, só na classe <code>sensivel</code>.</strong> Abre a branch <code>task/T-NNN</code> a partir da branch atual. Recusa árvore suja e branch protegida. Chama o <code>tester</code> com a TASK, o TEST e as entradas do <code>LEARNINGS.md</code> cujas tags batem com a área da task. Ele escreve os testes dos cenários e roda.</li>
 <li><strong>Portão "RED confirmado".</strong> Os testes precisam compilar e falhar pelo motivo certo, com a saída colada. Teste que já passa volta ao <code>tester</code>. O portão aberto vira commit na branch da task; sem ele, não há tentativa.</li>
 <li>Em cada tentativa, chama o <code>developer</code> com a TASK, a FEAT, o TEST, os testes RED e o registro das tentativas anteriores.</li>
 <li>Confere na sessão: <code>dotnet build</code> e <code>dotnet test</code>. Audita <code>G3</code> e <code>G4</code> explicitamente. Guarda a tentativa como foto fora do histórico, com o placar.</li>
@@ -2486,7 +2495,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <li><strong>Disparo em paralelo.</strong> Task de <code>desenho</code> chama o <code>architect</code> com a lente da task e escreve o contrato em <code>specs/contracts/</code>, em rascunho; task de construção, front ou integração ganha worktree própria (<code>git worktree add ../{repo}-wt/T-00X -b wave/N/T-00X</code>) e roda o LOOP-4 acima, com FEAT e TEST escritos pelo <code>/bkhar:refine</code> no modo <code>autonomous</code> quando faltam. Cada passo vira estado em <code>outputs/run/</code>, pelo <code>run_state.py start</code>, <code>attempt</code> e <code>finish</code>.</li>
 <li><strong>Task travada.</strong> <code>bloqueada</code> gera <code>outputs/BLOQUEIO-[task].md</code>, segura só a cadeia que depende dela e avisa você por notificação e pelo painel.</li>
 <li><strong>Fim da onda.</strong> Merge de cada <code>wave/N/T-00X</code> em ordem de id (conflito para a onda), build e suíte completos, <code>/bkhar:review</code> sobre o diff da onda, <code>library.py stale</code> para a arquitetura viva, remoção das worktrees e <code>outputs/run/onda-N/RELATORIO.md</code> com tentativas, modelo, custo, suposições novas e bloqueios.</li>
-<li><strong>Próxima onda.</strong> Só segue sem portão aberto: em <code>rigor: producao</code>, os contratos da onda de desenho e a entrega final esperam você.</li>
+<li><strong>Próxima onda.</strong> Só segue sem portão aberto: em <code>rigor: completo</code> ou <code>mvp</code>, os contratos da onda de desenho e a entrega final esperam você.</li>
 </ol>
 <p><strong>O painel.</strong> Para acompanhar a onda, rode noutro terminal <code>python ${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.py .</code> e abra <code>http://127.0.0.1:8765</code>. Ele mostra ondas, tasks, tentativas, bloqueios, o modelo de cada papel e o consumo por modelo, agente e dia. Por ele você responde a um <code>BLOQUEIO</code>, pausa ou retoma a onda, deixa mensagem para a próxima tentativa e troca o modelo de um papel; o painel escreve só o pedido na inbox, e o loop o aplica no próximo ponto de controle.</p>
 <pre><code>/bkhar:loop --wave next
