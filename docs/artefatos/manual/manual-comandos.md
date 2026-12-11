@@ -1,7 +1,7 @@
 ---
 tipo: manual
-versao: 1.10.0
-atualizado: 2026-12-10
+versao: 1.11.0
+atualizado: 2026-12-11
 ---
 
 # Manual de comandos do `bkhar`
@@ -162,7 +162,7 @@ A ordem típica, do projeto novo ao fechamento de sessão. O PRD (Product Requir
 | 5a | `/bkhar:plan` | repo | o PRD vira o plano macro `outputs/PLAN-{projeto}.md`; obrigatório no perfil `fullstack` |
 | 6 | `/bkhar:arch` | repo | o PLAN aprovado vira o índice ARCH e os modelos de arquitetura, para você aprovar; é portão da especificação |
 | 7 | `/bkhar:refine` | repo | a equipe pergunta antes, apoiada nos modelos aprovados; o `architect` escreve a `FEAT` e o `tester`, o `TEST` |
-| 8 | `/bkhar:loop` | repo | o rito segue a classe da task: em `produto` e `sensivel`, o `tester` escreve o teste que falha e o `developer` implementa, no máximo 4 tentativas; em `ferramenta`, implementação direta com teste de fumaça |
+| 8 | `/bkhar:loop` | repo | o rito segue a classe da task: em `sensivel`, o `tester` escreve o teste que falha e o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários; no máximo 4 tentativas; em `ferramenta`, implementação direta com teste de fumaça |
 | 9 | `/bkhar:review` | repo | revisão pelo painel da classe: nenhum em `ferramenta`, um revisor em `produto`, `tester`, `quality` e `security` em `sensivel` |
 | 10 | `/bkhar:maintainability` | repo | parecer por aplicação de `app/` e a fundamentação do projeto |
 | 11 | `/bkhar:save` | repo | roteia decisões e specs, reescreve o `STATUS.md`, acrescenta ao `JOURNAL.md`, regera a biblioteca |
@@ -256,8 +256,9 @@ Os perfis disponíveis:
 | `component` | biblioteca, SDK, pacote |
 | `infra` | infraestrutura como código, pipeline, observabilidade |
 | `data` | ETL (extração, transformação e carga), modelagem, BI (inteligência de negócio) |
-| `legacy-docs` | documentar um legado, sem alterá-lo |
+| `legacy-docs` | documentar um legado, sem alterá-lo, até as histórias e FEATs do sistema como está em `docs/input/legado/` |
 | `reengineering` | documentar e reescrever um legado |
+| `agent` | agente de IA (inteligência artificial): `n8n`, LangGraph em TypeScript ou Python, Claude Agent SDK |
 
 Os eixos que o perfil pode perguntar:
 
@@ -266,7 +267,8 @@ Os eixos que o perfil pode perguntar:
 | `output` | `md`, `html` | `md` |
 | `architecture_renderer` | `mermaid`, `archify`, `togaf`, `c4` | `mermaid` |
 | `frontend_target` | `web`, `mobile`, `both` | `web`, só em `frontend` e `fullstack` |
-| `rigor` | `producao`, `poc` | `producao` |
+| `rigor` | `poc`, `mvp`, `completo` | `completo`; `producao` dos projetos antigos vale `completo`. Em `poc`, nenhuma task roda acima de `produto` |
+| `agent_runtime` | `n8n`, `langgraph-ts`, `langgraph-py`, `claude-agent-sdk` | sem padrão, só no perfil `agent`; o comando mostra vantagens e onde cada um se aplica |
 | `git_host` | `github`, `gitlab`, `none` | `github`; decide o CI dos guardas, e `none` instala só o pre-commit |
 
 **O que produz.** Em `${BKS_VAULT}/repos/{categoria}/{nome}/`:
@@ -296,11 +298,11 @@ cd ${BKS_VAULT}
 → Autenticação? — provedor externo
 → Saída md ou html? — md
 → Renderer de arquitetura? — mermaid
-→ Rigor? — producao
+→ Rigor? — completo
 
 → Vou criar:
     ${BKS_VAULT}/repos/backside/pix-comprovante/
-    perfil backend · output md · renderer mermaid · rigor producao
+    perfil backend · output md · renderer mermaid · rigor completo
   Confirma? — sim
 
 → Criado em repos/backside/pix-comprovante (backend).
@@ -801,7 +803,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 | Classe | O que entra | Rito |
 |---|---|---|
 | `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, teste de fumaça do tamanho da peça e abaixo de 2 minutos, linter; `security` só se a peça tocar segredo ou apagar dado |
-| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 com RED; um revisor |
+| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 sem RED antecipado; um revisor |
 | `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED; painel completo |
 
 Classe ausente vale `produto`. Você pode trocar a classe de qualquer task antes do `/bkhar:loop`. A task se escreve no nível da intenção e do critério verificável, sem contagem de asserções. O arquivo de teste leva o nome da peça, nunca o da task, e a task que aposenta uma peça apaga o teste dela junto.
@@ -845,7 +847,7 @@ Não há par Teste e Implementação: o teste que falha é escrito pelo `tester`
 
 **Pré-requisito.** FEAT e TEST aprovados.
 
-**A classe decide o rito.** Antes do passo 0, o loop lê o `**Classe:**` da task. Em `produto` e `sensivel`, segue o LOOP-4 abaixo. Em `ferramenta`, não há passo 0 nem tentativas:
+**A classe decide o rito.** Antes do passo 0, o loop lê o `**Classe:**` da task. Em `sensivel`, segue o LOOP-4 abaixo inteiro. Em `produto`, pula o passo 0: o `developer` escreve o código e um teste por cenário do TEST na mesma tentativa. Em `ferramenta`, não há passo 0 nem tentativas:
 
 1. `recovery.py begin --class ferramenta` abre a `task/T-NNN` já na fase de fumaça.
 2. O `developer` implementa a peça e o teste de fumaça dela, com o nome da peça.
@@ -866,7 +868,7 @@ Os goals padrão, ajustáveis por task:
 
 **O que ele faz, passo a passo.**
 
-1. **Passo 0.** Abre a branch `task/T-NNN` a partir da branch atual. Recusa árvore suja e branch protegida. Chama o `tester` com a TASK, o TEST e as entradas do `LEARNINGS.md` cujas tags batem com a área da task. Ele escreve os testes dos cenários e roda.
+1. **Passo 0, só na classe `sensivel`.** Abre a branch `task/T-NNN` a partir da branch atual. Recusa árvore suja e branch protegida. Chama o `tester` com a TASK, o TEST e as entradas do `LEARNINGS.md` cujas tags batem com a área da task. Ele escreve os testes dos cenários e roda.
 2. **Portão "RED confirmado".** Os testes precisam compilar e falhar pelo motivo certo, com a saída colada. Teste que já passa volta ao `tester`. O portão aberto vira commit na branch da task; sem ele, não há tentativa.
 3. Em cada tentativa, chama o `developer` com a TASK, a FEAT, o TEST, os testes RED e o registro das tentativas anteriores.
 4. Confere na sessão: `dotnet build` e `dotnet test`. Audita `G3` e `G4` explicitamente. Guarda a tentativa como foto fora do histórico, com o placar.
@@ -931,7 +933,7 @@ Caso de bloqueio:
 3. **Disparo em paralelo.** Task de `desenho` chama o `architect` com a lente da task e escreve o contrato em `specs/contracts/`, em rascunho; task de construção, front ou integração ganha worktree própria (`git worktree add ../{repo}-wt/T-00X -b wave/N/T-00X`) e roda o LOOP-4 acima, com FEAT e TEST escritos pelo `/bkhar:refine` no modo `autonomous` quando faltam. Cada passo vira estado em `outputs/run/`, pelo `run_state.py start`, `attempt` e `finish`.
 4. **Task travada.** `bloqueada` gera `outputs/BLOQUEIO-[task].md`, segura só a cadeia que depende dela e avisa você por notificação e pelo painel.
 5. **Fim da onda.** Merge de cada `wave/N/T-00X` em ordem de id (conflito para a onda), build e suíte completos, `/bkhar:review` sobre o diff da onda, `library.py stale` para a arquitetura viva, remoção das worktrees e `outputs/run/onda-N/RELATORIO.md` com tentativas, modelo, custo, suposições novas e bloqueios.
-6. **Próxima onda.** Só segue sem portão aberto: em `rigor: producao`, os contratos da onda de desenho e a entrega final esperam você.
+6. **Próxima onda.** Só segue sem portão aberto: em `rigor: completo` ou `mvp`, os contratos da onda de desenho e a entrega final esperam você.
 
 **O painel.** Para acompanhar a onda, rode noutro terminal `python ${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.py .` e abra `http://127.0.0.1:8765`. Ele mostra ondas, tasks, tentativas, bloqueios, o modelo de cada papel e o consumo por modelo, agente e dia. Por ele você responde a um `BLOQUEIO`, pausa ou retoma a onda, deixa mensagem para a próxima tentativa e troca o modelo de um papel; o painel escreve só o pedido na inbox, e o loop o aplica no próximo ponto de controle.
 

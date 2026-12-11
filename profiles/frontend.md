@@ -38,7 +38,7 @@ O design vem antes do componente. Componente escrito antes do sistema visual vir
 | `output` | sim | `md` |
 | `architecture_renderer` | sim | `mermaid` |
 | `frontend_target` | **sim** | `web` |
-| `rigor` | sim | `producao` |
+| `rigor` | sim | `completo` |
 
 `frontend_target` decide o que se constrói: `web`, `mobile`, ou `both` com design compartilhado.
 

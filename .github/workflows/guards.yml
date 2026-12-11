@@ -42,6 +42,7 @@ jobs:
         run: |
           python tests/test_app_map.py
           python tests/test_backlog.py
+          python tests/test_rigor.py
       - name: Testes da auditoria de deriva e das propostas
         run: |
           python tests/test_audit.py

@@ -21,7 +21,8 @@
         "infra",
         "data",
         "legacy-docs",
-        "reengineering"
+        "reengineering",
+        "agent"
       ]
     },
     "category": {
@@ -43,15 +44,20 @@
           "type": "string",
           "default": "mermaid"
         },
+        "agent_runtime": {
+          "description": "Arquitetura do agente de IA. Vale para o perfil agent; null nos demais.",
+          "enum": ["n8n", "langgraph-ts", "langgraph-py", "claude-agent-sdk", null],
+          "default": null
+        },
         "frontend_target": {
           "description": "O que a interface é. Vale para os perfis frontend e fullstack; null nos demais.",
           "enum": ["web", "mobile", "both", null],
           "default": null
         },
         "rigor": {
-          "description": "Quanto de disciplina. poc afrouxa a exigência de teste e documentação; não a elimina.",
-          "enum": ["producao", "poc"],
-          "default": "producao"
+          "description": "Quanto de disciplina. poc limita a classe de risco das tasks; mvp entrega para o cliente validar e registra o que pulou em outputs/SALTOS.md; completo é o rito inteiro, para DEV e depois PROD. producao é lido como completo.",
+          "enum": ["poc", "mvp", "completo", "producao"],
+          "default": "completo"
         },
         "mode": {
           "description": "Como o projeto é conduzido. autonomous só é concedido pela checagem de prontidão do /bkhar:mode. Ausente vale collaborative. Os valores antigos colaborativo e autonomo ainda são lidos, e o /bkhar:audit os acusa.",

@@ -25,6 +25,9 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import risk  # noqa: E402
+
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
@@ -36,8 +39,8 @@ TASK_BRANCH = re.compile(r'^(task/T-\d+|wave/\d+/T-\d+)$')
 BLOCK_PREFIX = 'outputs/BLOQUEIO-'
 EXCLUDE_BLOCK = ':(exclude)%s*' % BLOCK_PREFIX
 GATES = ('spec', 'red', 'review')
-CLASSES = ('ferramenta', 'produto', 'sensivel')
-DEFAULT_CLASS = 'produto'
+CLASSES = risk.CLASSES
+DEFAULT_CLASS = risk.DEFAULT_CLASS
 SMOKE_LIMIT_S = 120
 MAX_TEST_RATIO = 1.5
 TEST_PATH = re.compile(r'(^|/)(tests?|__tests__)/|(^|/)test_[^/]+$|[._-]test\.[^/]+$|_test\.go$|\.spec\.[^/]+$', re.I)
@@ -171,6 +174,10 @@ def _not_tool(st, what):
         raise StateError('task %s é da classe ferramenta, sem %s; feche com smoke' % (st['task'], what))
 
 
+def _first_phase(cls):
+    return {'ferramenta': 'smoke', 'produto': 'impl'}.get(cls, 'red')
+
+
 def _on_branch(repo, st):
     branch = current_branch(repo)
     if branch != st['branch']:
@@ -179,9 +186,12 @@ def _on_branch(repo, st):
 
 
 def begin(repo, tid, base=None, cls=DEFAULT_CLASS):
-    cls = cls or DEFAULT_CLASS
-    if cls not in CLASSES:
-        raise StateError('classe %r; use %s' % (cls, ', '.join(CLASSES)))
+    declared = cls or DEFAULT_CLASS
+    try:
+        rigor = risk.rigor_of(repo)
+        cls = risk.effective_class(declared, rigor)
+    except risk.RiskError as exc:
+        raise StateError(str(exc))
     if os.path.isfile(_path(repo, tid)) and get(repo, tid)['status'] != 'done':
         raise StateError('task %s já tem estado; use resume' % tid)
     branch = current_branch(repo)
@@ -198,12 +208,15 @@ def begin(repo, tid, base=None, cls=DEFAULT_CLASS):
             raise StateError('branch protegida %s; abra a task a partir da branch de trabalho' % branch)
         base, task_branch = branch, 'task/%s' % tid
         _git(repo, 'switch', '-q', '-c', task_branch)
-    st = {'task': tid, 'class': cls, 'branch': task_branch, 'base_branch': base, 'status': 'running',
-          'phase': 'smoke' if cls == 'ferramenta' else 'red',
+    st = {'task': tid, 'class': cls, 'declared_class': declared, 'rigor': rigor, 'branch': task_branch, 'base_branch': base, 'status': 'running',
+          'phase': _first_phase(cls),
           'cycle': 1, 'attempt': 0, 'gates': {'spec': _out(repo, 'rev-parse', 'HEAD')}, 'snapshots': {},
           'interruptions': {}, 'block_cause': None, 'blocked_file': None, 'blocked_head': None,
           'history': [], 'events': []}
-    return _save(repo, st, 'begin em %s a partir de %s, classe %s' % (task_branch, base, cls))
+    if cls == 'produto':
+        st['gates']['red'] = st['gates']['spec']
+    note = cls if cls == declared else '%s (declarada %s, rigor %s)' % (cls, declared, rigor)
+    return _save(repo, st, 'begin em %s a partir de %s, classe %s' % (task_branch, base, note))
 
 
 def gate(repo, tid, phase):
@@ -211,6 +224,9 @@ def gate(repo, tid, phase):
         raise StateError('portão %r; use %s' % (phase, ', '.join(GATES)))
     st = get(repo, tid)
     _not_tool(st, 'portão %s' % phase)
+    if risk_class(st) == 'produto' and phase in ('spec', 'red'):
+        raise StateError('task %s é da classe produto, sem RED antecipado; o developer escreve código e teste'
+                         ' na tentativa' % tid)
     _running(st, 'review' if phase == 'review' else 'red')
     _on_branch(repo, st)
     if phase == 'red':
@@ -246,6 +262,8 @@ def snapshot(repo, tid, score, passed=False):
     name = 'impl-%d' % st['attempt']
     _running(st, name)
     _on_branch(repo, st)
+    if passed:
+        _split(repo, st['gates']['spec'])
     sha = _photo(repo, tid, name)
     st['snapshots'][name] = {'sha': sha, 'score': score, 'passed': bool(passed)}
     st['phase'] = 'review' if passed else 'impl'
@@ -351,8 +369,10 @@ def _block_text(st, goal, error, question):
     lines += ['## Opções de resolução', '',
               '1. **Especificação errada ou ambígua:** corrija o `FEAT` ou o `TEST`, commite na `%s` e'
               % st['branch'],
-              '   retome com `Partir de: spec` (o `tester` refaz o RED) ou `Partir de: red` (os testes'
-              ' já valem).',
+              ('   retome com `Partir de: spec`; na classe produto, o `developer` refaz código e teste.'
+               if risk_class(st) == 'produto' else
+               '   retome com `Partir de: spec` (o `tester` refaz o RED) ou `Partir de: red` (os testes'
+               ' já valem).'),
               '2. **Falta informação ao Dev:** escreva em "O que mudou" o que ele precisa saber e retome'
               ' com',
               '   `Partir de: %s`, a tentativa mais recente.' % best,
@@ -410,7 +430,10 @@ def _reopen(repo, st):
         raise StateError('há commit novo desde o bloqueio; parta de spec ou red')
     scores = '; '.join('%s %s' % (k, v['score']) for k, v in sorted(st['snapshots'].items()))
     briefing = 'O que mudou: %s\nPlacar do ciclo %d: %s' % (what, st['cycle'], scores or 'sem tentativa')
-    if start == 'spec':
+    if start == 'spec' and risk_class(st) == 'produto':
+        st['gates']['spec'] = st['gates']['red'] = head
+        st['phase'] = 'impl'
+    elif start == 'spec':
         st['gates']['spec'] = head
         st['gates'].pop('red', None)
         st['phase'] = 'red'

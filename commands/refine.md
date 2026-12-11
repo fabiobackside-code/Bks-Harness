@@ -30,7 +30,8 @@ Passos:
    respostas dentro e o cabeçalho `Refinamento: sim`.
 5. **Aprovar.** Mostre a FEAT e pergunte se está aprovada. Ajuste volta ao `architect`. Aprovada,
    grave `**Status:** Aprovada` no cabeçalho dela.
-6. **TEST.** Aprovada a FEAT, chame o `tester` para escrever `specs/tests/TEST-[nome].md`. Mostre o
+6. **TEST.** Aprovada a FEAT, chame o `tester` para escrever `specs/tests/TEST-[nome].md`, só com
+   cenário de regra de negócio e um caso por dependência parada (`decisions/ADR-025`). Mostre o
    TEST e pergunte se está aprovado; aprovado, grave `**Status:** Aprovada` no cabeçalho. Com os
    dois aprovados, o próximo passo é o `/bkhar:tasks [nome]`.
 7. **Fechar.** Liste o que o `/bkhar:save` grava: decisões pendentes e aprendizados dos agentes.

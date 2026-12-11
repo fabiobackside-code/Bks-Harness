@@ -1,26 +1,26 @@
 ---
-description: LOOP-4 — implementa uma task sob goals verificáveis (build limpo, testes verdes, cenários cobertos) em no máximo 4 tentativas, na branch task/T-NNN. O tester escreve o RED no passo 0; o developer implementa cada tentativa; --resume retoma do bloqueio ou da queda.
+description: LOOP-4 — implementa uma task sob goals verificáveis (build limpo, testes verdes, cenários cobertos) em no máximo 4 tentativas, na branch task/T-NNN. O rito segue a classe da task; na sensível, o tester escreve o RED no passo 0; o developer implementa cada tentativa; --resume retoma do bloqueio ou da queda.
 ---
 
 # LOOP-4 — Implementação com Goals (máx 4 tentativas)
 
 A sessão principal conduz o loop: goals, contagem de tentativas, `/bkhar:save` e `BLOQUEIO-*.md`.
-Ela segue o protocolo do Gerente (skill `bks-team`) e delega a escrita do teste ao `tester` e a
-implementação ao `developer`, cada um em invocação separada.
+Ela segue o protocolo do Gerente (skill `bks-team`) e delega a implementação ao `developer` e, na
+classe `sensivel`, o RED ao `tester`, cada um em invocação separada.
 
 A task vem de `specs/tasks/TASK-[feature].md`, escrito pelo `/bkhar:tasks`. Task que não está
 lá não roda: indique o `/bkhar:tasks`.
 
 ## Classe de risco: o rito sai da task
 
-Antes do passo 0, leia o `**Classe:**` da task (`decisions/ADR-023`). Classe ausente vale
+Antes de tudo, leia o `**Classe:**` da task (`decisions/ADR-023` e `ADR-025`). Classe ausente vale
 `produto`. A classe vai ao `recovery.py begin --class <classe>`.
 
 | Classe | Rito |
 |---|---|
 | `ferramenta` | seção "Classe ferramenta" abaixo: sem passo 0, sem RED do `tester`, sem tentativas |
-| `produto` | LOOP-4 abaixo; revisão por um revisor |
-| `sensivel` | LOOP-4 abaixo; revisão em painel completa |
+| `produto` | LOOP-4 abaixo, sem o passo 0: o `developer` escreve código e testes dos cenários na tentativa; revisão por um revisor |
+| `sensivel` | LOOP-4 abaixo, com o RED do `tester` no passo 0; revisão em painel completa |
 
 Em qualquer classe, a guarda contra perda de dado se mantém pela forma mais barata: lista fechada,
 privilégio mínimo, recusa antes de gravar.
@@ -44,6 +44,10 @@ task recomeça pelo LOOP-4.
 
 ## LOOP-4 — classes produto e sensivel
 
+Na classe `produto`, o `recovery.py begin --class produto` abre a task direto na implementação, e o
+loop começa no PROTOCOLO: o `developer` recebe a TASK, a FEAT e o TEST e entrega o código com um
+teste por cenário, com o nome da peça. O passo 0 abaixo é só da classe `sensivel`.
+
 GOAL padrão (ajuste por task):
   G1. dotnet build sem erros e sem warnings novos
   G2. dotnet test 100% verde
@@ -53,7 +57,7 @@ GOAL padrão (ajuste por task):
 Toda chamada abaixo a `recovery.py` é `python ${CLAUDE_PLUGIN_ROOT}/scripts/recovery.py <subcomando> .
 --task T-00X`. Saída `recusado:` para o loop e vai ao usuário como está; não contorne.
 
-PASSO 0 — branch e RED (antes da primeira tentativa):
+PASSO 0 — branch e RED, só na classe sensivel (antes da primeira tentativa):
   1. recovery.py begin --class <classe>  -> cria a task/T-00X a partir da branch atual; recusa árvore suja
      e branch protegida (main, master e `guards.protected_branches` do perfil).
   2. Chamar o agente `tester` com a TASK, o TEST-[feature].md e as entradas
@@ -68,9 +72,10 @@ PROTOCOLO:
   tentativa = 1
   ENQUANTO tentativa <= 4:
     1. recovery.py attempt --n <tentativa>
-    2. Chamar o agente `developer` com a TASK, a FEAT, o TEST e os testes RED,
-       mais o registro das tentativas anteriores. Ele implementa e devolve a
-       saída real de build e teste.
+    2. Chamar o agente `developer` com a TASK, a FEAT, o TEST, os testes RED (na
+       classe sensivel) e o registro das tentativas anteriores. Ele implementa,
+       escreve os testes dos cenários (na classe produto) e devolve a saída real
+       de build e teste.
     3. Conferir nesta sessão: dotnet build ; dotnet test
     4. Auditar G3 e G4 explicitamente
     5. recovery.py snapshot --score "<placar: testes verdes X/Y, build ok>" [--passed]
@@ -179,7 +184,7 @@ FIM DA ONDA:
      `outputs/BLOQUEIO-onda-N.md`, com os arquivos que o `integrate` listou.
   2. Build e suíte completos na branch de trabalho, saída colada.
   3. `/bkhar:review` no modo `autonomous` sobre o diff da onda inteira.
-  4. Onda de desenho: em `rigor: producao`, cada contrato espera o usuário mudar para
+  4. Onda de desenho: em `rigor: completo` ou `mvp`, cada contrato espera o usuário mudar para
      `status: aprovado`; em `poc`, revisão sem bloqueante aprova, e cada aprovação vira evento.
   5. Arquitetura viva: rode `python ${CLAUDE_PLUGIN_ROOT}/scripts/library.py stale .`; o que
      estiver defasado entra no relatório da onda e pede `/bkhar:arch --update` antes da onda seguinte.
@@ -188,7 +193,7 @@ FIM DA ONDA:
      sugestões da revisão e bloqueios.
   8. `status_note.py sync . --state review` quando a onda espera o usuário num portão; senão,
      `status_note.py sync .`.
-  9. Siga para a próxima onda só se não houver portão: os contratos em `producao` e a entrega
+  9. Siga para a próxima onda só se não houver portão: os contratos em `completo` e `mvp` e a entrega
      final esperam o usuário.
 
 INBOX (`outputs/run/inbox/`, escrita pelo painel):
@@ -197,5 +202,5 @@ INBOX (`outputs/run/inbox/`, escrita pelo painel):
   aplique cada pedido que ele listar e confirme com `run_state.py applied . --id <pedido>`.
 
 PROIBIDO: 5ª tentativa, relaxar o goal, marcar como concluído com teste falhando, o `developer`
-editar o teste do `tester`, pular o passo 0 fora da classe ferramenta, trocar a classe sem o usuário, voltar a um ponto fora do `--resume` ou `git reset
+editar o teste do `tester`, pular o passo 0 na classe sensivel, trocar a classe sem o usuário, voltar a um ponto fora do `--resume` ou `git reset
 --hard` fora da branch da task (o `secret_guard` recusa).

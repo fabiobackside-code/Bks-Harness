@@ -21,7 +21,7 @@ Documentação e apresentações de apoio, por onde começar:
 
 Comandos em inglês, prefixo `bkhar`. Documentação em português do Brasil.
 
-## O kit (base 0.7.0, agora `bkhar` 3.3.0)
+## O kit (base 0.7.0, agora `bkhar` 3.4.0)
 
 Plugin do Claude Code com o kit BKS de **Spec-Driven Development** — o processo que leva uma ideia
 de produto até código implementado, passando por PRD, planos, especificações de feature, cenários
@@ -30,6 +30,13 @@ de teste e tasks executáveis.
 Não e um framework de código. É o processo de trabalho: skills que conduzem o ciclo, comandos que
 operam o workbench e agentes com papéis separados.
 
+> **3.4.0.** O TEST prova regra de negócio: um cenário por critério de aceite, as bordas que a
+> FEAT nomeia e um caso por dependência externa parada. O RED antecipado e a cobertura de 90% ficam
+> só na classe `sensivel`; na `produto`, o developer escreve código e testes na mesma tentativa. O
+> rigor ganha três níveis (`poc`, `mvp`, `completo`), que limitam a classe, e duas rodadas com
+> `outputs/SALTOS.md` e o `scripts/rigor.py promote`. Perfil novo `agent`, com o motor no eixo
+> `agent_runtime`, e o `legacy-docs` passa a gerar histórias e FEATs do sistema como está.
+>
 > **3.3.0.** O rito segue a classe de risco da peça: `ferramenta` (laboratório, scripts, CI) é
 > implementação direta com teste de fumaça e linter, sem RED nem tentativas; `produto` é LOOP-4 com
 > um revisor; `sensivel` é LOOP-4 com painel completo. Sugestão de revisão vai para o backlog
@@ -129,7 +136,7 @@ campo, as skills geram o padrão direto (entrada → serviço → porta de saíd
 | `/bkhar:library` | Biblioteca do projeto: catálogo `docs/library/LIBRARY.md`, dashboard `docs/library/site/index.html`, aviso de arquitetura defasada e exportação para `knowledge/` do vault |
 | `/bkhar:refine` | Refinamento: a equipe pergunta antes; o `architect` escreve a especificação e o `tester`, os cenários |
 | `/bkhar:tasks` | Com FEAT e TEST aprovados, o `architect` decompõe a feature em `specs/tasks/TASK-[feature].md`, uma task por peça, cada uma com a classe de risco (`ferramenta`, `produto`, `sensivel`), no formato do `/bkhar:loop` |
-| `/bkhar:loop` | O rito segue a classe da task. Em `produto` e `sensivel`, LOOP-4: o `tester` escreve o teste que falha, o `developer` implementa; máximo 4 tentativas. Em `ferramenta`, implementação direta com teste de fumaça e linter, fechada pelo `recovery.py smoke`. Com `--wave N`, no modo `autonomous`, roda a onda do grafo com até 4 tasks em paralelo, cada uma em worktree |
+| `/bkhar:loop` | O rito segue a classe da task. Em `sensivel`, LOOP-4: o `tester` escreve o teste que falha, o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários na tentativa; máximo 4 tentativas. Em `ferramenta`, implementação direta com teste de fumaça e linter, fechada pelo `recovery.py smoke`. Com `--wave N`, no modo `autonomous`, roda a onda do grafo com até 4 tasks em paralelo, cada uma em worktree |
 | `/bkhar:review` | Revisão pelo painel da classe, cada revisor em invocação separada: nenhum em `ferramenta`; um revisor em `produto`, mais `security` em área sensível ou diff de adapter de entrada ou de banco; `tester`, `quality` e `security` em `sensivel`. Sugestão vai para o backlog `fix-N` |
 | `/bkhar:maintainability` | Inventaria `app/`, gera um parecer de manutenibilidade por aplicação em `outputs/maintainability/` e a fundamentação do projeto em `outputs/references/` |
 | `/bkhar:ask` | Pergunta direta a um agente da equipe, com resposta que cita a fonte |
@@ -275,11 +282,15 @@ documentação não recebe pergunta sobre banco de dados; uma biblioteca não pa
 | `component` | biblioteca, SDK, pacote |
 | `infra` | IaC, pipeline, observabilidade |
 | `data` | ETL, modelagem, BI |
-| `legacy-docs` | entender um legado sem altera-lo |
+| `legacy-docs` | entender um legado sem alterá-lo, até as histórias e FEATs do sistema como está |
 | `reengineering` | documentar e reescrever um legado |
+| `agent` | agente de IA (inteligência artificial) em `n8n`, LangGraph ou Claude Agent SDK |
 
 Quatro eixos atravessam os perfis: formato de saída (`md`/`html`), renderer de arquitetura,
-alvo de frontend (`web`/`mobile`/`both`) e rigor (`producao`/`poc`).
+alvo de frontend (`web`/`mobile`/`both`) e rigor (`poc`/`mvp`/`completo`). O rigor limita a classe
+de risco da task; `mvp` e depois `completo` são as duas rodadas, com o que saltou em
+`outputs/SALTOS.md` e o `scripts/rigor.py promote` na virada. O perfil `agent` tem um quinto eixo,
+`agent_runtime`, que escolhe o motor.
 
 O `/bkhar:new-project` grava a escolha em `.bks-profile.json`. Detalhes em
 [`profiles/`](profiles/README.md).

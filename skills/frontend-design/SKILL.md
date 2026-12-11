@@ -27,7 +27,7 @@ what AI tools produce by default.
 When the skill `design-taste-frontend` (taste-skill, MIT) is installed in the user scope, load it for
 public-facing pages and app screens: its scripts deal researched directions and inspect the result in a
 real browser. Its asset script fetches images from public collections; in a project with
-`rigor: producao` or a sensitive area in the manifest, ask before running it. Without the skill,
+`rigor: completo` (or `mvp`) or a sensitive area in the manifest, ask before running it. Without the skill,
 follow this process as written. It is installed outside the kit, by the user:
 `npx skills add Leonxlnx/taste-skill -g -s design-taste-frontend` with `DISABLE_TELEMETRY=1`.
 

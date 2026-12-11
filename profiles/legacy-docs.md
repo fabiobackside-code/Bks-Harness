@@ -12,6 +12,8 @@ alterar uma linha do código existente.
 - modelo de dados como está, não como deveria ser
 - pontos de risco: código morto, dependência sem suporte, regra duplicada, acoplamento crítico
 - questões abertas — o que o código não responde e precisa de alguém
+- histórias de usuário e FEATs do sistema como está, montadas das regras extraídas, prontas para o
+  `/bkhar:canonize` e o `/bkhar:prd`
 
 ## Não gera
 
@@ -28,6 +30,7 @@ perfil e `reengineering`.
 | arquitetura | `docs/library/architecture/ARCH-{projeto}-ATUAL.md` + `models/` — como o sistema e hoje |
 | dados | `outputs/DADOS-{projeto}.md` — modelo como está |
 | riscos | `outputs/RISCOS-{projeto}.md` |
+| histórias | `docs/input/legado/HISTORIAS-{projeto}.md` + `docs/input/legado/FEAT-{area}-ATUAL.md` |
 | consolidação | `docs/canonical/CONTEXT.md` |
 | fechamento | `STATUS.md`, `JOURNAL.md` |
 
@@ -39,6 +42,13 @@ questão aberta.
 
 **Toda regra extraída aponta para o código.** Arquivo e linha. Regra sem referência é suposição, e
 suposição sobre legado custa caro.
+
+**A história nasce da regra extraída, nunca da tela imaginada.** Cada história ("como
+{papel}, quero {ação}, para {resultado}") cita as regras de `brain/domain/` que a sustentam. A FEAT (spec de feature)
+como está segue o formato do kit, com o sufixo `-ATUAL`, e descreve o comportamento de hoje,
+defeitos incluídos. Ambas ficam em `docs/input/legado/`: são entrada do `/bkhar:canonize`, que as
+consolida no canônico, e daí o `/bkhar:prd` escreve o produto novo. Com o alvo `reengineering`, a
+diferença entre a FEAT atual e a nova é o que a reescrita muda.
 
 **O que o código não explica fica em aberto.** Não invente a intenção por tras de um `if` que
 ninguém entende. Liste, e siga.

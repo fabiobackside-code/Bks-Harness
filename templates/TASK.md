@@ -27,7 +27,7 @@ asserções nem a linha a editar.
 - peça aposentada: o arquivo dela e o teste dela, os dois para apagar
 
 ### Cenários do TEST
-- C1 — [nome do cenário que o `tester` escreve como RED]
+- C1 — [nome do cenário que o teste da task prova]
 
 Na classe `ferramenta`, no lugar dos cenários: o teste de fumaça da peça (do tamanho da peça, abaixo
 de 2 minutos) e o linter da linguagem.

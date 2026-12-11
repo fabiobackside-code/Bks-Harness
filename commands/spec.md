@@ -23,7 +23,8 @@ template `FEAT.md`, resolvido nesta ordem: `{repo}/.bks/templates/`, senao
 leva `Refinamento: não (exceção)`.
 
 Aprovada a FEAT, grave `**Status:** Aprovada` no cabeçalho dela e chame o agente `tester` para gerar
-TEST-[nome].md em specs/tests/. Mostre o TEST e pergunte se está aprovado; aprovado, grave
+TEST-[nome].md em specs/tests/, só com cenário de regra de negócio e um caso por dependência parada
+(`decisions/ADR-025`). Mostre o TEST e pergunte se está aprovado; aprovado, grave
 `**Status:** Aprovada` no cabeçalho. Com os dois aprovados, o próximo passo é o
 `/bkhar:tasks [nome]`. NUNCA implemente nesta etapa.
 

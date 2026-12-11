@@ -33,7 +33,7 @@ Uso: `/bkhar:mode` · `/bkhar:mode collaborative` · `/bkhar:mode autonomous`
     revisão sem bloqueante os aprova), entrega final;
   - `/bkhar:loop --wave N` passa a rodar as ondas do grafo.
 
-  Em `rigor: producao`, diga que os contratos da onda de desenho continuam com o usuário.
+  Em `rigor: completo` ou `mvp`, diga que os contratos da onda de desenho continuam com o usuário.
 
 **Para `collaborative`:** a volta é sempre permitida. Se houver onda em curso em `outputs/run/`,
 diga que ela termina a task em andamento e para.

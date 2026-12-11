@@ -18,7 +18,7 @@ O `/bkhar:new-project` grava `.bks-profile.json` na raiz do projeto:
     "output": "md",
     "architecture_renderer": "mermaid",
     "frontend_target": null,
-    "rigor": "producao"
+    "rigor": "completo"
   }
 }
 ```
@@ -38,6 +38,7 @@ As skills leem esse arquivo. Sem ele, perguntam.
 | [`data`](data.md) | dados e analytics | interface |
 | [`legacy-docs`](legacy-docs.md) | entender um legado | código — não altera nada |
 | [`reengineering`](reengineering.md) | reescrever um legado | — |
+| [`agent`](agent.md) | agente de IA (inteligência artificial) em `n8n`, LangGraph ou Claude Agent SDK | interface além do canal do agente |
 
 `reengineering` consome `legacy-docs` como primeira fase. Quem só quer entender o legado para no
 primeiro; quem vai reescrever passa pelos dois.
@@ -82,11 +83,32 @@ Vale para `frontend` e `fullstack`.
 
 | Valor | Exige |
 |---|---|
-| `producao` | testes, documentação, ADRs — **padrão** |
-| `poc` | protótipo descartável: teste só no caminho crítico, documentação mínima |
+| `poc` | protótipo: toda task roda como `ferramenta` (smoke) e a `sensivel` cai para `produto` |
+| `mvp` | primeira entrega para o cliente validar: classes normais, e o que se saltou vai para `outputs/SALTOS.md` |
+| `completo` | o fluxo inteiro, de desenvolvimento a produção — **padrão** |
 
-`rigor: poc` afrouxa a exigência; não a elimina. Um POC sem nenhum teste é um POC que ninguém
-consegue avaliar.
+`producao`, o nome antigo, é lido como `completo`. O rigor limita a classe de risco da task e nunca
+a eleva: em `poc`, nenhuma task roda acima de `produto`. Afrouxar não é eliminar: um protótipo sem
+nenhum teste é um protótipo que ninguém consegue avaliar.
+
+### Duas rodadas — `mvp` e depois `completo`
+
+A primeira rodada entrega rápido para o cliente validar. Cada etapa saltada (cenário de borda,
+contrato, revisão de segurança) entra em `outputs/SALTOS.md` como item `fix-N`, no formato do
+backlog. Validada a entrega, a segunda rodada começa com:
+
+```
+python scripts/rigor.py promote . --to completo
+/bkhar:tasks --backlog outputs/SALTOS.md
+```
+
+O `promote` só sobe de nível, valida o `SALTOS.md` antes de gravar e diz quantos saltos a rodada 2
+tem. `python scripts/rigor.py show .` mostra o rigor e os saltos em aberto.
+
+### `agent_runtime` — o motor do agente
+
+Vale só para `agent`: `n8n`, `langgraph-ts`, `langgraph-py` ou `claude-agent-sdk`. Vantagens e
+onde cada um se aplica estão em [`agent.md`](agent.md).
 
 ## Fases
 
