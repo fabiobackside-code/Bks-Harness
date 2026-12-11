@@ -123,6 +123,8 @@ def test_state():
     check('bloqueio vira blocked', status_note.auto_state([task('T-1', 1, 'pendente')], [('x', 'y')]) == 'blocked')
     check('task bloqueada vira blocked', status_note.auto_state([task('T-1', 1, 'bloqueada')], []) == 'blocked')
     check('tudo passou vira done', status_note.auto_state([task('T-1', 1, 'passou', 1)], []) == 'done')
+    check('nao-reproduz conta como concluída',
+          status_note.auto_state([task('T-1', 1, 'passou', 1), task('T-2', 1, 'nao-reproduz', 1)], []) == 'done')
     check('em curso vira working', status_note.auto_state([task('T-1', 1, 'tentativa 1', 1)], []) == 'working')
     check('todas encerradas', status_note.stage([task('T-1', 1, 'passou', 1)]) == 'todas as 1 ondas encerradas')
 

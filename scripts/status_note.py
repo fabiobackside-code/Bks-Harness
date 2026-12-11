@@ -26,6 +26,7 @@ NOTE_NAME = 'status'
 NOTE_PATH = os.path.join('outputs', 'run', 'status-canvas.md')
 STATES = ('working', 'blocked', 'review', 'done')
 MAX_ATTEMPTS = 4
+DONE = ('passou', 'nao-reproduz')
 NEXT_STEP_LINES = 12
 
 
@@ -78,7 +79,7 @@ def stage(tasks):
     if not tasks:
         return 'sem execução em ondas'
     waves = sorted({t['onda'] for t in tasks})
-    open_waves = [t['onda'] for t in tasks if t['estado'] not in ('passou', 'bloqueada')]
+    open_waves = [t['onda'] for t in tasks if t['estado'] not in DONE + ('bloqueada',)]
     if not open_waves:
         return 'todas as %d ondas encerradas' % len(waves)
     n = min(open_waves)
@@ -87,13 +88,13 @@ def stage(tasks):
 
 
 def progress(tasks):
-    return '%d/%d' % (sum(1 for t in tasks if t['estado'] == 'passou'), len(tasks))
+    return '%d/%d' % (sum(1 for t in tasks if t['estado'] in DONE), len(tasks))
 
 
 def auto_state(tasks, blocks):
     if blocks or any(t['estado'] == 'bloqueada' for t in tasks):
         return 'blocked'
-    if tasks and all(t['estado'] == 'passou' for t in tasks):
+    if tasks and all(t['estado'] in DONE for t in tasks):
         return 'done'
     return 'working'
 
@@ -102,6 +103,8 @@ def _task_line(t):
     title = (' — %s' % t['titulo']) if t.get('titulo') else ''
     if t['estado'] == 'passou':
         return '- [x] %s%s (tentativa %d/%d)' % (t['id'], title, t['tentativa'], MAX_ATTEMPTS)
+    if t['estado'] == 'nao-reproduz':
+        return '- [x] %s%s (não reproduz)' % (t['id'], title)
     if t['estado'] == 'pendente':
         return '- [ ] %s%s' % (t['id'], title)
     if t['estado'] == 'bloqueada':

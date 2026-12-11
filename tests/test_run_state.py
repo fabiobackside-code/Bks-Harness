@@ -126,6 +126,29 @@ def test_refusals():
         shutil.rmtree(root)
 
 
+def test_not_reproduced():
+    print('\nachado que não reproduz')
+    root = project()
+    try:
+        rs.init(root)
+        rs.start(root, 'T-001')
+        rs.attempt(root, 'T-001', 1)
+        rs.finish(root, 'T-001', 'nao-reproduz')
+        check('finish aceita nao-reproduz', load(root, 'T-001')['estado'] == 'nao-reproduz')
+        write(root, 'specs/contracts/banco.md', '---\nstatus: aprovado\n---\n')
+        check('nao-reproduz libera a task que depende', 'T-002' in rs.snapshot(root)['ready'],
+              rs.snapshot(root)['ready'])
+        for name, fn in (('tentativa depois de encerrada', lambda: rs.attempt(root, 'T-001', 2)),
+                         ('segundo finish', lambda: rs.finish(root, 'T-001', 'passou'))):
+            try:
+                fn()
+                check('recusa %s' % name, False)
+            except rs.StateError:
+                check('recusa %s' % name, True)
+    finally:
+        shutil.rmtree(root)
+
+
 def test_pause_and_show():
     print('\npausa e tabela')
     root = project()
@@ -195,7 +218,7 @@ def test_inbox():
 
 def main():
     print('testes do run_state.py')
-    for fn in (test_lifecycle, test_refusals, test_pause_and_show, test_inbox):
+    for fn in (test_lifecycle, test_refusals, test_not_reproduced, test_pause_and_show, test_inbox):
         fn()
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))
     return 1 if failures else 0

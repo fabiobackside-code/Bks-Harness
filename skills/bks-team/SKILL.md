@@ -44,6 +44,36 @@ como subagentes:
 | `references/code-review-checklist.md` e `references/code-review-anti-patterns.md` | `security` e `quality`, na revisão |
 | `references/medicao-consumo.md` | o Gerente, ao medir o consumo no `/bkhar:save` |
 
+## O rito segue a classe de risco da peça
+
+Toda task declara a classe da peça, e a classe fixa o rito (`decisions/ADR-023`). Classe ausente
+vale `produto`. O `/bkhar:tasks` escreve a classe, e o usuário pode trocá-la antes do `/bkhar:loop`;
+o Gerente nunca a troca sozinho.
+
+| Classe | O que entra | Rito |
+|---|---|---|
+| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, sem LOOP-4 nem RED do `tester`; um teste de fumaça por peça; linter da linguagem; `security` só se a peça tocar segredo ou apagar dado |
+| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 com RED; revisão por um revisor (`quality`, ou `tester` quando o risco é de cobertura) |
+| `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED e revisão em painel completa (`tester`, `quality`, `security`) |
+
+Seis regras valem para as três classes:
+
+1. **Sugestão de revisão vai para o backlog** (`fix-N`). Só o achado bloqueante reabre a task
+   revisada.
+2. **Não existe teste de teste.** A qualidade dos roteiros de teste fica com o linter e com os
+   guardas do kit.
+3. **A task se escreve no nível da intenção e do critério verificável**, não da contagem de
+   asserções nem da linha a editar.
+4. **Na classe `ferramenta`, o teste não passa do tamanho da peça** (proporção perto de 1:1).
+5. **Na classe `ferramenta`, o teste de fumaça de uma peça roda em menos de 2 minutos**: cada caso
+   uma vez, a variante de outra linguagem por amostra, o efeito conferido no estado final.
+6. **A guarda contra perda de dado se mantém em qualquer classe**, pela forma mais barata: lista
+   fechada, privilégio mínimo, recusa antes de gravar.
+
+E uma de organização (`decisions/ADR-024`): **o teste leva o nome da peça que prova**, nunca o da
+task, e quem aposenta uma peça apaga o teste dela junto. As regras 4, 5 e a do nome têm sensor no
+`recovery.py smoke --cmd` e no portão `red`.
+
 ## O modelo de cada chamada
 
 O frontmatter de cada agente fixa o padrão. O mapa `models` do `.bks-profile.json` sobrescreve
@@ -180,6 +210,11 @@ aceita a troca que o usuário pedir.
 | documentação, registro, nomenclatura | `scribe`, `architect` |
 
 Assunto que não cabe na tabela: o Gerente propõe 2 agentes e diz por quê, numa linha.
+
+Na revisão em painel do `/bkhar:review`, quem fala não sai desta tabela nem do julgamento do
+Gerente: sai de `python ${CLAUDE_PLUGIN_ROOT}/scripts/app_map.py route . --git <base>..HEAD --class
+<classe>`, que aplica o painel da classe, liga cada segmento do diff ao revisor e diz o motivo. O Gerente cola a saída, anuncia os revisores
+e só acrescenta o `security` pela "Área sensível" do manifesto, que o script não lê.
 
 ## O formato da saída
 

@@ -40,6 +40,38 @@ O cenário de payload de injeção do plano de teste (`TEST-*.md`) vira teste de
 confere no banco que o valor gravado é idêntico ao enviado e que a tabela segue íntegra (a contagem
 de linhas e o schema). Modelo .NET em `references/test-templates.md`.
 
+### O teste leva o nome da peça
+
+O arquivo de teste se nomeia pela peça que prova, nunca pela task, pela fase ou por um ID: para
+`scripts/restore-check.sh`, `tests/lab/restore-check.test.sh`, não `tests/lab/T-025.sh`. Teste com
+nome de task sobrevive à peça e vira retrabalho quando ela se aposenta. A task que aposenta uma
+peça apaga o teste dela junto. O `recovery.py` recusa teste com nome de task no portão `red` e no
+`smoke`.
+
+### Não existe teste de teste
+
+Roteiro de teste não ganha outro roteiro que o teste. A qualidade dele fica com o linter da
+linguagem e com os guardas do kit (comentário, segredo). Vale mesmo quando o roteiro de teste é
+grande: o defeito, nesse caso, é o tamanho dele.
+
+### Peça da classe `ferramenta`: fumaça do tamanho da peça
+
+A peça da classe `ferramenta` (laboratório, roteiro de banco e de ambiente, compose, CI, script
+interno) tem um teste de fumaça, não uma bateria. Dois tetos:
+
+- **proporção perto de 1:1:** o teste não passa do tamanho da peça. Teste maior que isso está
+  provando o shell, não a peça;
+- **menos de 2 minutos por peça:** cada caso roda uma vez; a variante de outra linguagem (o par
+  `.ps1` de um `.sh`) entra por amostra, não caso a caso; o efeito se confere no estado final, sem
+  observador de eventos.
+
+Os dois tetos têm sensor: o `recovery.py smoke --cmd` roda a fumaça, interrompe acima de 120
+segundos e recusa teste com mais de 1,5 vez as linhas da peça.
+
+A guarda contra perda de dado continua: lista fechada, privilégio mínimo, recusa antes de gravar.
+A classe vem da task (`**Classe:**`); classe ausente vale `produto`, e as regras de cobertura
+abaixo valem para `produto` e `sensivel`.
+
 ### Biblioteca de asserção em .NET
 
 Use exclusivamente o `Assert` nativo do xUnit, inclusive quando o usuário pede FluentAssertions

@@ -47,6 +47,7 @@ IA, e é exatamente o que esta análise precisa revelar.
 | `stacks/<linguagem>.md` | Sempre, para cada stack presente: detecção, repertório e critérios da linguagem |
 | `references/referencias.md` | Ao citar o princípio de cada achado |
 | `assets/template-parecer.html` | Ao escrever o relatório final (HTML) |
+| `references/backlog.md` | Ao gravar o backlog de correção `fix-N` ao lado do parecer |
 | `references/fundamentacao.md` | No modo Fundamentação: escopo, versionamento, rigor e estrutura do documento |
 | `references/catalogo-conceitos.md` | No modo Fundamentação: referências canônicas por conceito |
 | `assets/template-fundamentacao.html` | Ao escrever o documento de fundamentação |
@@ -64,8 +65,10 @@ Em conflito, prevalece a do projeto.
 
 ### Passo 1 — Inventariar as aplicações e o tipo de cada uma
 
-Percorra `app/` aplicando a seção **Detecção** de cada arquivo em `stacks/`. Cada aplicação recebe
-nome, stack, tipo e raiz. O tipo muda a unidade de análise e os pesos.
+Rode `python ${CLAUDE_PLUGIN_ROOT}/scripts/app_map.py inventory .` na raiz do projeto: ele percorre
+`app/` e devolve nome, stack, tipo e raiz de cada aplicação, sem gastar modelo. Confira o resultado
+pela seção **Detecção** de cada arquivo em `stacks/`; tipo `indeterminado` é pergunta ao usuário. O
+tipo muda a unidade de análise e os pesos.
 
 | Tipo | Unidade de análise |
 | --- | --- |
@@ -94,8 +97,12 @@ parte com seu tipo e consolide no fim.
 
 Antes de pontuar, colete:
 
-1. **Mapa da aplicação**: árvore de pastas até 3 níveis, arquivos de projeto e referências entre
-   eles.
+1. **Mapa da aplicação**: `python ${CLAUDE_PLUGIN_ROOT}/scripts/app_map.py map . --app <nome>` grava
+   `outputs/maintainability/map/<app>.json` e `.mmd` com as partes, as referências entre elas, os
+   arquivos por camada e as violações de premissa (dispatcher, domínio com infraestrutura,
+   dependência invertida). As violações e os totais (linhas, tipos públicos, métodos acima de 30
+   linhas, objetos SQL) contam como **medidos**; cite o mapa e o commit dele no parecer. Hoje o mapa
+   cobre .NET e SQL; nas outras stacks, a árvore de pastas até 3 níveis e os arquivos de projeto.
 2. **Decisões registradas**: `decisions/`, `specs/`, `brain/engineering/`, README, `CLAUDE.md`.
    Escolhas justificadas ali **não** são penalizadas; podem ser questionadas em seção separada.
 3. **Calibração da persona**: se `BKS_VAULT` estiver definido, siga a seção "Calibração pelo
@@ -171,6 +178,11 @@ fonte ou imagem externa.
 - Crie `outputs/maintainability/` se não existir. Nunca sobrescreva um relatório: se já existir um
   com o mesmo nome, acrescente `_HHmm` ao final.
 - Aplicação com mais de um tipo: um relatório por parte avaliada.
+
+**Backlog.** Ao lado de cada parecer, grave `<app>_<tipo>_<AAAA-MM-DD>.backlog.md` com os achados
+no formato `fix-N` de `references/backlog.md`, com a prioridade P0–P3 da régua de lá. Valide com
+`python ${CLAUDE_PLUGIN_ROOT}/scripts/backlog.py check <arquivo> --repo .` e corrija até sair 0. O
+nome do arquivo entra no marcador `{{ARQUIVO_BACKLOG}}` da seção 6 do parecer.
 
 Regras de conteúdo:
 

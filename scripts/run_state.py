@@ -5,7 +5,7 @@ Uso:
   run_state.py init [REPO]
   run_state.py start [REPO] --task T-001 [--worktree CAMINHO] [--model opus]
   run_state.py attempt [REPO] --task T-001 --n 2
-  run_state.py finish [REPO] --task T-001 --result passou|bloqueada [--cost 0.42]
+  run_state.py finish [REPO] --task T-001 --result passou|bloqueada|nao-reproduz [--cost 0.42]
   run_state.py pause|resume [REPO]
   run_state.py show [REPO] [--json]
   run_state.py inbox [REPO]                  pedidos do painel ainda não aplicados
@@ -26,7 +26,7 @@ if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 MAX_ATTEMPTS = 4
-RESULTS = ('passou', 'bloqueada')
+RESULTS = ('passou', 'bloqueada', 'nao-reproduz')
 
 
 class StateError(Exception):
@@ -130,7 +130,7 @@ def start(repo, tid, worktree=None, model=None):
 
 def attempt(repo, tid, n):
     task = get(repo, tid)
-    if task['estado'] in ('pendente', 'passou', 'bloqueada'):
+    if task['estado'] == 'pendente' or task['estado'] in RESULTS:
         raise StateError('task %s em %s não recebe tentativa' % (tid, task['estado']))
     if not 1 <= n <= MAX_ATTEMPTS or n < task['tentativa']:
         raise StateError('tentativa %d fora de 1..%d ou para trás' % (n, MAX_ATTEMPTS))
@@ -140,9 +140,9 @@ def attempt(repo, tid, n):
 
 def finish(repo, tid, result, cost=None):
     if result not in RESULTS:
-        raise StateError('resultado %r; use %s' % (result, ' ou '.join(RESULTS)))
+        raise StateError('resultado %r; use %s' % (result, ', '.join(RESULTS)))
     task = get(repo, tid)
-    if task['estado'] in ('pendente', 'passou', 'bloqueada'):
+    if task['estado'] == 'pendente' or task['estado'] in RESULTS:
         raise StateError('task %s em %s não pode terminar' % (tid, task['estado']))
     task.update(estado=result, fim=now(), custo_usd=cost)
     return _save(repo, task, result)

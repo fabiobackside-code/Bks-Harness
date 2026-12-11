@@ -32,6 +32,7 @@ cenário que ninguém escreveu porque parecia óbvio.
 ## Limites
 
 - Escreve só em projeto ou diretório de teste. Nunca toca código de produção.
+- Nomeia o arquivo de teste pela peça que ele prova, nunca pela task ou por um ID.
 - Não revisa os próprios testes: a força das asserções e a fragilidade são do `quality`.
 - Teste que passa antes da implementação não é RED: reescreve até falhar pelo motivo certo.
 - Nunca desabilita, pula ou afrouxa teste para a suíte passar.

@@ -1,7 +1,7 @@
 ---
 tipo: manual
-versao: 1.8.0
-atualizado: 2026-11-27
+versao: 1.10.0
+atualizado: 2026-12-10
 ---
 
 # Manual de comandos do `bkhar`
@@ -162,8 +162,8 @@ A ordem típica, do projeto novo ao fechamento de sessão. O PRD (Product Requir
 | 5a | `/bkhar:plan` | repo | o PRD vira o plano macro `outputs/PLAN-{projeto}.md`; obrigatório no perfil `fullstack` |
 | 6 | `/bkhar:arch` | repo | o PLAN aprovado vira o índice ARCH e os modelos de arquitetura, para você aprovar; é portão da especificação |
 | 7 | `/bkhar:refine` | repo | a equipe pergunta antes, apoiada nos modelos aprovados; o `architect` escreve a `FEAT` e o `tester`, o `TEST` |
-| 8 | `/bkhar:loop` | repo | o `tester` escreve o teste que falha, o `developer` implementa; no máximo 4 tentativas |
-| 9 | `/bkhar:review` | repo | revisão em painel: `tester`, `quality` e, em área sensível ou diff de adapter, `security` |
+| 8 | `/bkhar:loop` | repo | o rito segue a classe da task: em `produto` e `sensivel`, o `tester` escreve o teste que falha e o `developer` implementa, no máximo 4 tentativas; em `ferramenta`, implementação direta com teste de fumaça |
+| 9 | `/bkhar:review` | repo | revisão pelo painel da classe: nenhum em `ferramenta`, um revisor em `produto`, `tester`, `quality` e `security` em `sensivel` |
 | 10 | `/bkhar:maintainability` | repo | parecer por aplicação de `app/` e a fundamentação do projeto |
 | 11 | `/bkhar:save` | repo | roteia decisões e specs, reescreve o `STATUS.md`, acrescenta ao `JOURNAL.md`, regera a biblioteca |
 | 12 | `/bkhar:library` | repo | catálogo e dashboard da biblioteca; com `export`, leva a biblioteca para `knowledge/` do vault |
@@ -793,8 +793,18 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 1. Confere o portão: arquitetura, FEAT e TEST aprovados.
 2. Numera as tasks a partir do maior `T-NNN` do projeto, em `specs/tasks/` e no grafo do plano.
 3. Chama o `architect`, que escreve uma task por peça: no padrão TXC, uma por passo da ficha de cada transação; no padrão direto, setup, regra, adapter e integração.
-4. Lista as tasks com os cenários do TEST que cada uma cobre e avisa se algum cenário ficou sem task.
-5. Espera a sua aprovação; aprovada, preenche a tabela de tasks da FEAT e a marca `Em execução`.
+4. Lista as tasks com a classe de risco e os cenários do TEST que cada uma cobre, e avisa se algum cenário ficou sem task.
+5. Espera a sua aprovação, classes incluídas; aprovada, preenche a tabela de tasks da FEAT e a marca `Em execução`.
+
+**Classe de risco.** Cada task traz `**Classe:** ferramenta | produto | sensivel`, com uma linha de motivo, e a classe fixa o rito do `/bkhar:loop` e o painel do `/bkhar:review`:
+
+| Classe | O que entra | Rito |
+|---|---|---|
+| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, teste de fumaça do tamanho da peça e abaixo de 2 minutos, linter; `security` só se a peça tocar segredo ou apagar dado |
+| `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 com RED; um revisor |
+| `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED; painel completo |
+
+Classe ausente vale `produto`. Você pode trocar a classe de qualquer task antes do `/bkhar:loop`. A task se escreve no nível da intenção e do critério verificável, sem contagem de asserções. O arquivo de teste leva o nome da peça, nunca o da task, e a task que aposenta uma peça apaga o teste dela junto.
 
 Não há par Teste e Implementação: o teste que falha é escrito pelo `tester` no passo 0 do `/bkhar:loop`, a partir dos cenários que a task carrega.
 
@@ -816,6 +826,8 @@ Não há par Teste e Implementação: o teste que falha é escrito pelo `tester`
 → Próximo: /bkhar:loop T-012
 ```
 
+**Origem: backlog de manutenibilidade.** `/bkhar:tasks --backlog <arquivo>` transforma o backlog `fix-N` que o `/bkhar:maintainability` grava ao lado do parecer em tasks, sem FEAT nem TEST. O portão é o `scripts/backlog.py check`; você escolhe os itens por prioridade ou por ID, o `backlog.py waves` mostra as ondas sem arquivo repetido, e cada item vira uma task em `specs/tasks/TASK-manutencao-<app>.md`, com os arquivos do item e a `verificacao` como cenário.
+
 **Cuidados.**
 
 - O comando nunca implementa nem escreve teste.
@@ -833,6 +845,16 @@ Não há par Teste e Implementação: o teste que falha é escrito pelo `tester`
 
 **Pré-requisito.** FEAT e TEST aprovados.
 
+**A classe decide o rito.** Antes do passo 0, o loop lê o `**Classe:**` da task. Em `produto` e `sensivel`, segue o LOOP-4 abaixo. Em `ferramenta`, não há passo 0 nem tentativas:
+
+1. `recovery.py begin --class ferramenta` abre a `task/T-NNN` já na fase de fumaça.
+2. O `developer` implementa a peça e o teste de fumaça dela, com o nome da peça.
+3. Se a peça toca segredo ou apaga dado, o `security` revisa antes do commit.
+4. `recovery.py smoke --cmd "<linter> && <fumaça>"` roda o comando e mede o tempo. Antes, recusa teste com nome de task ou com mais de 1,5 vez as linhas da peça; acima de 120 segundos, interrompe. Verde vira o commit `smoke(T-NNN)`; vermelha só registra o placar.
+5. Integração, `/bkhar:save` e fim.
+
+Falha que o `developer` não resolve volta a você com o placar da fumaça. Se a peça se revelou de risco maior, troque a classe e a task recomeça pelo LOOP-4.
+
 Os goals padrão, ajustáveis por task:
 
 | Goal | Exige |
@@ -848,7 +870,7 @@ Os goals padrão, ajustáveis por task:
 2. **Portão "RED confirmado".** Os testes precisam compilar e falhar pelo motivo certo, com a saída colada. Teste que já passa volta ao `tester`. O portão aberto vira commit na branch da task; sem ele, não há tentativa.
 3. Em cada tentativa, chama o `developer` com a TASK, a FEAT, o TEST, os testes RED e o registro das tentativas anteriores.
 4. Confere na sessão: `dotnet build` e `dotnet test`. Audita `G3` e `G4` explicitamente. Guarda a tentativa como foto fora do histórico, com o placar.
-5. Se todos os goals passaram: revisão; aprovada, vira commit e a task entra na branch de origem por `merge --no-ff`. Marca a task como concluída em `specs/tasks/TASK-[feature].md`, roda o `/bkhar:save`, reporta e para.
+5. Se todos os goals passaram: revisão pelo painel da classe, em que só achado bloqueante reabre a task; aprovada, vira commit e a task entra na branch de origem por `merge --no-ff`. Marca a task como concluída em `specs/tasks/TASK-[feature].md`, roda o `/bkhar:save`, reporta e para.
 6. Se algum falhou: registra o erro e a hipótese de correção na seção "Tentativas" da task e começa a próxima tentativa.
 7. Depois da quarta tentativa sem sucesso: para, volta a árvore ao portão RED e gera o registro de bloqueio.
 
@@ -897,7 +919,7 @@ Caso de bloqueio:
 
 **Cuidados.**
 
-- Proibido: quinta tentativa, relaxar o goal, marcar como concluído com teste falhando, pular o passo 0, o `developer` editar o teste do `tester` ou voltar a um ponto fora do `--resume`. O `git reset --hard` fora da branch da task é recusado pelo `secret_guard`.
+- Proibido: quinta tentativa, relaxar o goal, marcar como concluído com teste falhando, pular o passo 0 fora da classe `ferramenta`, trocar a classe sem você, o `developer` editar o teste do `tester` ou voltar a um ponto fora do `--resume`. O `git reset --hard` fora da branch da task é recusado pelo `secret_guard`.
 - Decisão que foge da FEAT volta do `developer` para a sessão, que pergunta a você antes da próxima tentativa.
 - Os goals padrão são de .NET. Em outra stack, ajuste `G1` e `G2` na task.
 - O registro de cada tentativa fica na própria task, não em arquivo solto: quem retoma o trabalho lê a task e vê o que já foi tentado.
@@ -931,14 +953,22 @@ Caso de bloqueio:
 
 **Quando usar.** Antes de aprovar uma entrega com código. Também quando a mudança toca documentação viva.
 
-**Quem roda.**
+**Quem roda.** Sai do `scripts/app_map.py route . --git <base>..HEAD --class <classe>`, que aplica o painel da classe da task, classifica cada arquivo do diff num segmento, diz que revisor ele chama e por quê, e estima o custo. A área sensível do manifesto continua conferida pelo Gerente.
+
+| Classe | Painel |
+|---|---|
+| `ferramenta` | nenhum; `security` só se a peça tocar segredo ou apagar dado |
+| `produto` | o `quality`, ou o `tester` quando o risco é de cobertura, mais os que o segmento chama |
+| `sensivel` | `tester`, `quality` e `security`, mais o `architect` quando o segmento chama |
 
 | Agente | Quando | O que revisa |
 |---|---|---|
-| `tester` | sempre que há diff de código | se cada cenário do TEST está coberto no código |
-| `quality` | sempre que há diff de código | legibilidade, os arquivos de teste, os resultados da execução |
-| `security` | quando o diff toca área sensível do manifesto, um adapter de entrada ou um adapter de saída de banco | dado sensível, autorização, log, segredo, zona de contenção, injeção |
+| `tester` | classe `sensivel`, ou no lugar do `quality` em `produto` com risco de cobertura | se cada cenário do TEST está coberto no código |
+| `quality` | classes `produto` e `sensivel` | legibilidade, os arquivos de teste, os resultados da execução |
+| `security` | classe `sensivel`; em `produto`, quando o diff toca área sensível do manifesto, um adapter de entrada ou um adapter de saída de banco | dado sensível, autorização, log, segredo, zona de contenção, injeção |
 | `architect` | quando o diff cruza fronteira de contexto ou premissa | fronteira, contrato, padrão |
+
+Não existe teste de teste: ninguém revisa um roteiro escrito para testar outro roteiro de teste.
 
 O `tester` não revisa os próprios testes. A força das asserções e a fragilidade são do `quality`.
 
@@ -948,12 +978,12 @@ O `tester` não revisa os próprios testes. A força das asserções e a fragili
 
 **O que ele faz, passo a passo.**
 
-1. Confere se o diff toca adapter de entrada ou de saída de banco e, pelo manifesto, se toca área sensível. Qualquer um dos dois faz o `security` rodar; pelo adapter, ele revisa a injeção mesmo sem manifesto.
+1. Roda o `app_map.py route` e cola a saída: segmentos, revisores com o motivo e estimativa. Confere, pelo manifesto, se o diff toca área sensível. Qualquer um dos dois faz o `security` rodar; pelo adapter, ele revisa a injeção mesmo sem manifesto.
 2. Monta o contexto de cada agente: o diff da entrega, o TEST, as invariantes e áreas sensíveis do manifesto, `decisions/`.
 3. Chama os agentes em invocações separadas e paralelas.
 4. Junta os achados, cada um com `arquivo:linha`, e classifica:
    - **bloqueante**: vira proposta de task, que o `architect` só escreve depois do seu ok. Crítica do `security` é sempre bloqueante.
-   - **sugestão**: você decide.
+   - **sugestão**: vai para o backlog como item `fix-N`, em `outputs/review/backlog.md`, e nunca vira escopo da task revisada.
    - **aprendizado**: defeito resolvido, com evidência, que o `quality` devolve como caso para o `LEARNINGS.md`.
 5. Revisão sem achado declara o escopo verificado por agente. A correção volta ao `developer`, em outra invocação.
 
@@ -991,6 +1021,7 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 - Não gaste o `security`, que roda em Opus, com mudança só de documentação. Para isso existe a revisão de escrita.
 - Os agentes recebem o diff ou os arquivos da entrega, não o repo inteiro.
 - Achado já decidido e aceito em `decisions/` não volta como novo.
+- No modo `autonomous`, o bloqueante vai para `outputs/run/onda-N/backlog.md` no formato `fix-N` e vira task de correção do loop, em ondas sem arquivo repetido. A task que não acha mais o problema no local citado encerra como `nao-reproduz`, que conta como concluída.
 
 ### `/bkhar:maintainability`
 
@@ -1002,21 +1033,23 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 
 **Pré-requisito.** `app/` com código. Sem código, o comando diz isso e para.
 
-**Argumentos.** `[opcional: nomes das aplicações a avaliar]`. Vazio avalia todas.
+**Argumentos.** `[opcional: nomes das aplicações a avaliar] [--resume]`. Vazio avalia todas. `--resume` retoma a execução interrompida e pula as aplicações que já têm parecer.
 
 **O que ele faz, passo a passo.**
 
-1. Inventaria `app/` pela detecção de cada stack conhecida e mostra a tabela de aplicação, stack, tipo e raiz.
+1. Roda `scripts/app_map.py inventory`, que inventaria `app/` sem chamar modelo, e mostra a tabela de aplicação, stack, tipo e raiz.
 2. Pergunta, uma pergunta por vez, quando o tipo é indeterminado, a stack não tem critérios ou não está claro o que é uma aplicação.
-3. Acima de três aplicações, confirma a lista antes, porque cada parecer lê muito código.
+3. Mostra a estimativa de tokens e custo (`app_map.py estimate`) antes de gastar. Acima de três aplicações, confirma a lista, porque cada parecer lê muito código. Confirmada, abre a execução (`app_map.py run start`).
 4. Lê `CLAUDE.md`, `specs/`, `decisions/` e `brain/engineering/`. Com `BKS_VAULT` definido, calibra a persona pelo vault.
-5. Gera um parecer por aplicação e compara com o parecer anterior, se houver.
+5. Para cada aplicação, grava o mapa (`app_map.py map`: partes, referências e violações medidas), gera o parecer e o backlog `fix-N` ao lado dele, compara com o parecer anterior, se houver, e marca a aplicação como feita (`app_map.py run done`).
 6. Gera nova versão da fundamentação só se algum conceito ou decisão entrou, mudou ou saiu.
 7. Grava o critério da execução e reporta uma linha por aplicação.
 
 **O que produz.**
 
 - `outputs/maintainability/<app>_<tipo>_<AAAA-MM-DD>.html`, um por aplicação; nome repetido ganha `_HHmm`
+- `outputs/maintainability/<app>_<tipo>_<AAAA-MM-DD>.backlog.md`, o backlog `fix-N` de P0 a P3, que o `/bkhar:tasks --backlog` consome
+- `outputs/maintainability/map/<app>.json` e `.mmd`, o mapa de cada aplicação
 - a fundamentação do projeto em `outputs/references/`
 - `docs/prompts/prompt-maintainability-{YYYY-MM-DD}.md`
 
@@ -1508,7 +1541,7 @@ python hooks/scripts/writing_guard.py docs/ARCHITECTURE.md
 | `/bkhar:review` | raiz do repo | diff da entrega; manifesto para o `security` | achados classificados, propostas de task, casos para o `LEARNINGS.md` |
 | `/bkhar:ask` | raiz do repo | nenhum | resposta de um agente, com fonte |
 | `/bkhar:panel` | raiz do repo | nenhum | `decisions/ADR-NNN-*.md` com as opções descartadas |
-| `/bkhar:maintainability` | raiz do repo | código em `app/` | `outputs/maintainability/*.html`, `outputs/references/` |
+| `/bkhar:maintainability` | raiz do repo | código em `app/` | `outputs/maintainability/*.html` e `*.backlog.md`, `outputs/maintainability/map/`, `outputs/references/` |
 | `/bkhar:save` | raiz do repo | `STATUS.md` | `STATUS.md` reescrito, `JOURNAL.md` acrescido, `LEARNINGS.md`, ADRs, specs e consumo |
 | `/bkhar:retro` | raiz do repo | propostas em `inbox/proposals/` | regras em `brain/engineering/regras/`, no vault ou no kit; rejeitadas em `archive/` |
 | `/bkhar:harvest` | raiz do vault | ADRs em `repos/` | `knowledge/wiki/experiencia/_index.json` e uma página por tema |

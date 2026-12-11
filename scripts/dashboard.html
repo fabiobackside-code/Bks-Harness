@@ -146,7 +146,8 @@ const FAM = ['opus', 'sonnet', 'haiku'];
 const famColor = f => ({opus: 'var(--series-1)', sonnet: 'var(--series-2)', haiku: 'var(--series-3)'}[f] || 'var(--series-other)');
 const STATUS = {
   'pendente': ['var(--text-muted)', '○'], 'em curso': ['var(--warning)', '◐'],
-  'passou': ['var(--good)', '✓'], 'bloqueada': ['var(--critical)', '✕']
+  'passou': ['var(--good)', '✓'], 'bloqueada': ['var(--critical)', '✕'],
+  'nao-reproduz': ['var(--good)', '∅']
 };
 let selected = null, lastState = null, lastCost = null;
 let knownBlocks = null;
@@ -192,7 +193,7 @@ function renderState(s) {
     s.run.paused ? '<span class="dot" style="background:var(--warning)"></span> execução pausada' : '<span class="dot" style="background:var(--good)"></span> execução ativa'
   ].filter(Boolean).map(b => '<span class="badge">' + b + '</span>').join('');
   const tasks = s.run.tasks;
-  const done = tasks.filter(t => t.estado === 'passou').length;
+  const done = tasks.filter(t => t.estado === 'passou' || t.estado === 'nao-reproduz').length;
   const tiles = [
     [done + '/' + tasks.length, 'tasks concluídas'],
     [tasks.filter(t => t.estado.startsWith('tentativa') || t.estado === 'em curso').length, 'em curso (teto 4)'],

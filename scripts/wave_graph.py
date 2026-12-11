@@ -21,7 +21,7 @@ ROLES = ('architect', 'developer', 'tester', 'security', 'quality', 'scribe')
 KINDS = ('desenho', 'construcao', 'front', 'integracao')
 LISTS = ('depende_de', 'consome', 'produz', 'arquivos')
 APPROVED = ('aprovado', 'revisado')
-DONE = 'passou'
+DONE = ('passou', 'nao-reproduz')
 ACTIVE = re.compile(r'^(em curso|tentativa)')
 ARCH = re.compile(r'^docs/library/architecture/ARCH-[^/]+\.md$')
 
@@ -160,12 +160,12 @@ def ready(graph, repo, state):
     for t in sorted(tasks, key=lambda x: x['id']):
         if state.get(t['id'], 'pendente') != 'pendente':
             continue
-        if any(state.get(d) != DONE for d in t['depende_de']):
+        if any(state.get(d) not in DONE for d in t['depende_de']):
             continue
         ok = True
         for rel in t['consome']:
             makers = [m for m in producers.get(rel, []) if m != t['id']]
-            if any(state.get(m) != DONE for m in makers) or not _available(repo, rel):
+            if any(state.get(m) not in DONE for m in makers) or not _available(repo, rel):
                 ok = False
                 break
         if ok:
