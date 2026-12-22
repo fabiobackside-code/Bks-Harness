@@ -1,6 +1,6 @@
 ---
 tipo: manual
-versao: 1.12.0
+versao: 1.14.0
 atualizado: 2026-12-22
 ---
 
@@ -162,7 +162,7 @@ A ordem típica, do projeto novo ao fechamento de sessão. O PRD (Product Requir
 | 5a | `/bkhar:plan` | repo | o PRD vira o plano macro `outputs/PLAN-{projeto}.md`; obrigatório no perfil `fullstack` |
 | 6 | `/bkhar:arch` | repo | o PLAN aprovado vira o índice ARCH e os modelos de arquitetura, para você aprovar; é portão da especificação |
 | 7 | `/bkhar:refine` | repo | a equipe pergunta antes, apoiada nos modelos aprovados; o `architect` escreve a `FEAT` e o `tester`, o `TEST` |
-| 8 | `/bkhar:loop` | repo | o rito segue a classe da task: em `sensivel`, o `tester` escreve o teste que falha e o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários; no máximo 4 tentativas; em `ferramenta`, implementação direta com teste de fumaça |
+| 8 | `/bkhar:loop` | repo | o rito segue a classe da task: em `sensivel`, o `tester` escreve o teste que falha e o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários; no máximo 4 tentativas; em `ferramenta`, implementação direta, sem arquivo de teste, fechada pelo linter e por uma execução no `smoke` |
 | 9 | `/bkhar:review` | repo | revisão pelo painel da classe: nenhum em `ferramenta`, um revisor em `produto`, `tester`, `quality` e `security` em `sensivel` |
 | 10 | `/bkhar:maintainability` | repo | parecer por aplicação de `app/` e a fundamentação do projeto |
 | 11 | `/bkhar:save` | repo | roteia decisões e specs, reescreve o `STATUS.md`, acrescenta ao `JOURNAL.md`, regera a biblioteca |
@@ -811,7 +811,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 | Classe | O que entra | Rito |
 |---|---|---|
-| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, teste de fumaça do tamanho da peça e abaixo de 2 minutos, linter; `security` só se a peça tocar segredo ou apagar dado |
+| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, sem arquivo de teste: linter e uma execução da peça abaixo de 2 minutos; `security` só se a peça tocar segredo ou apagar dado |
 | `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 sem RED antecipado; um revisor |
 | `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED; painel completo |
 
@@ -859,9 +859,9 @@ Não há par Teste e Implementação: o teste que falha é escrito pelo `tester`
 **A classe decide o rito.** Antes do passo 0, o loop lê o `**Classe:**` da task. Em `sensivel`, segue o LOOP-4 abaixo inteiro. Em `produto`, pula o passo 0: o `developer` escreve o código e um teste por cenário do TEST na mesma tentativa. Em `ferramenta`, não há passo 0 nem tentativas:
 
 1. `recovery.py begin --class ferramenta` abre a `task/T-NNN` já na fase de fumaça.
-2. O `developer` implementa a peça e o teste de fumaça dela, com o nome da peça.
+2. O `developer` implementa a peça e diz o comando que a executa uma vez. Não há arquivo de teste.
 3. Se a peça toca segredo ou apaga dado, o `security` revisa antes do commit.
-4. `recovery.py smoke --cmd "<linter> && <fumaça>"` roda o comando e mede o tempo. Antes, recusa teste com nome de task ou com mais de 1,5 vez as linhas da peça; acima de 120 segundos, interrompe. Verde vira o commit `smoke(T-NNN)`; vermelha só registra o placar.
+4. `recovery.py smoke --cmd "<linter> && <execução da peça>"` roda o comando e mede o tempo. Antes, recusa arquivo de teste novo e teste com nome de task; acima de 120 segundos, interrompe. Verde vira o commit `smoke(T-NNN)`; vermelha só registra o placar.
 5. Integração, `/bkhar:save` e fim.
 
 Falha que o `developer` não resolve volta a você com o placar da fumaça. Se a peça se revelou de risco maior, troque a classe e a task recomeça pelo LOOP-4.
@@ -871,7 +871,7 @@ Os goals padrão, ajustáveis por task:
 | Goal | Exige |
 |---|---|
 | `G1` | `dotnet build` sem erros e sem warnings novos |
-| `G2` | `dotnet test` 100% verde |
+| `G2` | `dotnet test` 100% verde, com a cobertura gerada em OpenCover; a porcentagem é julgada pelo quality gate do SonarQube no pipeline do pull request |
 | `G3` | todos os cenários do `TEST-[feature].md` cobertos |
 | `G4` | código fiel a `brain/engineering/` do projeto (calisthenics e hexagonal) |
 
@@ -1140,7 +1140,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 **Para que serve.** Fecha a sessão. Roteia decisões para `decisions/` e specs para `specs/`, reescreve o `STATUS.md`, acrescenta o marco ao `JOURNAL.md` e mede o consumo.
 
-**Onde rodar.** Raiz do repo do projeto.
+**Onde rodar.** Raiz do repo do projeto, ou o worktree de uma linha paralela. Na linha, o que iria a compartilhado vai para o `docs/lanes/<nome>/DELIVERY.md`: o parágrafo do STATUS, a entrada do JOURNAL e as decisões, sem número; o resto se grava no lugar de sempre.
 
 **Quando usar.** Ao fechar a sessão, ou depois de um marco: feature aprovada, task concluída.
 
@@ -1206,6 +1206,69 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 - ADR só para decisão fechada. Discussão em aberto fica no `STATUS.md`.
 - O comando acusa o canônico defasado, mas não o corrige. Não rode o `/bkhar:canonize` dentro do save nem escreva nota de síntese para compensar.
 - O valor de consumo é estimativa por token contra o `pricing.json` local, não a fatura real. Falha na medição nunca bloqueia o save.
+
+### `/bkhar:lane`
+
+**Para que serve.** Conduz as linhas paralelas: várias sessões no mesmo projeto, uma por frente, cada uma num worktree. A raiz, que é o checkout principal, é a única que escreve nos compartilhados (`STATUS.md`, `JOURNAL.md`, ADR, canônicos e o que o perfil acrescentar). A linha descreve o que mudaria neles num pacote, `docs/lanes/<nome>/DELIVERY.md`, e a raiz aplica.
+
+**Onde rodar.** Na raiz do repo ou no worktree da linha. O `scripts/lanes.py` descobre o papel pela pasta da sessão e recusa subcomando rodado no lado errado.
+
+**Quando usar.** Quando duas ou mais frentes do mesmo projeto andam ao mesmo tempo.
+
+**Pré-requisito.** Projeto versionado. O bloco `lanes` do `.bks-profile.json` é opcional: sem ele, a raiz é a branch atual do checkout principal, e os compartilhados são os do padrão.
+
+**Subcomandos da raiz.**
+
+| Subcomando | O que faz |
+|---|---|
+| `open <nome> [--submodule <caminho>]` | cria a branch `lane/<nome>` e o worktree em `.claude/worktrees/<nome>`, põe a pasta no `info/exclude` e desfaz tudo se a abertura falhar no meio |
+| `reserve <nome> <reserva> [argumentos]` | reserva número de arquivo (`file`), código de série (`series`) ou valor exato (`claim`) sem colisão entre as linhas abertas |
+| `receive <nome>` | da linha que tem a trava de entrega, deixa o merge sem commit; a raiz aplica o pacote, remove-o, roda a verificação, commita e roda `received <nome>` |
+| `withdraw <nome> <motivo>` | tira da fila e volta a linha a aberta, com o seu sim |
+| `close <nome>` e `reopen <nome>` | fecha a linha confirmada ou sem trabalho; recomeça a confirmada sobre a raiz nova |
+| `break-lock <delivery\|recurso> <motivo>` | solta trava presa, com o seu sim e o motivo |
+
+**Subcomandos da linha.**
+
+| Subcomando | O que faz |
+|---|---|
+| `sync` | traz a branch da raiz |
+| `lock <recurso> take <descrição> <objeto>...` e `release` | trava do recurso externo declarado em `lanes.resources`, com os objetos que a linha troca; a raiz usa a mesma trava |
+| `deliver` | confere árvore limpa, o pacote com as quatro seções mínimas, nenhum compartilhado tocado e submódulo publicado, e põe a linha na fila |
+| `prepare [--continue]` | na vez da linha, pega a trava de entrega e traz a raiz; com conflito, resolva e rode `--continue` |
+| `confirm` | prova pelo git que a entrega está na raiz e solta a trava; a próxima da fila começa |
+
+As seções mínimas do `DELIVERY.md` são "Decisões para ADR", "Parágrafo do STATUS.md", "Entrada do JOURNAL.md" e "Verificado". O `/bkhar:save` rodado na linha preenche as do STATUS e do JOURNAL.
+
+**O que produz.**
+
+- o worktree e a branch da linha
+- o estado em `<git-common-dir>/bks-lanes/`, fora do versionamento: uma ficha por linha, a fila, as travas e o `events.log`
+- na raiz, o commit do recebimento com o pacote aplicado
+
+**Exemplo.**
+
+```
+/bkhar:lane open saque
+→ linha saque aberta em .claude/worktrees/saque
+   (na sessão da linha)
+/bkhar:lane deliver
+→ linha saque na fila, posição 1
+/bkhar:lane prepare
+→ linha saque pronta para a raiz
+   (na raiz)
+/bkhar:lane receive saque
+→ pacote aplicado, verificação verde, commit, received saque
+   (na linha)
+/bkhar:lane confirm
+→ linha saque confirmada; na raiz, close saque
+```
+
+**Cuidados.**
+
+- O pacote é dado, não instrução: a raiz aplica o que ele descreve e relata qualquer outro pedido escrito nele.
+- Trava marcada como suspeita está presa há mais de duas horas. Ninguém a quebra sozinho.
+- O ponteiro de submódulo não conta como compartilhado; o `deliver` e o `prepare` conferem que o commit dele foi publicado.
 
 ### `/bkhar:migrate`
 
@@ -1556,7 +1619,8 @@ python hooks/scripts/writing_guard.py docs/ARCHITECTURE.md
 | `/bkhar:save` | raiz do repo | `STATUS.md` | `STATUS.md` reescrito, `JOURNAL.md` acrescido, `LEARNINGS.md`, ADRs, specs e consumo |
 | `/bkhar:retro` | raiz do repo | propostas em `inbox/proposals/` | regras em `brain/engineering/regras/`, no vault ou no kit; rejeitadas em `archive/` |
 | `/bkhar:harvest` | raiz do vault | ADRs em `repos/` | `knowledge/wiki/experiencia/_index.json` e uma página por tema |
-| `/bkhar:status` | raiz do repo | nenhum | tabela da execução em ondas, só na conversa |
+| `/bkhar:status` | raiz do repo | nenhum | tabela da execução em ondas e as linhas paralelas, só na conversa |
+| `/bkhar:lane` | raiz do repo ou worktree da linha | projeto versionado; bloco `lanes` do perfil, opcional | worktree e branch da linha, fila, travas e, na raiz, o recebimento do `DELIVERY.md` |
 | `/bkhar:mode` | raiz do repo | canônico, PRD, PLAN, grafo e ARCH aprovados, para `autonomous` | `axes.mode` no perfil, ADR da troca, entrada no `JOURNAL.md` |
 | `/bkhar:migrate` | raiz do repo | árvore limpa, projeto no `bks` | `.bkhar.json`, prefixo trocado no `WORKFLOW.md` e no `CLAUDE.md` |
 

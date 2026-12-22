@@ -36,6 +36,7 @@ Na revisão, além do julgamento livre, devolva esta tabela, uma linha por regra
 | `DOC-04` | texto para quem lê em PT-BR com acentuação; identificador técnico em ASCII | cumpre · viola · não se aplica | arquivo:linha |
 | `COD-11` | pacote novo no diff só com a confirmação do usuário registrada | cumpre · viola · não se aplica | arquivo:linha |
 | legibilidade | nomes, tamanho de função, comentário desnecessário | cumpre · viola · não se aplica | arquivo:linha |
+| `COD-21` | teste só do código entregue: nenhum teste de documentação, de comentário, de segredo em configuração ou de pin de versão, nenhum scanner próprio e nenhum caso acrescentado ao teste de camadas do kit | cumpre · viola · não se aplica | arquivo:linha |
 
 `viola` sem arquivo:linha não vale: volte ao código até achar a linha ou mude o veredito. Regra com
 sensor computacional, como o teto de comentário, fica fora da rubrica: quem a confere é o guarda.

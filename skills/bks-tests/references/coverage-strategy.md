@@ -1,155 +1,48 @@
-## 📋 FASE 3: GERAR TESTES COM 90%+ DE COBERTURA
+## Fase 3: o que testar
 
-### **Passo 3.1: Análise de Priorização**
+O ponto de partida é o `TEST-*.md` da feature, não a porcentagem: cada cenário vira um teste da
+peça que o cumpre. Sem `TEST-*.md`, a lista sai das regras que o código entrega, peça por peça.
 
-**Crie arquivo:** `PLANO_TESTES.md`
+### Onde cada teste vive
 
-```markdown
-# Plano de Testes - Priorização
+| Peça entregue | O que o teste prova | Onde |
+|---|---|---|
+| Domain: aggregate, entidade, value object, `{Entidade}Service` | cada regra de negócio, com os valores do cenário e as bordas que a FEAT nomeia | `Unit/Domain/` |
+| Application (só com `txc: "base"`): `ApplyRule` do executor, ordem `[10]`/`[20]`, compensação | a decisão e o desvio, com as portas de saída dubladas | `Unit/Application/` |
+| Adapter de entrada: endpoint, consumer, worker | a validação do request, o mapeamento do `PipelineResult` para a resposta e a autorização declarada | `Integration/Api/` ou `Unit/Adapters/` |
+| Adapter de saída de banco ou de fila | o comando real contra o recurso em container (Testcontainers), e o payload de injeção quando texto livre chega a SQL | `Integration/` |
+| Cliente de serviço externo | o caso de dependência parada que o `TEST-*.md` nomeia | `Unit/Adapters/` |
+| Arquitetura | o `LayerDependencyTests` do kit, copiado como está | `Architecture/` |
 
-## Estrutura do Projeto
+### O que não ganha teste
 
-**Localização dos Testes:** `tests/[SolutionName].Tests/`
+- DTO e record sem lógica, migration, código gerado, `Program.cs` e o wiring de DI.
+- Documentação, convenção de comentário, segredo em configuração e pin de versão: cada um tem o
+  seu guarda (`SKILL.md`, seção "O que se testa").
+- Projeto de infraestrutura que o usuário marcou para exclusão.
 
-```
-src/
-├── [ProjectName1]/         ← Código de produção
-├── [ProjectName2]/         ← Código de produção
-└── [SolutionName].Tests/   ← TESTES (Unit/, Integration/, Shared/)
-```
+Esses itens saem da cobertura pela exclusão do SonarScanner e do `.csproj`, não por teste
+artificial que os execute.
 
-## Prioridade CRÍTICA (95%+ obrigatório)
-
-### 1. Domain
-**Meta:** 98%+ de cobertura
-**Localização no projeto de testes:** `tests/[SolutionName].Tests/Unit/Domain/`
-
-- [ ] Aggregates, entidades e Value Objects (`Domain/Core/Models/`)
-- [ ] Padrão direto: o `{Entidade}Service` com a regra (`Domain/Services/`)
-
-**Justificativa:** Core business rules - mais crítico
-
-### 2. Application (só com `txc: "base"`)
-**Meta:** 95%+ de cobertura
-**Localização no projeto de testes:** `tests/[SolutionName].Tests/Unit/Application/`
-
-- [ ] `ApplyRule` de cada executor, testado com valores
-- [ ] Executor pela sessão: `[10]`, `[20]` (replay) e compensação no desvio
-
-**Justificativa:** a regra e a ordem de leitura, decisão e gravação
-
-### 3. Adapters
-**Meta:** 90%+ de cobertura
-**Localização no projeto de testes:** `tests/[SolutionName].Tests/Unit/Adapters/` e `Integration/`
-
-- [ ] Repositories (lógica, não apenas CRUD)
-- [ ] External Service Clients
-- [ ] Mappers de dados
-
-**Justificativa:** Integrações críticas
-
-## Prioridade ALTA (85%+ aceitável)
-
-### 4. Controllers/API Endpoints
-**Meta:** 90%+ de cobertura
-**Localização no projeto de testes:** `tests/[SolutionName].Tests/Integration/API/`
-
-- [ ] Validação de requests
-- [ ] Mapeamento de responses
-- [ ] Error handling
-
-### 5. Utilities/Helpers
-**Meta:** 85%+ de cobertura
-**Localização no projeto de testes:** `tests/[SolutionName].Tests/Unit/Utilities/`
-
-- [ ] Extensions methods
-- [ ] Helper classes
-
-## Prioridade MÉDIA (pode ficar 75-85%)
-
-### 6. Configuration/Startup
-**Localização no projeto de testes:** `tests/[SolutionName].Tests/Integration/Configuration/`
-
-- [ ] DI Configuration
-- [ ] Middleware setup
-- [ ] Program.cs
-
-**Justificativa:** Código de infraestrutura, difícil de testar, baixo valor
-
-## Classes a EXCLUIR da Cobertura
-
-- [ ] DTOs (Pure data classes sem lógica)
-- [ ] Migrations
-- [ ] Auto-generated code
-- [ ] Program.cs / Startup.cs (configuração)
-- [ ] [Outras classes identificadas]
-
----
-
-## Organização no Projeto Único (tests/)
+### Organização no projeto único
 
 ```
 tests/[SolutionName].Tests/
-├── Unit/              ← Testes Unitários (isolados, rápidos, < 100ms)
-│   └── [Espelha estrutura dos projetos em src/]
-│
-├── Integration/       ← Testes de Integração (com dependências, < 5s)
-│   ├── API/          ← Testes de endpoints
-│   ├── Database/     ← Testes com banco
-│   └── External/     ← Testes com serviços externos
-│
-└── Shared/           ← Código compartilhado entre Unit e Integration
-    ├── Builders/     ← Test data builders
-    ├── Fixtures/     ← xUnit fixtures/collections
-    └── Helpers/      ← Métodos auxiliares
-```
+├── Unit/              ← isolados, sem I/O, espelham src/
+├── Integration/       ← banco ou fila em container
+├── Architecture/      ← LayerDependencyTests do kit
+└── Shared/            ← builders, fixtures, helpers
 ```
 
+### Diretrizes de cada teste
 
-### **Passo 3.3: Diretrizes de Qualidade dos Testes**
-
-Cada teste DEVE seguir:
-
-✅ **Padrão AAA (Arrange-Act-Assert)**
-- Arrange: Setup de dados e mocks
-- Act: Executar método sendo testado
-- Assert: Verificar resultado
-
-✅ **Nomenclatura Clara**
-- Formato: `[MetodoTestado]_[Cenário]_[ResultadoEsperado]`
-- Exemplo: `CalculateDiscount_WithNegativeValue_ThrowsException`
-
-✅ **Um Assert por Conceito**
-- Pode ter múltiplos asserts, mas testando o MESMO conceito
-- Se testar conceitos diferentes, separar em testes diferentes
-
-✅ **Independência**
-- Testes não devem depender uns dos outros
-- Ordem de execução não deve importar
-- Testes unitários e de integração são independentes
-
-✅ **Determinístico**
-- Sempre retorna mesmo resultado
-- Evitar DateTime.Now, Random, chamadas externas
-- Usar Builders para dados consistentes
-
-✅ **Rápido**
-- Testes unitários (Unit/): < 100ms cada
-- Testes integração (Integration/): < 5s cada
-
-✅ **Organização Física**
-- Unit/: Testes isolados, sem I/O, sem banco
-- Integration/: Testes com dependências externas
-- Shared/: Código reutilizável
-
-✅ **Cobertura de Cenários**
-Para cada método, testar:
-1. ✅ Caminho feliz (happy path)
-2. ✅ Validações de entrada (null, vazio, inválido)
-3. ✅ Edge cases (limites, valores extremos)
-4. ✅ Exceções esperadas
-5. ✅ Interações com dependências
-6. ✅ Diferentes branches (if/else, switch)
-
----
-
+- **AAA:** Arrange, Act, Assert, nessa ordem e separados.
+- **Nome:** `[Metodo]_[Cenario]_[Resultado]`, por exemplo
+  `CalculateDiscount_WithNegativeValue_ReturnsInvalidAmount`. Erro de negócio sai no
+  `PipelineResult`, então o teste confere o erro tipado, não exceção.
+- **Um conceito por teste:** vários `Assert` só quando provam a mesma coisa.
+- **Independente e determinístico:** nenhuma ordem entre testes; tempo e aleatório entram por
+  porta (`TimeProvider`, gerador injetado), nunca `DateTime.Now`.
+- **Rápido:** unitário sem I/O; integração reaproveita o container por collection fixture.
+- **Os caminhos da regra:** o feliz, a entrada inválida, as bordas e cada ramo de decisão que a
+  regra tem. Ramo que nenhum cenário alcança é pergunta para a FEAT, não teste a inventar.

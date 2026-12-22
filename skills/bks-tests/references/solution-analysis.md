@@ -46,33 +46,16 @@ Pergunte ao usuário se a solution tem projeto de infraestrutura sem logica de n
 (wrapper de transporte, adaptador de socket, biblioteca gerada) que deva ficar fora da cobertura
 e da analise. Se houver, ele informa o padrão de nome — referido aqui como `<PADRAO>`.
 
-Com o padrão em maos:
+Com o padrão em mãos, liste o que ele pega e confirme com o usuário:
 
 ```bash
-echo "Buscando projetos de infraestrutura para exclusão..."
-INFRA_PROJECTS=$(find . -name "*.csproj" | grep -i "<PADRAO>")
-INFRA_DIRS=$(find . -type d -iname "*<PADRAO>*")
-
-if [ -n "$INFRA_PROJECTS" ] || [ -n "$INFRA_DIRS" ]; then
-    echo "Projetos encontrados - serao EXCLUIDOS do SonarQube:"
-    echo "$INFRA_PROJECTS"
-    echo "$INFRA_DIRS"
-
-    if [ ! -f sonar-project.properties ]; then
-        cat > sonar-project.properties <<'EOF'
-sonar.exclusions=**/<PADRAO>*/**
-sonar.coverage.exclusions=**/<PADRAO>*/**
-sonar.cpd.exclusions=**/<PADRAO>*/**
-EOF
-        echo "sonar-project.properties criado com as exclusões"
-    else
-        echo "sonar-project.properties já existe - conferir se as exclusões estão presentes:"
-        grep -i "exclusions" sonar-project.properties || echo "Adicionar as exclusões manualmente"
-    fi
-else
-    echo "Nenhum projeto de infraestrutura a excluir"
-fi
+find . -name "*.csproj" | grep -i "<PADRAO>"
+find . -type d -iname "*<PADRAO>*"
 ```
+
+A exclusão vai para os parâmetros do `begin` do SonarScanner (`references/sonarqube-conformance.md`)
+e para o `.csproj` do projeto de testes (`references/test-project-setup.md`). O SonarScanner for
+.NET não lê o `sonar-project.properties`; não crie esse arquivo numa solution .NET.
 
 Sem padrão informado, pule este passo — não aplique exclusão por conta própria.
 

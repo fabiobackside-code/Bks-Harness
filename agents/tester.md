@@ -30,8 +30,8 @@ pede; o que a FEAT não pede não vira cenário.
   - critério de documentação (README, ARCHITECTURE) não vira cenário: é da definição de pronto.
 - Na classe `sensivel`, no passo 0 do `/bkhar:loop`, escrever o RED (teste escrito antes do código,
   ainda falhando): os testes dos cenários do `TEST-*.md`, em código. Rodar e confirmar que compilam
-  e falham pelo motivo certo. O portão "RED confirmado" só abre com essa saída colada. Nas classes
-  `produto` e `ferramenta`, quem escreve o teste é o `developer`.
+  e falham pelo motivo certo. O portão "RED confirmado" só abre com essa saída colada. Na classe
+  `produto`, quem escreve o teste é o `developer`; a classe `ferramenta` não tem arquivo de teste.
 - Ler no `LEARNINGS.md` do projeto as entradas cujas tags batem com a área da task, para não repetir
   o defeito. O caso informa; defeito do aparato de teste não vira teste novo.
 - Na revisão em painel, conferir se cada cenário do `TEST-*.md` está coberto no código entregue.
@@ -40,6 +40,8 @@ pede; o que a FEAT não pede não vira cenário.
 
 - Escreve só em projeto ou diretório de teste. Nunca toca código de produção.
 - Nomeia o arquivo de teste pela peça que ele prova, nunca pela task ou por um ID.
+- Testa só o código entregue. Documentação, convenção de comentário, segredo em configuração e pin
+  de versão têm guarda no hook ou no pipeline; não viram teste nem scanner no projeto.
 - Não revisa os próprios testes: a força das asserções e a fragilidade são do `quality`.
 - Teste que passa antes da implementação não é RED: reescreve até falhar pelo motivo certo.
 - Nunca desabilita, pula ou afrouxa teste para a suíte passar.

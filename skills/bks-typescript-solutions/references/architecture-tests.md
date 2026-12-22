@@ -1,8 +1,9 @@
 # Teste de arquitetura das camadas
 
 > Gerado junto com o código, em `tests/architecture.test.ts`, e rodado pelo `npm test`
-> (`node --test`). Sem pacote novo: o teste usa o `typescript` que o projeto já tem para listar os
-> imports de cada arquivo.
+> (`node --test`). Copiado como está: não se acrescenta caso por decisão do projeto; o que o teste
+> não alcança fica com a revisão. Sem pacote novo: o teste usa o `typescript` que o projeto já tem
+> para listar os imports de cada arquivo.
 
 ## O que ele guarda (`COD-05`)
 

@@ -52,7 +52,7 @@ o Gerente nunca a troca sozinho.
 
 | Classe | O que entra | Rito |
 |---|---|---|
-| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, sem LOOP-4 nem RED do `tester`; um teste de fumaça por peça; linter da linguagem; `security` só se a peça tocar segredo ou apagar dado |
+| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, sem LOOP-4 nem RED do `tester`; sem arquivo de teste: linter da linguagem e uma execução registrada no `smoke`; `security` só se a peça tocar segredo ou apagar dado |
 | `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 sem RED antecipado: o `developer` escreve código e testes dos cenários na tentativa; revisão por um revisor (`quality`, ou `tester` quando o risco é de cobertura) |
 | `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED e revisão em painel completa (`tester`, `quality`, `security`) |
 
@@ -64,16 +64,18 @@ Seis regras valem para as três classes:
    guardas do kit.
 3. **A task se escreve no nível da intenção e do critério verificável**, não da contagem de
    asserções nem da linha a editar.
-4. **Na classe `ferramenta`, o teste não passa do tamanho da peça** (proporção perto de 1:1).
-5. **Na classe `ferramenta`, o teste de fumaça de uma peça roda em menos de 2 minutos**: cada caso
-   uma vez, a variante de outra linguagem por amostra, o efeito conferido no estado final.
+4. **Na classe `ferramenta`, a peça não ganha arquivo de teste**: fecha pelo linter e por uma
+   execução registrada no `smoke`.
+5. **Na classe `ferramenta`, a execução de uma peça roda em menos de 2 minutos**: cada caso uma
+   vez, a variante de outra linguagem por amostra, o efeito conferido no estado final.
 6. **A guarda contra perda de dado se mantém em qualquer classe**, pela forma mais barata: lista
    fechada, privilégio mínimo, recusa antes de gravar.
 
 O TEST prova regra de negócio (`decisions/ADR-025`): um cenário por critério de aceite, as bordas
 que a FEAT nomeia e um caso por dependência externa parada; documentação não é cenário, injeção só
-onde texto livre chega a SQL por um adapter, e o `LEARNINGS.md` informa sem gerar teste. A cobertura
-de 90% vale só na classe `sensivel`.
+onde texto livre chega a SQL por um adapter, e o `LEARNINGS.md` informa sem gerar teste. Não há
+porcentagem de cobertura fixa: a task fecha com a cobertura gerada, e o quality gate do SonarQube a
+julga no pipeline (`decisions/ADR-030`).
 
 E uma de organização (`decisions/ADR-024`): **o teste leva o nome da peça que prova**, nunca o da
 task, e quem aposenta uma peça apaga o teste dela junto. As regras 4, 5 e a do nome têm sensor no

@@ -1,8 +1,9 @@
 # Teste de arquitetura das camadas
 
-> Gerado junto com o código, em `tests/{ServiceName}.Tests/Architecture/LayerDependencyTests.cs`, ao
-> lado do `CommentBudgetTests` (`references/comment-convention.md`). Sem pacote novo: o teste lê o
-> código-fonte como texto, e o xUnit do projeto de testes basta.
+> Gerado junto com o código, em `tests/{ServiceName}.Tests/Architecture/LayerDependencyTests.cs`, e
+> copiado como está: troca-se só o `{ServiceName}`. Não se acrescenta caso por decisão do projeto;
+> o que o teste não alcança fica com a revisão. Sem pacote novo: o teste lê o código-fonte como
+> texto, e o xUnit do projeto de testes basta.
 
 ## O que ele guarda
 

@@ -42,7 +42,6 @@ GATES = ('spec', 'red', 'review')
 CLASSES = risk.CLASSES
 DEFAULT_CLASS = risk.DEFAULT_CLASS
 SMOKE_LIMIT_S = 120
-MAX_TEST_RATIO = 1.5
 TEST_PATH = re.compile(r'(^|/)(tests?|__tests__)/|(^|/)test_[^/]+$|[._-]test\.[^/]+$|_test\.go$|\.spec\.[^/]+$', re.I)
 TASK_NAMED = re.compile(r'(^|[^a-z0-9])t-?\d{2,}([^0-9]|$)', re.I)
 DOC_PATH = re.compile(r'\.(md|txt)$|(^|/)docs/', re.I)
@@ -296,15 +295,20 @@ def _split(repo, since):
     return tests, [f for f in files if f not in tests]
 
 
-def test_budget(repo, since):
-    """Sensor da classe ferramenta: teste com nome de peça e do tamanho dela, desde o ponto `since`."""
+def _added(repo, since):
+    files = _out(repo, 'diff', '--name-only', '--diff-filter=A', since).splitlines()
+    files += _out(repo, 'ls-files', '--others', '--exclude-standard').splitlines()
+    return [f.strip().strip('"') for f in files if f.strip()]
+
+
+def tool_piece(repo, since):
+    """Sensor da classe ferramenta: recusa arquivo de teste novo e devolve as linhas da peça."""
     tests, piece = _split(repo, since)
-    t_lines = sum(_lines(repo, f) for f in tests)
-    p_lines = sum(_lines(repo, f) for f in piece)
-    if tests and t_lines > MAX_TEST_RATIO * max(p_lines, 1):
-        raise StateError('teste com %d linhas para peça de %d; o teto da classe ferramenta é %.1f vez a peça'
-                         % (t_lines, p_lines, MAX_TEST_RATIO))
-    return t_lines, p_lines
+    added = [f for f in _added(repo, since) if f in tests]
+    if added:
+        raise StateError('arquivo de teste novo na classe ferramenta: %s; a peça fecha pelo linter e pela '
+                         'execução registrada no smoke' % ', '.join(added))
+    return sum(_lines(repo, f) for f in piece)
 
 
 def smoke(repo, tid, cmd, limit=SMOKE_LIMIT_S):
@@ -316,7 +320,7 @@ def smoke(repo, tid, cmd, limit=SMOKE_LIMIT_S):
     _on_branch(repo, st)
     if not (cmd or '').strip():
         raise StateError('smoke pede --cmd com a fumaça e o linter da peça')
-    t_lines, p_lines = test_budget(repo, st['gates']['spec'])
+    p_lines = tool_piece(repo, st['gates']['spec'])
     started = datetime.now(timezone.utc)
     try:
         r = subprocess.run(cmd, shell=True, cwd=repo, capture_output=True, text=True, encoding='utf-8',
@@ -326,9 +330,9 @@ def smoke(repo, tid, cmd, limit=SMOKE_LIMIT_S):
         code, tail = None, ['passou de %d s' % limit]
     secs = (datetime.now(timezone.utc) - started).total_seconds()
     passed = code == 0
-    score = '%s em %.1f s; teste %d linhas para peça de %d' % (
+    score = '%s em %.1f s; peça de %d linhas' % (
         'fumaça verde' if passed else 'fumaça falhou' if code is not None else 'fumaça estourou o teto',
-        secs, t_lines, p_lines)
+        secs, p_lines)
     st['smoke'] = {'score': score, 'passed': passed, 'cmd': cmd, 'seconds': round(secs, 1), 'tail': tail}
     if not passed:
         return _save(repo, st, score)

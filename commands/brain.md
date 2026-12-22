@@ -38,6 +38,10 @@ Se existir `docs/library/architecture/`, rode `python ${CLAUDE_PLUGIN_ROOT}/scri
 Saída 1: uma linha a mais, com quantos modelos estão defasados e o `/bkhar:arch --update` como quem
 destrava. Saída 0: não comente.
 
+Rode `python ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py status`. Com linha aberta, fila ou trava
+presa, uma linha a mais: as linhas e a situação de cada uma, quem está na fila e a trava suspeita
+ou órfã. Sem linha, não comente. Numa sessão de linha, diga também qual é a linha.
+
 Se não houver `STATUS.md`, ofereça criá-lo a partir do template do kit.
 
 ---

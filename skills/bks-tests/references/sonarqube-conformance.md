@@ -1,13 +1,17 @@
-## 🔴 CONFORMIDADE SONARQUBE - LEIA ANTES DE GERAR QUALQUER TESTE
+## SonarQube: o código de teste sem issue e o quality gate no pipeline
 
-### **Exclusão de projetos de infraestrutura**
+Duas partes. A primeira vale ao escrever cada arquivo de teste: as regras que evitam issue no
+código gerado. A segunda é a fase 5: o passo do SonarScanner no pipeline do pull request, onde o
+quality gate decide.
 
-Alguma solution tem projeto de infraestrutura sem logica de negócio própria — wrapper de
-transporte, adaptador de socket, biblioteca gerada. Cobrir esse código com teste unitário não
-mede nada util e derruba o percentual da solution inteira.
+### Exclusão de projetos de infraestrutura
+
+Alguma solution tem projeto de infraestrutura sem lógica de negócio própria — wrapper de
+transporte, adaptador de socket, biblioteca gerada. Cobrir esse código com teste não mede nada
+útil e distorce a cobertura do código novo.
 
 Antes de gerar teste, **pergunte ao usuário** se existe algum projeto assim, e qual o padrão de
-nome. Se ele indicar um padrão — chamado aqui de `<PADRAO>` — aplique a exclusão nos três lugares
+nome. Se ele indicar um padrão — chamado aqui de `<PADRAO>` — aplique a exclusão nos dois lugares
 abaixo. Se não houver nenhum, siga sem exclusão; não invente um padrão.
 
 **Identificar os projetos:**
@@ -15,11 +19,13 @@ abaixo. Se não houver nenhum, siga sem exclusão; não invente um padrão.
 find . -name "*.csproj" | grep -i "<PADRAO>" || find . -type d -iname "*<PADRAO>*"
 ```
 
-**Excluir no `sonar-project.properties` (criar na raiz se não existir):**
-```properties
-sonar.exclusions=**/<PADRAO>*/**
-sonar.coverage.exclusions=**/<PADRAO>*/**
-sonar.cpd.exclusions=**/<PADRAO>*/**
+**Excluir no passo `begin` do SonarScanner for .NET.** Ele não lê o `sonar-project.properties`:
+a exclusão vai como parâmetro `/d:` do `begin`, no pipeline (seção "Fase 5" abaixo):
+
+```bash
+/d:sonar.exclusions="**/<PADRAO>*/**" \
+/d:sonar.coverage.exclusions="**/<PADRAO>*/**" \
+/d:sonar.cpd.exclusions="**/<PADRAO>*/**"
 ```
 
 A exclusão equivalente no `.csproj` do projeto de testes está em
@@ -292,3 +298,26 @@ _mockService
 
 ---
 
+## Fase 5: o SonarScanner no pipeline do pull request
+
+O loop não consulta o SonarQube: ele fecha com build, testes e cobertura gerada. O julgamento é do
+pipeline. O `sonar.qualitygate.wait=true` faz o `end` esperar o resultado do gate e falhar o job
+quando ele reprova, e é esse job vermelho que segura o merge.
+
+O que o gate cobre, configurado no servidor e não no projeto: cobertura do código novo, duplicação,
+manutenibilidade e nenhuma vulnerabilidade ou security hotspot aberto. O scan de dependência com
+CVE conhecido segue no job dos guardas (`SEC-02`).
+
+```bash
+dotnet tool install --global dotnet-sonarscanner
+dotnet sonarscanner begin /k:"<chave-do-projeto>"   /d:sonar.host.url="$SONAR_HOST_URL"   /d:sonar.token="$SONAR_TOKEN"   /d:sonar.cs.opencover.reportsPaths="tests/**/TestResults/coverage.opencover.xml"   /d:sonar.qualitygate.wait=true
+dotnet build --no-incremental
+dotnet test tests/[SolutionName].Tests/[SolutionName].Tests.csproj --no-build \
+  /p:CollectCoverage=true /p:CoverletOutputFormat=opencover \
+  /p:CoverletOutput=./TestResults/coverage.opencover.xml
+dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+```
+
+O `SONAR_HOST_URL` e o `SONAR_TOKEN` são segredos do pipeline, nunca do repositório. A chave do
+projeto, o servidor e o próprio gate são de cada organização: o kit não instala esse job pelo
+`install_guards`, e a skill o escreve no arquivo de CI que o projeto já tem, com o ok do usuário.

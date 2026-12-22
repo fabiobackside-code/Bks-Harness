@@ -1,7 +1,8 @@
 # Teste de arquitetura dos pacotes
 
-> Gerado junto com o código, em `internal/architecture_test.go`, e rodado pelo `go test ./...`. Sem
-> dependência nova: só `go/parser` da biblioteca padrão.
+> Gerado junto com o código, em `internal/architecture_test.go`, e rodado pelo `go test ./...`.
+> Copiado como está: não se acrescenta caso por decisão do projeto; o que o teste não alcança fica
+> com a revisão. Sem dependência nova: só `go/parser` da biblioteca padrão.
 
 ## O que ele guarda
 

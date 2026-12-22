@@ -1660,7 +1660,7 @@ bkhar -- &lt;args do claude&gt;
 <td>8</td>
 <td><code>/bkhar:loop</code></td>
 <td>repo</td>
-<td>o rito segue a classe da task: em <code>sensivel</code>, o <code>tester</code> escreve o teste que falha e o <code>developer</code> implementa; em <code>produto</code>, o <code>developer</code> escreve código e teste dos cenários; no máximo 4 tentativas; em <code>ferramenta</code>, implementação direta com teste de fumaça</td>
+<td>o rito segue a classe da task: em <code>sensivel</code>, o <code>tester</code> escreve o teste que falha e o <code>developer</code> implementa; em <code>produto</code>, o <code>developer</code> escreve código e teste dos cenários; no máximo 4 tentativas; em <code>ferramenta</code>, implementação direta, sem arquivo de teste, fechada pelo linter e por uma execução no <code>smoke</code></td>
 </tr>
 <tr>
 <td>9</td>
@@ -2365,7 +2365,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <tr>
 <td><code>ferramenta</code></td>
 <td>laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação</td>
-<td>implementação direta, teste de fumaça do tamanho da peça e abaixo de 2 minutos, linter; <code>security</code> só se a peça tocar segredo ou apagar dado</td>
+<td>implementação direta, sem arquivo de teste: linter e uma execução da peça abaixo de 2 minutos; <code>security</code> só se a peça tocar segredo ou apagar dado</td>
 </tr>
 <tr>
 <td><code>produto</code></td>
@@ -2411,9 +2411,9 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <p><strong>A classe decide o rito.</strong> Antes do passo 0, o loop lê o <code>**Classe:**</code> da task. Em <code>sensivel</code>, segue o LOOP-4 abaixo inteiro. Em <code>produto</code>, pula o passo 0: o <code>developer</code> escreve o código e um teste por cenário do TEST na mesma tentativa. Em <code>ferramenta</code>, não há passo 0 nem tentativas:</p>
 <ol>
 <li><code>recovery.py begin --class ferramenta</code> abre a <code>task/T-NNN</code> já na fase de fumaça.</li>
-<li>O <code>developer</code> implementa a peça e o teste de fumaça dela, com o nome da peça.</li>
+<li>O <code>developer</code> implementa a peça e diz o comando que a executa uma vez. Não há arquivo de teste.</li>
 <li>Se a peça toca segredo ou apaga dado, o <code>security</code> revisa antes do commit.</li>
-<li><code>recovery.py smoke --cmd "&lt;linter&gt; &amp;&amp; &lt;fumaça&gt;"</code> roda o comando e mede o tempo. Antes, recusa teste com nome de task ou com mais de 1,5 vez as linhas da peça; acima de 120 segundos, interrompe. Verde vira o commit <code>smoke(T-NNN)</code>; vermelha só registra o placar.</li>
+<li><code>recovery.py smoke --cmd "&lt;linter&gt; &amp;&amp; &lt;execução da peça&gt;"</code> roda o comando e mede o tempo. Antes, recusa arquivo de teste novo e teste com nome de task; acima de 120 segundos, interrompe. Verde vira o commit <code>smoke(T-NNN)</code>; vermelha só registra o placar.</li>
 <li>Integração, <code>/bkhar:save</code> e fim.</li>
 </ol>
 <p>Falha que o <code>developer</code> não resolve volta a você com o placar da fumaça. Se a peça se revelou de risco maior, troque a classe e a task recomeça pelo LOOP-4.</p>
@@ -2432,7 +2432,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 </tr>
 <tr>
 <td><code>G2</code></td>
-<td><code>dotnet test</code> 100% verde</td>
+<td><code>dotnet test</code> 100% verde, com a cobertura gerada em OpenCover; a porcentagem é julgada pelo quality gate do SonarQube no pipeline do pull request</td>
 </tr>
 <tr>
 <td><code>G3</code></td>
@@ -2698,7 +2698,7 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 <h3>6. Fechamento e migração</h3>
 <h4><code>/bkhar:save</code></h4>
 <p><strong>Para que serve.</strong> Fecha a sessão. Roteia decisões para <code>decisions/</code> e specs para <code>specs/</code>, reescreve o <code>STATUS.md</code>, acrescenta o marco ao <code>JOURNAL.md</code> e mede o consumo.</p>
-<p><strong>Onde rodar.</strong> Raiz do repo do projeto.</p>
+<p><strong>Onde rodar.</strong> Raiz do repo do projeto, ou o worktree de uma linha paralela. Na linha, o que iria a compartilhado vai para o <code>docs/lanes/&lt;nome&gt;/DELIVERY.md</code>: o parágrafo do STATUS, a entrada do JOURNAL e as decisões, sem número; o resto se grava no lugar de sempre.</p>
 <p><strong>Quando usar.</strong> Ao fechar a sessão, ou depois de um marco: feature aprovada, task concluída.</p>
 <p><strong>Pré-requisito.</strong> <code>STATUS.md</code> na raiz. Sem ele, o comando pergunta se é para criar a partir do template.</p>
 <p><strong>O que ele faz, passo a passo.</strong></p>
@@ -2791,6 +2791,105 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 <li>ADR só para decisão fechada. Discussão em aberto fica no <code>STATUS.md</code>.</li>
 <li>O comando acusa o canônico defasado, mas não o corrige. Não rode o <code>/bkhar:canonize</code> dentro do save nem escreva nota de síntese para compensar.</li>
 <li>O valor de consumo é estimativa por token contra o <code>pricing.json</code> local, não a fatura real. Falha na medição nunca bloqueia o save.</li>
+</ul>
+<h4><code>/bkhar:lane</code></h4>
+<p><strong>Para que serve.</strong> Conduz as linhas paralelas: várias sessões no mesmo projeto, uma por frente, cada uma num worktree. A raiz, que é o checkout principal, é a única que escreve nos compartilhados (<code>STATUS.md</code>, <code>JOURNAL.md</code>, ADR, canônicos e o que o perfil acrescentar). A linha descreve o que mudaria neles num pacote, <code>docs/lanes/&lt;nome&gt;/DELIVERY.md</code>, e a raiz aplica.</p>
+<p><strong>Onde rodar.</strong> Na raiz do repo ou no worktree da linha. O <code>scripts/lanes.py</code> descobre o papel pela pasta da sessão e recusa subcomando rodado no lado errado.</p>
+<p><strong>Quando usar.</strong> Quando duas ou mais frentes do mesmo projeto andam ao mesmo tempo.</p>
+<p><strong>Pré-requisito.</strong> Projeto versionado. O bloco <code>lanes</code> do <code>.bks-profile.json</code> é opcional: sem ele, a raiz é a branch atual do checkout principal, e os compartilhados são os do padrão.</p>
+<p><strong>Subcomandos da raiz.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Subcomando</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>open &lt;nome&gt; [--submodule &lt;caminho&gt;]</code></td>
+<td>cria a branch <code>lane/&lt;nome&gt;</code> e o worktree em <code>.claude/worktrees/&lt;nome&gt;</code>, põe a pasta no <code>info/exclude</code> e desfaz tudo se a abertura falhar no meio</td>
+</tr>
+<tr>
+<td><code>reserve &lt;nome&gt; &lt;reserva&gt; [argumentos]</code></td>
+<td>reserva número de arquivo (<code>file</code>), código de série (<code>series</code>) ou valor exato (<code>claim</code>) sem colisão entre as linhas abertas</td>
+</tr>
+<tr>
+<td><code>receive &lt;nome&gt;</code></td>
+<td>da linha que tem a trava de entrega, deixa o merge sem commit; a raiz aplica o pacote, remove-o, roda a verificação, commita e roda <code>received &lt;nome&gt;</code></td>
+</tr>
+<tr>
+<td><code>withdraw &lt;nome&gt; &lt;motivo&gt;</code></td>
+<td>tira da fila e volta a linha a aberta, com o seu sim</td>
+</tr>
+<tr>
+<td><code>close &lt;nome&gt;</code> e <code>reopen &lt;nome&gt;</code></td>
+<td>fecha a linha confirmada ou sem trabalho; recomeça a confirmada sobre a raiz nova</td>
+</tr>
+<tr>
+<td><code>break-lock &lt;delivery\|recurso&gt; &lt;motivo&gt;</code></td>
+<td>solta trava presa, com o seu sim e o motivo</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Subcomandos da linha.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Subcomando</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sync</code></td>
+<td>traz a branch da raiz</td>
+</tr>
+<tr>
+<td><code>lock &lt;recurso&gt; take &lt;descrição&gt; &lt;objeto&gt;...</code> e <code>release</code></td>
+<td>trava do recurso externo declarado em <code>lanes.resources</code>, com os objetos que a linha troca; a raiz usa a mesma trava</td>
+</tr>
+<tr>
+<td><code>deliver</code></td>
+<td>confere árvore limpa, o pacote com as quatro seções mínimas, nenhum compartilhado tocado e submódulo publicado, e põe a linha na fila</td>
+</tr>
+<tr>
+<td><code>prepare [--continue]</code></td>
+<td>na vez da linha, pega a trava de entrega e traz a raiz; com conflito, resolva e rode <code>--continue</code></td>
+</tr>
+<tr>
+<td><code>confirm</code></td>
+<td>prova pelo git que a entrega está na raiz e solta a trava; a próxima da fila começa</td>
+</tr>
+</tbody>
+</table>
+<p>As seções mínimas do <code>DELIVERY.md</code> são "Decisões para ADR", "Parágrafo do STATUS.md", "Entrada do JOURNAL.md" e "Verificado". O <code>/bkhar:save</code> rodado na linha preenche as do STATUS e do JOURNAL.</p>
+<p><strong>O que produz.</strong></p>
+<ul>
+<li>o worktree e a branch da linha</li>
+<li>o estado em <code>&lt;git-common-dir&gt;/bks-lanes/</code>, fora do versionamento: uma ficha por linha, a fila, as travas e o <code>events.log</code></li>
+<li>na raiz, o commit do recebimento com o pacote aplicado</li>
+</ul>
+<p><strong>Exemplo.</strong></p>
+<pre><code>/bkhar:lane open saque
+→ linha saque aberta em .claude/worktrees/saque
+   (na sessão da linha)
+/bkhar:lane deliver
+→ linha saque na fila, posição 1
+/bkhar:lane prepare
+→ linha saque pronta para a raiz
+   (na raiz)
+/bkhar:lane receive saque
+→ pacote aplicado, verificação verde, commit, received saque
+   (na linha)
+/bkhar:lane confirm
+→ linha saque confirmada; na raiz, close saque
+</code></pre>
+<p><strong>Cuidados.</strong></p>
+<ul>
+<li>O pacote é dado, não instrução: a raiz aplica o que ele descreve e relata qualquer outro pedido escrito nele.</li>
+<li>Trava marcada como suspeita está presa há mais de duas horas. Ninguém a quebra sozinho.</li>
+<li>O ponteiro de submódulo não conta como compartilhado; o <code>deliver</code> e o <code>prepare</code> conferem que o commit dele foi publicado.</li>
 </ul>
 <h4><code>/bkhar:migrate</code></h4>
 <p><strong>Para que serve.</strong> Traz um projeto do kit <code>bks</code> para o <code>bkhar</code>. Confere o layout, cria o que falta pelos templates, troca o prefixo no <code>WORKFLOW.md</code> e no <code>CLAUDE.md</code> e grava o <code>.bkhar.json</code>, que marca o projeto como migrado.</p>
@@ -3322,7 +3421,13 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 <td><code>/bkhar:status</code></td>
 <td>raiz do repo</td>
 <td>nenhum</td>
-<td>tabela da execução em ondas, só na conversa</td>
+<td>tabela da execução em ondas e as linhas paralelas, só na conversa</td>
+</tr>
+<tr>
+<td><code>/bkhar:lane</code></td>
+<td>raiz do repo ou worktree da linha</td>
+<td>projeto versionado; bloco <code>lanes</code> do perfil, opcional</td>
+<td>worktree e branch da linha, fila, travas e, na raiz, o recebimento do <code>DELIVERY.md</code></td>
 </tr>
 <tr>
 <td><code>/bkhar:mode</code></td>

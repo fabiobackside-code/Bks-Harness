@@ -196,19 +196,13 @@ Adicionar ao arquivo `tests/[SolutionName].Tests/[SolutionName].Tests.csproj`:
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     
-    <!-- Configurações de Cobertura -->
-    <CollectCoverage>true</CollectCoverage>
-    <CoverletOutputFormat>cobertura,json,lcov,opencover</CoverletOutputFormat>
-    <CoverletOutput>./TestResults/</CoverletOutput>
+    <!-- Cobertura em OpenCover, o formato que o SonarScanner lê; sem limiar no projeto -->
+    <CoverletOutputFormat>opencover</CoverletOutputFormat>
+    <CoverletOutput>./TestResults/coverage.opencover.xml</CoverletOutput>
     <!-- Excluir o próprio projeto de testes e, se houver, os projetos de infraestrutura (<PADRAO>) -->
     <Exclude>[*.Tests]*,[*<PADRAO>*]*</Exclude>
     <ExcludeByAttribute>Obsolete,GeneratedCode,CompilerGenerated,ExcludeFromCodeCoverage</ExcludeByAttribute>
     <ExcludeByFile>**/*.Designer.cs,**/*.g.cs,**/*.g.i.cs,**/<PADRAO>*/**</ExcludeByFile>
-
-    <!-- Thresholds de Cobertura - 90% -->
-    <Threshold>90</Threshold>
-    <ThresholdType>line,branch,method</ThresholdType>
-    <ThresholdStat>total</ThresholdStat>
   </PropertyGroup>
 
   <!-- Resto do arquivo... -->

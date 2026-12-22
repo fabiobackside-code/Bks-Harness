@@ -322,7 +322,7 @@
     },
     {
       "id": "COD-15",
-      "regra": "Toda task tem teste",
+      "regra": "Toda task tem teste: cenário em produto e sensível, execução registrada no smoke em ferramenta",
       "alvo": "codigo",
       "fonte": "skills/bks-tests/SKILL.md",
       "secao": "Solution .NET — o que esta skill entrega",
@@ -332,6 +332,15 @@
           "onde": "agents/tester.md",
           "camadas": [
             "revisao"
+          ],
+          "forca": "direto"
+        },
+        {
+          "tipo": "computacional",
+          "onde": "scripts/recovery.py",
+          "teste": "tests/test_recovery.py",
+          "camadas": [
+            "script"
           ],
           "forca": "direto"
         }
@@ -419,6 +428,23 @@
         {
           "tipo": "inferencial",
           "onde": "agents/architect.md",
+          "camadas": [
+            "revisao"
+          ],
+          "forca": "direto"
+        }
+      ]
+    },
+    {
+      "id": "COD-21",
+      "regra": "O teste cobre só o código entregue; regra de processo fica no guarda, e o teste de camadas é o arquivo fixo do kit",
+      "alvo": "codigo",
+      "fonte": "skills/bks-tests/SKILL.md",
+      "secao": "O que se testa: o que o projeto entrega",
+      "sensores": [
+        {
+          "tipo": "inferencial",
+          "onde": "agents/quality.md",
           "camadas": [
             "revisao"
           ],
@@ -949,6 +975,24 @@
       "secao": "Escolher o painel quando o usuário não diz",
       "sensores": [],
       "motivo": "comportamento do Gerente no rito; só o usuário confere"
+    },
+    {
+      "id": "PRC-15",
+      "regra": "Numa linha paralela, só a raiz escreve os compartilhados; a linha entrega o pacote DELIVERY.md",
+      "alvo": "processo",
+      "fonte": "docs/ARCHITECTURE.md",
+      "secao": "Numa linha paralela, só a raiz escreve os compartilhados",
+      "sensores": [
+        {
+          "tipo": "computacional",
+          "onde": "scripts/lanes.py",
+          "teste": "tests/test_lanes.py",
+          "camadas": [
+            "script"
+          ],
+          "forca": "direto"
+        }
+      ]
     },
     {
       "id": "KIT-01",
