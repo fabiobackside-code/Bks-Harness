@@ -19,13 +19,9 @@ Documentação e apresentações de apoio, por onde começar:
 | `evals/BASELINE.md` | 2026-11-19 | A linha de base dos evals: o delta de cada skill |
 | `CONTRIBUTING.md` | — | Como contribuir com skill, agente, comando ou guarda |
 
-
-
 Comandos em inglês, prefixo `bkhar`. Documentação em português do Brasil.
 
-
-
-## O kit (base 0.7.0, agora `bkhar` 3.4.1)
+## O kit (base 0.7.0, agora `bkhar` 3.5.0)
 
 Plugin do Claude Code com o kit BKS de **Spec-Driven Development** — o processo que leva uma ideia
 de produto até código implementado, passando por PRD, planos, especificações de feature, cenários
@@ -34,8 +30,16 @@ de teste e tasks executáveis.
 Não e um framework de código. É o processo de trabalho: skills que conduzem o ciclo, comandos que
 operam o workbench e agentes com papéis separados.
 
+> **3.5.0.** O `/bkhar:new-project --from <pasta>` cria o projeto a partir do material de contexto
+> que já existe (`.md`, `.htm`, `.html`, `.pdf`): o `scripts/context_intake.py` inventaria com o
+> custo de leitura, confere o nome e organiza o material em `docs/input/` e `docs/design/` sem tocar
+> a origem. O modelo sugere o nome quando falta e preenche o que o material diz do projeto (perfil,
+> stack, categoria, rigor); o resto vira pergunta ou pauta em `docs/input/LACUNAS.md`, e o
+> `/bkhar:canonize` pode rodar em seguida para o projeto nascer com o `CONTEXT.md`.
+> O `/bkhar:canonize` passa a ler o `docs/input/` inteiro, `notas/` e `legado/` incluídos.
+>
 > **3.4.1.** O `/bkhar:save` para numa linha paralela (worktree em `.claude/worktrees/` ou branch
-> `lane/`/`linha/`), pelo `scripts/lanes.py role`; o porte completo das linhas fica para a 3.5.0. O
+> `lane/`/`linha/`), pelo `scripts/lanes.py role`; o porte completo das linhas fica para a 3.6.0. O
 > guarda de segredo acompanha os `cd` do comando na remoção recursiva e no `git reset --hard`.
 >
 > **3.4.0.** O TEST prova regra de negócio: um cenário por critério de aceite, as bordas que a
@@ -133,10 +137,10 @@ campo, as skills geram o padrão direto (entrada → serviço → porta de saíd
 | Comando | O que faz |
 |---|---|
 | `/bkhar:brain` | Retoma a sessão: quem você e, onde parou, próximo passo |
-| `/bkhar:new-project` | Cria projeto novo com a estrutura canônica — único ponto de entrada |
+| `/bkhar:new-project` | Cria projeto novo com a estrutura canônica — único ponto de entrada; com `--from <pasta>`, parte do material de contexto, organiza o `docs/input/`, sugere o nome quando falta e aponta lacunas |
 | `/bkhar:note` | Escreve nota viva em `docs/input/notas/` do projeto |
 | `/bkhar:ingest` | Ingere conhecimento para a base transversal em `knowledge/` do vault, inclusive os seus artigos publicados, registrados como experiência em `knowledge/wiki/experiencia/artigos/` |
-| `/bkhar:canonize` | Consolida pesquisa e design num contexto canônico único |
+| `/bkhar:canonize` | Consolida o `docs/input/` inteiro e o design num contexto canônico único |
 | `/bkhar:prd` | Gera o PRD a partir do contexto canônico |
 | `/bkhar:plan` | Gera o plano macro `outputs/PLAN-{projeto}.md` a partir do PRD — obrigatório no perfil `fullstack` |
 | `/bkhar:spec` | Caminho direto, sem rito: o `architect` escreve a especificação e o `tester`, os cenários |
@@ -371,8 +375,6 @@ relatório `docs/regras.md` diz quantas têm verificação, e de que tipo; mudou
 
 Os scripts têm suíte própria, uma por script: `python tests/test_<script>.py` (`readiness`,
 `wave_graph`, `run_state`, `dashboard`, `learning`, `harvest`, `library`).
-
-
 
 Para contribuir, veja o `CONTRIBUTING.md`: o caminho do pull request e o checklist de instrução
 suspeita.

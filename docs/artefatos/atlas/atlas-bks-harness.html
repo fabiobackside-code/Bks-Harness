@@ -1735,8 +1735,8 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <h4><code>/bkhar:new-project</code></h4>
 <p><strong>Para que serve.</strong> Cria um projeto novo com a estrutura canônica e o perfil escolhido. É o único ponto de entrada para começar um projeto.</p>
 <p><strong>Onde rodar.</strong> Raiz do vault, a pasta que contém <code>repos/</code>.</p>
-<p><strong>Quando usar.</strong> Ao iniciar um projeto do zero.</p>
-<p><strong>Pré-requisito.</strong> Saber o nome, a categoria e o que o projeto vai gerar.</p>
+<p><strong>Quando usar.</strong> Ao iniciar um projeto do zero, ou com <code>--from &lt;pasta&gt;</code> quando o contexto já existe em arquivos.</p>
+<p><strong>Pré-requisito.</strong> Saber o nome, a categoria e o que o projeto vai gerar; com <code>--from</code>, uma pasta com o material de um projeto só.</p>
 <p><strong>O que ele faz, passo a passo.</strong></p>
 <ol>
 <li>Pergunta, numa única rodada, o nome (vira o diretório, em kebab-case), a categoria e o perfil.</li>
@@ -1745,6 +1745,15 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <li>Copia o esqueleto para <code>${BKS_VAULT}/repos/{categoria}/{nome}/</code> e preenche os arquivos iniciais.</li>
 <li>Roda <code>git init</code>, instala os guardas (<code>scripts/install_guards.py</code>, com o host do <code>git_host</code>) e faz o primeiro commit com a estrutura e os guardas.</li>
 <li>Informa, em até cinco linhas, onde criou, qual perfil e o primeiro comando a rodar.</li>
+</ol>
+<p><strong>Com <code>--from &lt;pasta&gt;</code>.</strong> A pasta traz <code>.md</code>, <code>.txt</code>, <code>.htm</code>, <code>.html</code> e <code>.pdf</code>, em qualquer subpasta. Antes do passo 1:</p>
+<ol>
+<li><code>scripts/context_intake.py scan</code> mostra os aceitos, o custo estimado de leitura, os ignorados e os duplicados. Acima de 100 mil tokens, o comando pergunta se lê tudo.</li>
+<li>O modelo lê o material (HTML pelo <code>context_intake.py text</code>, sem marcação). Se você deu o nome ou o material nomeia o projeto, ele só confere se está livre (<code>context_intake.py names</code>); senão, sugere três.</li>
+<li>Monta as lacunas em dois blocos, cada item <code>coberto</code>, <code>parcial</code> ou <code>ausente</code> com a fonte. No bloco da definição do projeto (perfil, categoria, stack, rigor e eixos do perfil), o que o material responde vira sugestão. No bloco do contexto ficam as seções do canônico.</li>
+<li>Numa rodada só, você confirma nome, categoria e perfil e responde só o que a definição deixou em aberto.</li>
+<li>Na criação, o material é organizado na estrutura do projeto: <code>scope</code>, <code>interviews</code>, <code>research</code> e <code>assets</code> em <code>docs/input/</code>, e o que é tela ou protótipo em <code>docs/design/</code>. O <code>context_intake.py copy</code> copia sem sobrescrever e sem tocar a origem, e os dois blocos viram <code>docs/input/LACUNAS.md</code>.</li>
+<li>Depois do primeiro commit, o comando oferece rodar o <code>/bkhar:canonize</code> sobre o projeto novo, da raiz do vault, para ele nascer com o <code>docs/canonical/CONTEXT.md</code>.</li>
 </ol>
 <p>Os perfis disponíveis:</p>
 <table>
@@ -2056,7 +2065,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 <p><strong>Pré-requisito.</strong> O projeto existe e tem algo em <code>docs/input/</code> ou <code>docs/design/</code>. Com as duas pastas vazias, o comando avisa e para.</p>
 <p><strong>O que ele faz, passo a passo.</strong></p>
 <ol>
-<li>Lê <code>docs/input/{scope,interviews,research,assets}/</code>, <code>docs/design/</code>, e também <code>specs/features/</code>, <code>specs/tests/</code> e <code>decisions/</code>, se existirem.</li>
+<li>Lê o <code>docs/input/</code> inteiro, com todas as subpastas (<code>scope/</code>, <code>interviews/</code>, <code>research/</code>, <code>assets/</code>, <code>notas/</code>, <code>legado/</code> e as que o projeto criar), a partir do inventário do <code>context_intake.py scan</code>, mais <code>docs/design/</code>, <code>specs/features/</code>, <code>specs/tests/</code> e <code>decisions/</code>, se existirem. A pauta <code>docs/input/LACUNAS.md</code> do <code>--from</code> alimenta as lacunas do canônico.</li>
 <li>Monta o rascunho com, no mínimo: propósito, personas, escopo dentro e fora, decisões já fixadas, lacunas e glossário. Cada afirmação relevante cita a fonte.</li>
 <li>Em "Decisões já fixadas", o que vem de <code>decisions/</code> e <code>specs/</code> vence o material de <code>docs/input/</code>.</li>
 <li>Onde o material diverge ou é ambíguo, marca <code>&gt; [!uncertain]</code> e lista as perguntas em <code>## Perguntas em aberto</code>.</li>
@@ -3204,8 +3213,8 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 <tr>
 <td><code>/bkhar:new-project</code></td>
 <td>raiz do vault</td>
-<td>nome, categoria e perfil</td>
-<td><code>repos/{categoria}/{nome}/</code> com perfil, <code>STATUS.md</code>, <code>JOURNAL.md</code> e git</td>
+<td>nome, categoria e perfil; com <code>--from</code>, a pasta de contexto</td>
+<td><code>repos/{categoria}/{nome}/</code> com perfil, <code>STATUS.md</code>, <code>JOURNAL.md</code> e git; com <code>--from</code>, o material em <code>docs/input/</code> e o <code>LACUNAS.md</code></td>
 </tr>
 <tr>
 <td><code>/bkhar:ingest</code></td>
