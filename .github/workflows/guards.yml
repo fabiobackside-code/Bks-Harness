@@ -44,6 +44,7 @@ jobs:
           python tests/test_backlog.py
           python tests/test_rigor.py
           python tests/test_lanes.py
+          python tests/test_context_intake.py
       - name: Testes da auditoria de deriva e das propostas
         run: |
           python tests/test_audit.py

@@ -1,7 +1,7 @@
 ---
 tipo: manual
-versao: 1.11.0
-atualizado: 2026-12-11
+versao: 1.12.0
+atualizado: 2026-12-22
 ---
 
 # Manual de comandos do `bkhar`
@@ -232,9 +232,9 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 **Onde rodar.** Raiz do vault, a pasta que contém `repos/`.
 
-**Quando usar.** Ao iniciar um projeto do zero.
+**Quando usar.** Ao iniciar um projeto do zero, ou com `--from <pasta>` quando o contexto já existe em arquivos.
 
-**Pré-requisito.** Saber o nome, a categoria e o que o projeto vai gerar.
+**Pré-requisito.** Saber o nome, a categoria e o que o projeto vai gerar; com `--from`, uma pasta com o material de um projeto só.
 
 **O que ele faz, passo a passo.**
 
@@ -244,6 +244,15 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 4. Copia o esqueleto para `${BKS_VAULT}/repos/{categoria}/{nome}/` e preenche os arquivos iniciais.
 5. Roda `git init`, instala os guardas (`scripts/install_guards.py`, com o host do `git_host`) e faz o primeiro commit com a estrutura e os guardas.
 6. Informa, em até cinco linhas, onde criou, qual perfil e o primeiro comando a rodar.
+
+**Com `--from <pasta>`.** A pasta traz `.md`, `.txt`, `.htm`, `.html` e `.pdf`, em qualquer subpasta. Antes do passo 1:
+
+1. `scripts/context_intake.py scan` mostra os aceitos, o custo estimado de leitura, os ignorados e os duplicados. Acima de 100 mil tokens, o comando pergunta se lê tudo.
+2. O modelo lê o material (HTML pelo `context_intake.py text`, sem marcação). Se você deu o nome ou o material nomeia o projeto, ele só confere se está livre (`context_intake.py names`); senão, sugere três.
+3. Monta as lacunas em dois blocos, cada item `coberto`, `parcial` ou `ausente` com a fonte. No bloco da definição do projeto (perfil, categoria, stack, rigor e eixos do perfil), o que o material responde vira sugestão. No bloco do contexto ficam as seções do canônico.
+4. Numa rodada só, você confirma nome, categoria e perfil e responde só o que a definição deixou em aberto.
+5. Na criação, o material é organizado na estrutura do projeto: `scope`, `interviews`, `research` e `assets` em `docs/input/`, e o que é tela ou protótipo em `docs/design/`. O `context_intake.py copy` copia sem sobrescrever e sem tocar a origem, e os dois blocos viram `docs/input/LACUNAS.md`.
+6. Depois do primeiro commit, o comando oferece rodar o `/bkhar:canonize` sobre o projeto novo, da raiz do vault, para ele nascer com o `docs/canonical/CONTEXT.md`.
 
 Os perfis disponíveis:
 
@@ -464,7 +473,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 **O que ele faz, passo a passo.**
 
-1. Lê `docs/input/{scope,interviews,research,assets}/`, `docs/design/`, e também `specs/features/`, `specs/tests/` e `decisions/`, se existirem.
+1. Lê o `docs/input/` inteiro, com todas as subpastas (`scope/`, `interviews/`, `research/`, `assets/`, `notas/`, `legado/` e as que o projeto criar), a partir do inventário do `context_intake.py scan`, mais `docs/design/`, `specs/features/`, `specs/tests/` e `decisions/`, se existirem. A pauta `docs/input/LACUNAS.md` do `--from` alimenta as lacunas do canônico.
 2. Monta o rascunho com, no mínimo: propósito, personas, escopo dentro e fora, decisões já fixadas, lacunas e glossário. Cada afirmação relevante cita a fonte.
 3. Em "Decisões já fixadas", o que vem de `decisions/` e `specs/` vence o material de `docs/input/`.
 4. Onde o material diverge ou é ambíguo, marca `> [!uncertain]` e lista as perguntas em `## Perguntas em aberto`.
@@ -1529,7 +1538,7 @@ python hooks/scripts/writing_guard.py docs/ARCHITECTURE.md
 | Comando | Onde rodar | Pré-requisito | Produz |
 |---|---|---|---|
 | `/bkhar:brain` | raiz do vault ou raiz do repo | nenhum | panorama, ou estado do projeto, só na conversa |
-| `/bkhar:new-project` | raiz do vault | nome, categoria e perfil | `repos/{categoria}/{nome}/` com perfil, `STATUS.md`, `JOURNAL.md` e git |
+| `/bkhar:new-project` | raiz do vault | nome, categoria e perfil; com `--from`, a pasta de contexto | `repos/{categoria}/{nome}/` com perfil, `STATUS.md`, `JOURNAL.md` e git; com `--from`, o material em `docs/input/` e o `LACUNAS.md` |
 | `/bkhar:ingest` | qualquer pasta | fonte, lote ou `raw/_inbox/` | página em `${BKS_VAULT}/knowledge/wiki/`, `index.md`, `log.md` |
 | `/bkhar:note` | raiz do repo | nenhum | nota viva em `docs/input/notas/` |
 | `/bkhar:canonize` | raiz do repo, ou vault perguntando o projeto | material em `docs/input/` ou `docs/design/` | `docs/canonical/CONTEXT.md` |

@@ -775,6 +775,31 @@ trata o eval como cenário do TEST e escolhe o motor num eixo próprio: `n8n`, `
 `langgraph-py` ou `claude-agent-sdk` (`decisions/ADR-027`). Um perfil por motor repetiria fases e
 régua em quatro arquivos; o eixo guarda só o que muda.
 
+### O projeto pode nascer de uma pasta de contexto, e o canônico lê o `docs/input/` inteiro
+
+O `/bkhar:new-project --from <pasta>` parte do material que já existe em `.md`, `.htm`, `.html` e
+`.pdf` (`decisions/ADR-029`). A parte sem modelo é do `scripts/context_intake.py`: inventário com
+custo estimado, texto do HTML sem marcação, nome conferido contra `repos/*/` e cópia para
+`docs/input/` e `docs/design/`. O modelo lê e preenche a definição do projeto (perfil, categoria,
+stack, rigor) com a fonte de cada item, sugere nome só quando falta e grava as lacunas do contexto
+em `docs/input/LACUNAS.md`, como pauta. O `/bkhar:canonize` pode rodar em seguida, da raiz do
+vault, e o projeto nasce com o `CONTEXT.md`. Copiar e não mover deixa refazer a criação; o PDF não
+é extraído no script porque a biblioteca padrão não o lê e o modelo já lê.
+O material de contexto é de fora e não é confiável. O inventário ignora link simbólico e junção,
+porque um atalho na pasta levaria arquivo de fora (uma chave, por exemplo) para o projeto. A
+extração do HTML descarta o texto oculto (`display:none`, `hidden`, `aria-hidden`, `<template>`),
+onde caberia instrução escondida para o modelo, e conta os trechos descartados. O `text` entrega
+entre marcadores de material não confiável, com um nonce por execução para o material não forjar o
+fechamento, e os dois comandos mandam relatar instrução encontrada, nunca segui-la.
+
+O filtro de texto oculto é reforço, não fronteira: não resolve seletor de folha de estilo nem
+reproduz o navegador inteiro. Quando a folha tem regra de ocultação, ele avisa que pode haver texto
+oculto. A fronteira é a regra de tratar o material como dado, com o usuário revendo o que se relata.
+
+O `/bkhar:canonize` lia só quatro subpastas, e as notas do `/bkhar:note` e as histórias do legado
+nunca chegavam ao canônico. Agora ele lê o `docs/input/` inteiro, e a suíte estrutural recusa
+subpasta citada no kit que ele não nomeie, para a lista não voltar a derivar.
+
 ### O legado vira história e FEAT como está, como entrada do canônico
 
 O `legacy-docs` passou a fechar com histórias de usuário e FEATs com sufixo `-ATUAL`, em
@@ -787,7 +812,7 @@ a reescrita muda.
 
 O nquantic abre uma sessão por frente, cada uma num worktree (a linha), e só o checkout principal
 (a raiz) escreve `STATUS.md`, `JOURNAL.md`, ADR e canônicos. O porte completo do mecanismo fica
-para a 3.5.0. Por ora, o `scripts/lanes.py role` diz o papel da sessão e o `/bkhar:save` para
+para a 3.6.0. Por ora, o `scripts/lanes.py role` diz o papel da sessão e o `/bkhar:save` para
 numa linha. Linha é o worktree em `.claude/worktrees/` ou numa branch `lane/` ou `linha/`; um
 worktree qualquer não basta, porque a versão do kit e a task do `/bkhar:loop` também usam worktree
 e escrevem o próprio registro.

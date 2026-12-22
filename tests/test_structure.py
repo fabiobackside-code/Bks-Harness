@@ -913,6 +913,28 @@ def test_app_map_and_backlog():
     check('wave_graph libera com nao-reproduz', "'nao-reproduz'" in read('scripts', 'wave_graph.py'))
 
 
+def test_canonize_reads_all_input():
+    print('\ncanonize lê o docs/input/ inteiro')
+    canonize = read('commands', 'canonize.md')
+    check('/bkhar:canonize não restringe o docs/input/ a uma lista de pastas',
+          'docs/input/{' not in canonize and 'com todas as subpastas' in canonize)
+    cited = set()
+    for top in ('commands', 'profiles', 'skills', 'agents', 'templates'):
+        for root, _, files in os.walk(os.path.join(ROOT, top)):
+            for name in files:
+                if name.endswith('.md'):
+                    with open(os.path.join(root, name), encoding='utf-8') as f:
+                        cited |= set(re.findall(r'docs/input/([a-z][a-z0-9-]*)/', f.read()))
+    missing = sorted(sub for sub in cited if '`%s/`' % sub not in canonize)
+    check('toda subpasta de docs/input/ citada no kit está nomeada no /bkhar:canonize',
+          not missing, 'faltam: %s' % ', '.join(missing))
+    new_project = read('commands', 'new-project.md')
+    check('/bkhar:new-project --from inventaria, confere nomes e copia pelo script',
+          all(x in new_project for x in ('context_intake.py scan', 'context_intake.py names',
+                                         'context_intake.py copy', 'docs/input/LACUNAS.md')))
+    check('/bkhar:canonize lê a pauta de lacunas do --from', 'docs/input/LACUNAS.md' in canonize)
+
+
 def main():
     print('suite estrutural do bks-harness')
     for fn in (test_manifests, test_skills, test_commands, test_pointers,
@@ -920,7 +942,8 @@ def main():
                test_hooks, test_invariants, test_profiles, test_renderers,
                test_evals, test_control_bytes, test_team, test_training,
                test_mode_and_models, test_autonomous_branches, test_library_and_arch_gate,
-               test_design_system, test_maestri_dispatch, test_app_map_and_backlog):
+               test_design_system, test_maestri_dispatch, test_app_map_and_backlog,
+               test_canonize_reads_all_input):
         fn()
 
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))
