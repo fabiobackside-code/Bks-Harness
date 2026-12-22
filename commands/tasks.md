@@ -45,8 +45,8 @@ Vale nos dois modos.
    - o arquivo de teste se nomeia pela peça, nunca pela task; a task que aposenta uma peça lista
      o teste dela para apagar (`decisions/ADR-024`);
    - a task se escreve no nível da intenção e do critério verificável: sem contagem de asserções e
-     sem a linha a editar. Task `ferramenta` traz o teste de fumaça e o linter no lugar dos
-     cenários do TEST;
+     sem a linha a editar. Task `ferramenta` traz o comando que executa a peça e o linter no
+     lugar dos cenários do TEST, sem arquivo de teste;
    - definição de pronto da skill `bks-sdd` (seção "Definição de pronto") em toda task.
 3. **Conferir.** Liste as tasks, uma linha cada: ID, título, classe, peça, dependência e cenários.
    Diga que cenário do TEST ficou sem task, se algum ficou.

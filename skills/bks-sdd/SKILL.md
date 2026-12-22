@@ -426,8 +426,9 @@ Convenção de comentário no código produzido:
 - **sai:** decisão, trade-off, histórico — vivem no `ARCHITECTURE.md`
 - **proibido:** marca de severidade em comentário; **bloco acima de 5 linhas**
 
-Regra sem guarda executável é intenção: onde a stack permitir, a convenção vira teste de
-arquitetura no projeto (referência: `CommentBudgetTests` no `nq-sec-sdk`).
+Regra sem guarda executável é intenção: a regra de processo ganha guarda no hook ou no pipeline
+(o `comment_budget` do kit, no pre-commit e no CI), não teste no projeto. O projeto de testes fica
+para o código entregue e para o teste de camadas fixo da skill da stack.
 
 ---
 

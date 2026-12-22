@@ -684,7 +684,7 @@ Toda task passa a declarar a classe da peça, e a classe fixa o rito (`decisions
 
 | Classe | O que entra | Rito |
 |---|---|---|
-| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, teste de fumaça e linter; `security` só se a peça tocar segredo ou apagar dado |
+| `ferramenta` | laboratório, roteiros de banco e de ambiente, compose, CI, scripts internos, documentação | implementação direta, sem arquivo de teste: linter e uma execução registrada no `smoke`; `security` só se a peça tocar segredo ou apagar dado |
 | `produto` | blocos de domínio, procedures, BFF (backend for frontend), front | LOOP-4 sem RED antecipado; um revisor |
 | `sensivel` | pagamento, saúde, identidade, dado pessoal, autorização | LOOP-4 com RED; painel completo |
 
@@ -695,8 +695,8 @@ A classe entra nos três scripts que já decidiam o rito, para a escolha não de
 modelo:
 
 - **`recovery.py`:** `begin --class ferramenta` abre a task na fase `smoke`, sem portão `red`. O
-  `smoke --cmd` roda a fumaça e o linter, e o verde vira o commit `smoke(T-NNN)` e libera a
-  integração. Portão, tentativa e bloqueio são recusados nessa classe: falha volta ao usuário com o
+  `smoke --cmd` roda o linter e a execução da peça, e o verde vira o commit `smoke(T-NNN)` e
+  libera a integração. Portão, tentativa e bloqueio são recusados nessa classe: falha volta ao usuário com o
   placar.
 - **`app_map.py route --class`:** monta o painel da classe. Em `produto`, o par `tester` e
   `quality` vira um revisor só; os revisores que o segmento chama continuam, porque a regra de
@@ -709,15 +709,15 @@ roteiro de teste fica com o linter e com os guardas do kit.
 
 As regras de tamanho e de tempo têm sensor, porque só em texto não seguraram a `F01`
 (`decisions/ADR-024`). O `smoke` roda o comando ele mesmo, em vez de aceitar placar declarado, e
-interrompe acima de 120 segundos. Antes de rodar, recusa teste com mais de 1,5 vez as linhas da
-peça. O teto é 1,5 e não 1:1 para não barrar a peça curta que precisa de preparo; a `F01` estava
-em 4:1.
+interrompe acima de 120 segundos. Até a 3.5.0 ele recusava teste com mais de 1,5 vez as linhas da
+peça; a `F01` estava em 4:1. Na 3.6.0 a classe deixou de ter arquivo de teste (`decisions/ADR-030`),
+e o `smoke` passou a recusar arquivo de teste novo na task.
 
 O teste leva o nome da peça, nunca o da task. No layan, os roteiros `T-016.sh` a `T-027.sh`
 sobreviveram às peças aposentadas e viraram 4 mil linhas de retrabalho. O `smoke` e o portão `red`
 recusam arquivo de teste com nome de task, e quem aposenta uma peça apaga o teste dela junto. O
-"não existe teste de teste" segue sem sensor próprio: o teto de tamanho cobre o caso do layan, mas
-não reconhece um roteiro que chama outro.
+"não existe teste de teste" segue sem sensor próprio; na classe `ferramenta`, a recusa de arquivo
+de teste novo o cobre.
 
 Duas alternativas foram descartadas. Manter o rito uniforme faz o custo crescer com o número de
 peças, não com o risco delas. Decidir o rito caso a caso, sem classe declarada, transforma cada task
@@ -748,7 +748,42 @@ antes de ela existir, e o resto do fluxo tratava a invenção como especificaç�
 provável das alucinações. O `developer` escreve código e testes na mesma tentativa, e o G3 é
 auditado pelo Gerente e pelo revisor. O `recovery.py` abre a task `produto` direto na
 implementação, com o ponto de partida como portão `red`, para o bloqueio voltar ao início. A foto
-aprovada recusa teste com nome de task. A cobertura de 90% vale só na classe `sensivel`.
+aprovada recusa teste com nome de task. Não há meta de cobertura em nenhuma classe: quem julga é o
+quality gate do SonarQube no pipeline (seção seguinte).
+
+### O teste cobre o que o projeto entrega, e a régua é o quality gate do SonarQube
+
+No layan-platform, só 28% das 5.116 linhas de teste provavam comportamento da aplicação. O resto
+eram roteiros de laboratório em shell, scanners de regra de arquitetura escritos à mão, varredura de
+segredo em appsettings, pin de versão de pacote e o `CommentBudgetTests`. Boa parte repetia guarda
+que já existia: o `comment_budget` e o `secret_guard` rodam no pre-commit e no CI, e o SonarQube já
+mede segredo e manutenibilidade.
+
+O projeto de testes passa a servir só ao código entregue: API, serviço, worker e componente
+(`decisions/ADR-030`).
+
+- **Unitário por regra de negócio:** um teste por cenário do `TEST-*.md`.
+- **Integração só em adapter de banco ou de fila**, com Testcontainers.
+- **Arquitetura num arquivo fixo:** o teste de camadas da stack é copiado como está, sem caso
+  acrescentado por decisão do projeto e sem scanner próprio. O que ele não alcança fica com a
+  revisão, e a rubrica do `quality` tem a linha `COD-21` para recusar o teste de processo.
+- **Regra de processo fica no guarda:** documentação na definição de pronto, comentário no
+  `comment_budget`, segredo no `secret_guard`, versão no restore do pipeline.
+
+A régua deixou de ser um número escrito na skill. A meta de 90% empurrava teste de linha em vez de
+teste de regra, e na classe `sensivel` era a única exigência objetiva de cobertura. Agora o loop
+fecha com build limpo, testes verdes e a cobertura gerada em OpenCover. O quality gate do SonarQube,
+no pipeline do pull request e com `sonar.qualitygate.wait=true`, julga a cobertura do código novo,
+a duplicação, a manutenibilidade e se há vulnerabilidade ou hotspot aberto.
+
+Duas alternativas foram descartadas. Rodar o SonarQube dentro do loop faria cada tentativa pagar
+a análise, e o servidor e o token são do pipeline. Manter um limiar no `.csproj` criaria um segundo
+número divergindo do gate. O job do SonarQube não é instalado pelo `install_guards`, porque chave,
+servidor e gate são de cada organização.
+
+Na reescrita apareceu um defeito antigo: a `bks-tests` mandava gravar as exclusões no
+`sonar-project.properties`, que o SonarScanner for .NET não lê. As exclusões passaram para o passo
+`begin` do scanner.
 
 ### O rigor do projeto limita a classe da task, e nunca a eleva
 
@@ -791,6 +826,11 @@ extração do HTML descarta o texto oculto (`display:none`, `hidden`, `aria-hidd
 onde caberia instrução escondida para o modelo, e conta os trechos descartados. O `text` entrega
 entre marcadores de material não confiável, com um nonce por execução para o material não forjar o
 fechamento, e os dois comandos mandam relatar instrução encontrada, nunca segui-la.
+Na 3.7.0, o inventário passou a ignorar arquivo de instrução de agente (`CLAUDE.md`, `AGENTS.md`,
+`SKILL.md` e afins) e pasta com ponto. Copiado para `docs/input/`, um `CLAUDE.md` da origem seria
+carregado pelo Claude Code como instrução sempre que se lesse um arquivo daquela pasta. A saída do
+script passou a ser UTF-8, porque o console do Windows em cp1252 trocava o acento do nome do
+arquivo e o modelo não conseguia repeti-lo no `--map`.
 
 O filtro de texto oculto é reforço, não fronteira: não resolve seletor de folha de estilo nem
 reproduz o navegador inteiro. Quando a folha tem regra de ocultação, ele avisa que pode haver texto
@@ -799,6 +839,9 @@ oculto. A fronteira é a regra de tratar o material como dado, com o usuário re
 O `/bkhar:canonize` lia só quatro subpastas, e as notas do `/bkhar:note` e as histórias do legado
 nunca chegavam ao canônico. Agora ele lê o `docs/input/` inteiro, e a suíte estrutural recusa
 subpasta citada no kit que ele não nomeie, para a lista não voltar a derivar.
+O inventário do canonize parte da raiz do projeto (`{projeto}/docs/input` e `{projeto}/docs/design`),
+porque, rodado da raiz do vault no item 7 do `--from`, o caminho relativo apontava para o `docs/`
+do vault.
 
 ### O legado vira história e FEAT como está, como entrada do canônico
 
@@ -810,12 +853,39 @@ a reescrita muda.
 
 ### Numa linha paralela, só a raiz escreve os compartilhados
 
-O nquantic abre uma sessão por frente, cada uma num worktree (a linha), e só o checkout principal
-(a raiz) escreve `STATUS.md`, `JOURNAL.md`, ADR e canônicos. O porte completo do mecanismo fica
-para a 3.6.0. Por ora, o `scripts/lanes.py role` diz o papel da sessão e o `/bkhar:save` para
-numa linha. Linha é o worktree em `.claude/worktrees/` ou numa branch `lane/` ou `linha/`; um
-worktree qualquer não basta, porque a versão do kit e a task do `/bkhar:loop` também usam worktree
-e escrevem o próprio registro.
+Um projeto com várias frentes abre uma sessão por frente. Duas sessões no mesmo checkout se
+sobrescrevem, e duas branches que escrevem `STATUS.md`, `JOURNAL.md`, ADR e canônicos geram merge
+de reconciliação de texto. O mecanismo nasceu no nquantic e veio no porte da 3.7.0
+(`decisions/ADR-031`): a raiz, que é o checkout principal, é a única escritora dos compartilhados.
+Cada frente é uma linha, branch `lane/<nome>` num worktree em `.claude/worktrees/<nome>`, e o que
+ela mudaria num compartilhado vai para o pacote `docs/lanes/<nome>/DELIVERY.md`.
+
+O `scripts/lanes.py` faz a parte sem modelo, e o `/bkhar:lane` é o único comando, nos dois lados:
+
+- **estado** em `<git-common-dir>/bks-lanes/`, fora do versionamento e visível de todo worktree;
+  as travas são diretórios criados com `mkdir`, que é atômico;
+- **ciclo da entrega:** `deliver` põe a linha na fila; na vez dela, `prepare` pega a trava de
+  entrega e traz a raiz; a raiz roda `receive`, aplica o pacote, commita e roda `received`; a linha
+  roda `confirm`, que prova pelo `merge-base --is-ancestor` que o trabalho está na raiz e solta a
+  trava;
+- **reservas** `file`, `series` e `claim`, para duas linhas não pegarem o mesmo número;
+- **trava de recurso** nomeada, com os objetos que cada linha troca.
+
+O que é do projeto vive no bloco `lanes` do `.bks-profile.json`: a branch da raiz, os padrões de
+compartilhado, as reservas, os recursos e o checkout parcial. Os padrões de compartilhado já vêm
+com `STATUS.md`, `JOURNAL.md`, `CLAUDE.md`, `WORKFLOW.md`, `README.md`, `LEARNINGS.md`,
+`decisions/**` e `docs/canonical/**`. Na 3.4.1, o `/bkhar:save` parava numa linha. Agora grava no
+pacote: o parágrafo do STATUS, a entrada do JOURNAL e as decisões vão para as seções do
+`DELIVERY.md`.
+
+Linha é o worktree em `.claude/worktrees/` ou numa branch `lane/` ou `linha/`. Um worktree qualquer
+não basta, porque a versão do kit e a task do `/bkhar:loop` também usam worktree e escrevem o
+próprio registro. Ponteiro de submódulo nunca conta como compartilhado: o que vale ali é o commit
+publicado, que o `deliver` e o `prepare` conferem.
+
+Duas alternativas foram descartadas. Um núcleo genérico com gancho de script por projeto faria cada
+projeto reescrever reservas e compartilhados. Dois comandos, um por lado, só dobrariam o texto,
+porque o script já sabe o papel da sessão.
 
 ### O painel escreve só na inbox
 
@@ -1040,13 +1110,14 @@ geram um teste de arquitetura junto com o código, cada um na referência
 `architecture-tests.md` da sua skill (D-3.0-41 e D-3.0-42 no `00-plano.md`):
 
 - **.NET:** o `LayerDependencyTests` confere o Domain só com `System.*`, a dependência para
-  dentro, o span só no pipeline e a ausência de `dynamic`.
+  dentro, o span só no pipeline, a ausência de `dynamic` e o SQL só com parâmetro.
 - **TypeScript:** o teste no `node --test` traduz as camadas para o layout dos templates (`types/`,
   `modules/` e as pastas de entrada).
 - **Go:** o `architecture_test.go` barra contexto importando adapter, adapter importando outro
   adapter e `Result[T]`.
 
-Nenhum dos três traz pacote novo. Leem o código como texto: o xUnit do projeto, o `typescript` que
+Os três são arquivos fixos: o projeto os copia como estão, sem caso acrescentado por decisão
+própria (`decisions/ADR-030`). Nenhum dos três traz pacote novo. Leem o código como texto: o xUnit do projeto, o `typescript` que
 o projeto já tem e o `go/parser` da biblioteca padrão. `ArchUnitNET`, `dependency-cruiser` e
 `go-arch-lint` veriam o código compilado (IL, a linguagem intermediária do .NET) ou o grafo inteiro, mas cada projeto gerado ganharia uma dependência e
 um pedido de aprovação. O limite é declarado: dependência que só aparece por reflexão ou herança

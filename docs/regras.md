@@ -2,15 +2,15 @@
 
 > Gerado por `scripts/rules_report.py` a partir do `rules.json`. Não editar à mão.
 
-Regras: 51 · com sensor computacional: 36 (2 indireto, 4 de aviso) · só inferencial: 10 · sem sensor: 5
+Regras: 53 · com sensor computacional: 38 (2 indireto, 4 de aviso) · só inferencial: 10 · sem sensor: 5
 
 ## Por alvo
 
 | Alvo | Regras | Computacional | Só inferencial | Sem sensor |
 |---|---|---|---|---|
-| codigo | 23 | 14 | 9 | 0 |
+| codigo | 24 | 15 | 9 | 0 |
 | documentacao | 6 | 5 | 1 | 0 |
-| processo | 14 | 11 | 0 | 3 |
+| processo | 15 | 12 | 0 | 3 |
 | kit | 8 | 6 | 0 | 2 |
 
 ## Sem sensor
@@ -50,12 +50,13 @@ Valor repetido entre guia e sensor; mudar num lugar só quebra o `--check`.
 | COD-12 | Migration existente não é alterada | `skills/bks-standards/references/dotnet-standards.md` · Dependência, banco e tipagem | C `hooks/scripts/dotnet_project.py` (hook, pre-commit) |
 | COD-13 | Sem dynamic nem object sem justificativa | `skills/bks-standards/references/dotnet-standards.md` · Dependência, banco e tipagem | C `skills/bks-dotnet-solutions/references/architecture-tests.md` (suite) |
 | COD-14 | record em Transaction, Value Object e DTO de resposta | `skills/bks-standards/references/dotnet-standards.md` · Dependência, banco e tipagem | I `agents/architect.md` (revisao) |
-| COD-15 | Toda task tem teste | `skills/bks-tests/SKILL.md` · Solution .NET — o que esta skill entrega | I `agents/tester.md` (revisao) |
+| COD-15 | Toda task tem teste: cenário em produto e sensível, execução registrada no smoke em ferramenta | `skills/bks-tests/SKILL.md` · Solution .NET — o que esta skill entrega | I `agents/tester.md` (revisao)<br>C `scripts/recovery.py` (script) |
 | COD-16 | Projeto de testes em src/ | `skills/bks-tests/SKILL.md` · Localização do projeto de testes | I `agents/architect.md` (revisao) |
 | COD-17 | Dado sensível não vai para log | `skills/bks-standards/references/checklist-revisao-critica.md` · Núcleo (qualquer domínio) | I `agents/security.md` (revisao) |
 | COD-18 | Credencial com valor real não entra em código nem configuração | `docs/ARCHITECTURE.md` · A guarda vale em três camadas, e cada uma só vê o que alcança | C `hooks/scripts/secret_guard.py` (hook, pre-commit, ci) |
 | COD-19 | Go: erro idiomático, sem Result[T] | `skills/bks-standards/references/go-standards.md` · 2. Erro de negócio: `error` idiomático, não `Result[T]` | C `skills/bks-go-solutions/references/architecture-tests.md` (suite) |
 | COD-20 | Go: interface declarada no consumidor | `skills/bks-standards/references/go-standards.md` · 4. Ports: a interface se declara no consumidor | I `agents/architect.md` (revisao) |
+| COD-21 | O teste cobre só o código entregue; regra de processo fica no guarda, e o teste de camadas é o arquivo fixo do kit | `skills/bks-tests/SKILL.md` · O que se testa: o que o projeto entrega | I `agents/quality.md` (revisao) |
 | SEC-01 | SQL só com parâmetro, sem concatenação nem interpolação de texto | `skills/bks-standards/references/checklist-revisao-critica.md` · Núcleo (qualquer domínio) | C `skills/bks-dotnet-solutions/references/architecture-tests.md` (suite)<br>C `skills/bks-typescript-solutions/references/architecture-tests.md` (suite)<br>C `skills/bks-go-solutions/references/architecture-tests.md` (suite)<br>I `agents/security.md` (revisao) |
 | SEC-02 | Dependência sem CVE conhecido | `skills/bks-standards/references/checklist-revisao-critica.md` · Núcleo (qualquer domínio) | C `templates/ci/github-guards.yml` (ci)<br>C `templates/ci/gitlab-guards.yml` (ci)<br>I `agents/security.md` (revisao) |
 | SEC-03 | Entrada externa que chega a SQL, shell, caminho ou URL é revisada pelo security | `skills/bks-standards/references/checklist-revisao-critica.md` · Núcleo (qualquer domínio) | I `agents/security.md` (revisao) |
@@ -79,6 +80,7 @@ Valor repetido entre guia e sensor; mudar num lugar só quebra o `--check`.
 | PRC-12 | Modelo de arquitetura defasado é avisado | `docs/ARCHITECTURE.md` · A arquitetura é portão, e o modelo sabe quando ficou para trás | C `scripts/library.py` (script, aviso) |
 | PRC-13 | Gerente não opina sobre técnica; conflito exposto sem escolha | `skills/bks-team/SKILL.md` · O que o Gerente não faz | — |
 | PRC-14 | Painel com invocações separadas e independentes | `skills/bks-team/SKILL.md` · Escolher o painel quando o usuário não diz | — |
+| PRC-15 | Numa linha paralela, só a raiz escreve os compartilhados; a linha entrega o pacote DELIVERY.md | `docs/ARCHITECTURE.md` · Numa linha paralela, só a raiz escreve os compartilhados | C `scripts/lanes.py` (script) |
 | KIT-01 | Todo guarda tem teste em hooks/tests/ | `docs/ARCHITECTURE.md` · Regra precisa de guarda executável | C `tests/test_structure.py` (suite, ci) |
 | KIT-02 | Todo guarda do diretório está declarado no hooks.json | `docs/ARCHITECTURE.md` · Regra precisa de guarda executável | C `tests/test_structure.py` (suite, ci) |
 | KIT-03 | Caminho citado em documento existe | `docs/ARCHITECTURE.md` · Ponteiro para arquivo é verificado | C `tests/test_structure.py` (suite, ci) |

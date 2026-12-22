@@ -29,11 +29,12 @@ asserções nem a linha a editar.
 ### Cenários do TEST
 - C1 — [nome do cenário que o teste da task prova]
 
-Na classe `ferramenta`, no lugar dos cenários: o teste de fumaça da peça (do tamanho da peça, abaixo
-de 2 minutos) e o linter da linguagem.
+Na classe `ferramenta`, no lugar dos cenários: o comando que executa a peça uma vez (abaixo de 2
+minutos, sem arquivo de teste) e o linter da linguagem.
 
 ### Definição de pronto
-- [ ] cenários acima verdes, build sem warning novo (na classe `ferramenta`: fumaça e linter verdes)
+- [ ] cenários acima verdes, build sem warning novo e cobertura gerada para o SonarQube (na classe
+      `ferramenta`: execução e linter verdes no `smoke`)
 - [ ] dado entre passos por retorno tipado; TXC e envelope sem mutação (só TXC)
 - [ ] README.md e ARCHITECTURE.md atualizados com o que esta task produziu
 - [ ] comentários seguem a convenção: contrato e guarda no código; decisão no ARCHITECTURE.md
@@ -41,4 +42,4 @@ de 2 minutos) e o linter da linguagem.
 
 ### Tentativas
 Preenchida pelo `/bkhar:loop`: erro e hipótese de cada tentativa que falhou. Na classe
-`ferramenta`, o placar da fumaça.
+`ferramenta`, o placar do `smoke`.

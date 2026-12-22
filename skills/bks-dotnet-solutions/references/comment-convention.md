@@ -1,10 +1,10 @@
-# Convenção de comentário — regra e guarda executável
+# Convenção de comentário — regra e guarda
 
 O código carrega **o quê**. O `ARCHITECTURE.md` carrega **o porquê**.
 
 Quem desenhou o código o entende sem comentário; quem não desenhou lê o `ARCHITECTURE.md`.
 Comentário que ensaia arquitetura dentro do arquivo não serve a nenhum dos dois — e envelhece sem
-ninguém notar, porque nada o testa.
+ninguém notar, se nada o barra.
 
 ---
 
@@ -68,121 +68,15 @@ dizer *o quê*.
 
 ---
 
-## O guarda executável
+## O guarda
 
-**Regra sem teste é intenção, e intenção não sobrevive à pressa.** Gerar junto com o código, em
-`tests/{Projeto}.Tests/Architecture/`.
+A convenção tem guarda no kit, não no projeto de testes: o `comment_budget` recusa bloco acima
+de 5 linhas, marca de severidade e ponteiro para documento. O `/bkhar:new-project` o instala em
+`.bkhar/guards/`, e ele roda no pre-commit e no job `bkhar-guards` do CI
+(`python .bkhar/guards/precommit.py --all`).
 
-```csharp
-namespace {Projeto}.Tests.Architecture;
-
-/// <summary>Guarda a convenção de comentário: o código carrega o quê, o ARCHITECTURE.md o porquê.</summary>
-public sealed class CommentBudgetTests
-{
-    private const int MaxBlockLines = 5;
-
-    private static readonly string[] ForbiddenMarkers = ["🔴", "⚠️", "🟡", "✅", "📌"];
-
-    private static IEnumerable<FileInfo> SourceFiles =>
-        new DirectoryInfo(SourceRoot)
-            .EnumerateFiles("*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.FullName.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                        && !file.FullName.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
-
-    [Fact]
-    public void No_comment_block_grows_into_an_essay()
-    {
-        var offenders = SourceFiles
-            .SelectMany(file => LongBlocks(file)
-                .Select(block => $"{file.Name}:{block.Start} — {block.Length} linhas seguidas"))
-            .ToList();
-
-        Assert.True(
-            offenders.Count == 0,
-            $"Bloco acima de {MaxBlockLines} linhas é decisão, e decisão vive no ARCHITECTURE.md:"
-            + Environment.NewLine + string.Join(Environment.NewLine, offenders));
-    }
-
-    [Fact]
-    public void No_comment_carries_a_severity_marker()
-    {
-        var offenders = new List<string>();
-
-        foreach (var file in SourceFiles)
-        {
-            var number = 0;
-
-            foreach (var line in File.ReadLines(file.FullName))
-            {
-                number++;
-
-                if (!IsComment(line))
-                {
-                    continue;
-                }
-
-                var marker = ForbiddenMarkers.FirstOrDefault(line.Contains);
-
-                if (marker is not null)
-                {
-                    offenders.Add($"{file.Name}:{number} carrega '{marker}'");
-                }
-            }
-        }
-
-        Assert.True(
-            offenders.Count == 0,
-            "Marca de severidade indica argumento, não contrato:"
-            + Environment.NewLine + string.Join(Environment.NewLine, offenders));
-    }
-
-    private static IEnumerable<(int Start, int Length)> LongBlocks(FileInfo file)
-    {
-        var lines = File.ReadAllLines(file.FullName);
-        var start = 0;
-        var length = 0;
-
-        for (var index = 0; index < lines.Length; index++)
-        {
-            if (IsComment(lines[index]))
-            {
-                if (length == 0)
-                {
-                    start = index + 1;
-                }
-
-                length++;
-
-                continue;
-            }
-
-            if (length > MaxBlockLines)
-            {
-                yield return (start, length);
-            }
-
-            length = 0;
-        }
-
-        if (length > MaxBlockLines)
-        {
-            yield return (start, length);
-        }
-    }
-
-    private static bool IsComment(string line)
-    {
-        var trimmed = line.TrimStart();
-
-        return trimmed.StartsWith("//", StringComparison.Ordinal)
-            || trimmed.StartsWith("/*", StringComparison.Ordinal)
-            || trimmed.StartsWith("*", StringComparison.Ordinal);
-    }
-}
-```
-
-`SourceRoot` resolve subindo a árvore até achar a solution — não use caminho relativo fixo, porque
-o diretório de trabalho muda entre `dotnet test` na raiz e execução pela IDE.
+Não gere `CommentBudgetTests` nem outro teste xUnit para a convenção: seria a mesma regra em dois
+lugares, e o projeto de testes fica para o código que o projeto entrega.
 
 ---
 
@@ -193,7 +87,8 @@ Nunca o repo inteiro de uma vez — o diff fica inviável de revisar.
 1. **Por pasta**, na ordem da dependência: `Domain` → `Ports` → `Adapters` → `main`
 2. Escrever o `ARCHITECTURE.md` **antes** — é o destino do material que sai; sem ele o conteúdo se
    perde em vez de mudar de lugar
-3. Escrever o teste **antes** do retrofit: dá alvo objetivo, em vez de julgar arquivo a arquivo
+3. Rodar `python .bkhar/guards/precommit.py --all` **antes** do retrofit: a lista do guarda é o
+   alvo objetivo, em vez de julgar arquivo a arquivo
 4. Revisar o diff a cada pasta
 
 > **Um teste de arquitetura pode depender de texto no comentário.** Num SDK de segurança construído com este método, dois testes

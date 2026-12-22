@@ -21,7 +21,7 @@ Documentação e apresentações de apoio, por onde começar:
 
 Comandos em inglês, prefixo `bkhar`. Documentação em português do Brasil.
 
-## O kit (base 0.7.0, agora `bkhar` 3.5.0)
+## O kit (base 0.7.0, agora `bkhar` 3.7.0)
 
 Plugin do Claude Code com o kit BKS de **Spec-Driven Development** — o processo que leva uma ideia
 de produto até código implementado, passando por PRD, planos, especificações de feature, cenários
@@ -30,6 +30,21 @@ de teste e tasks executáveis.
 Não e um framework de código. É o processo de trabalho: skills que conduzem o ciclo, comandos que
 operam o workbench e agentes com papéis separados.
 
+> **3.7.0.** Linhas paralelas: várias sessões no mesmo projeto, uma por frente, cada uma num
+> worktree. Só a raiz escreve nos compartilhados, e a linha entrega um pacote
+> (`docs/lanes/<nome>/DELIVERY.md`) que a raiz aplica, uma por vez, pela fila e pela trava de
+> entrega. Um comando só, `/bkhar:lane`, sobre o `scripts/lanes.py`, com reservas e travas de recurso
+> configuradas no bloco `lanes` do `.bks-profile.json`; o `/bkhar:save` numa linha grava no pacote.
+> O `--from` passa a ignorar arquivo de instrução de agente da origem e a sair em UTF-8, e o
+> canonize do item 7 inventaria a pasta do projeto.
+>
+> **3.6.0.** O teste cobre o que o projeto entrega: API, serviço, worker e componente. Regra de
+> processo (documentação, comentário, segredo em configuração, pin de versão) fica no guarda, não
+> no projeto de testes; o `CommentBudgetTests` sai, e o teste de camadas da stack é um arquivo fixo,
+> copiado como está. A classe `ferramenta` fecha pelo linter e por uma execução no `smoke`, que
+> recusa arquivo de teste novo. A meta de 90% sai: o loop fecha com a cobertura gerada em OpenCover,
+> e o quality gate do SonarQube a julga no pipeline do pull request.
+>
 > **3.5.0.** O `/bkhar:new-project --from <pasta>` cria o projeto a partir do material de contexto
 > que já existe (`.md`, `.htm`, `.html`, `.pdf`): o `scripts/context_intake.py` inventaria com o
 > custo de leitura, confere o nome e organiza o material em `docs/input/` e `docs/design/` sem tocar
@@ -112,7 +127,7 @@ Git, Python 3 (com `python -m pip install -r requirements.txt`) e Node.js são o
 | `bks-go-solutions` | Soluções Go: API REST, worker, consumer, CLI e SDK — padrão direto ou TXC (Transaction Context) quando o projeto declara `txc`, por executor tipado; erro idiomático no lugar de `Result[T]` |
 | `bks-team` | Protocolo do Gerente: conduz os ritos da equipe, chama cada agente em invocação separada, numera as opções e para antes de gerar artefato |
 | `bks-create-plan-tasks` | Decomposição de qualquer trabalho em tasks atomicas otimizadas para consumo de tokens |
-| `bks-tests` | Cobertura de testes em solution .NET: projeto xUnit único em `src/`, 90%+ em linhas, branches e métodos, conformidade SonarQube |
+| `bks-tests` | Testes do código entregue em qualquer stack; em solution .NET, projeto xUnit único em `tests/`, cobertura em OpenCover e o quality gate do SonarQube no pipeline |
 | `bks-standards` | Padrões de engenharia BKS: premissas de codificação, dependências .NET e Go, calisthenics, politica de comentario, SEDA e TCP |
 | `bks-arch` | Notação BKS de diagramas: paleta da marca, semantica de cor por tipo de no, convenção de linha — emite para Mermaid, archify, C4 ou TOGAF |
 | `api-design` | Contrato de endpoint: semantica HTTP, versionamento, erro, paginação, idempotência |
@@ -148,15 +163,16 @@ campo, as skills geram o padrão direto (entrada → serviço → porta de saíd
 | `/bkhar:library` | Biblioteca do projeto: catálogo `docs/library/LIBRARY.md`, dashboard `docs/library/site/index.html`, aviso de arquitetura defasada e exportação para `knowledge/` do vault |
 | `/bkhar:refine` | Refinamento: a equipe pergunta antes; o `architect` escreve a especificação e o `tester`, os cenários |
 | `/bkhar:tasks` | Com FEAT e TEST aprovados, o `architect` decompõe a feature em `specs/tasks/TASK-[feature].md`, uma task por peça, cada uma com a classe de risco (`ferramenta`, `produto`, `sensivel`), no formato do `/bkhar:loop` |
-| `/bkhar:loop` | O rito segue a classe da task. Em `sensivel`, LOOP-4: o `tester` escreve o teste que falha, o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários na tentativa; máximo 4 tentativas. Em `ferramenta`, implementação direta com teste de fumaça e linter, fechada pelo `recovery.py smoke`. Com `--wave N`, no modo `autonomous`, roda a onda do grafo com até 4 tasks em paralelo, cada uma em worktree |
+| `/bkhar:loop` | O rito segue a classe da task. Em `sensivel`, LOOP-4: o `tester` escreve o teste que falha, o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários na tentativa; máximo 4 tentativas. Em `ferramenta`, implementação direta sem arquivo de teste: linter e uma execução da peça, fechada pelo `recovery.py smoke`. Com `--wave N`, no modo `autonomous`, roda a onda do grafo com até 4 tasks em paralelo, cada uma em worktree |
 | `/bkhar:review` | Revisão pelo painel da classe, cada revisor em invocação separada: nenhum em `ferramenta`; um revisor em `produto`, mais `security` em área sensível ou diff de adapter de entrada ou de banco; `tester`, `quality` e `security` em `sensivel`. Sugestão vai para o backlog `fix-N` |
 | `/bkhar:maintainability` | Inventaria `app/`, gera um parecer de manutenibilidade por aplicação em `outputs/maintainability/` e a fundamentação do projeto em `outputs/references/` |
 | `/bkhar:ask` | Pergunta direta a um agente da equipe, com resposta que cita a fonte |
 | `/bkhar:panel` | Painel: 2 ou 3 agentes respondem sem ver os outros; você escolhe e o `scribe` registra a decisão |
 | `/bkhar:retro` | Retrospectiva do aprendizado: você promove cada proposta candidata a regra do projeto, do vault ou do kit, ou a rejeita |
 | `/bkhar:harvest` | Na raiz do vault: indexa por script os ADRs e o `LEARNINGS.md` de `repos/` e consolida por tema em `knowledge/wiki/experiencia/` |
-| `/bkhar:save` | Roteia o resultado da sessão pela regra dos dois lugares |
-| `/bkhar:status` | Estado da execução em ondas: tasks por onda, o que está liberado, bloqueios e suposições abertas; só lê |
+| `/bkhar:save` | Roteia o resultado da sessão pela regra dos dois lugares; numa linha paralela, o que iria a compartilhado vai para o `DELIVERY.md` da linha |
+| `/bkhar:lane` | Linhas paralelas: na raiz, abre a linha em worktree, reserva números, recebe uma entrega por vez e fecha; na linha, atualiza, trava recurso, entrega o pacote e confirma |
+| `/bkhar:status` | Estado da execução em ondas: tasks por onda, o que está liberado, bloqueios, suposições abertas e as linhas paralelas com a fila e as travas; só lê |
 | `/bkhar:audit` | Deriva de coerência: no kit, registro de regras e parâmetros entre guia e sensor; no projeto, cópia dos guardas, CI e `STATUS.md`. Com `--deep [tema]`, o `quality` procura contradição de sentido entre guias e cada achado vira proposta para você decidir; só lê |
 | `/bkhar:mode` | Troca o modo de condução (`collaborative` ou `autonomous`): roda a checagem de prontidão, grava ADR e altera o `.bks-profile.json` |
 | `/bkhar:maestri` | Liga, desliga e confere a integração com o Maestri: grava o bloco `maestri` do `.bks-profile.json`, valida os terminais da equipe e do executor `ops` e diz o que criar quando falta |
@@ -448,10 +464,10 @@ O mesmo comando retoma depois de uma queda, do último ponto seguro. São no má
 task; no terceiro bloqueio, a task volta ao `/bkhar:refine`. O estado da task fica visível com
 `python scripts/recovery.py show . --task T-NNN`.
 
-Task da classe `ferramenta` não tem portão RED nem tentativas: o `begin --class ferramenta` abre a
-branch já na fumaça, e o `recovery.py smoke --cmd "<linter> && <fumaça>"` roda o comando, mede o
-tempo e transforma a fumaça verde no commit `smoke(T-NNN)`. Ele recusa teste com nome de task ou
-com mais de 1,5 vez as linhas da peça, e interrompe a fumaça acima de 120 segundos. Sem `--class`,
+Task da classe `ferramenta` não tem portão RED, tentativas nem arquivo de teste: o `begin --class
+ferramenta` abre a branch já na fumaça, e o `recovery.py smoke --cmd "<linter> && <execução da
+peça>"` roda o comando, mede o tempo e transforma o verde no commit `smoke(T-NNN)`. Ele recusa
+arquivo de teste novo e teste com nome de task, e interrompe a execução acima de 120 segundos. Sem `--class`,
 a task é `produto`. Em qualquer classe, o teste leva o nome da peça que prova, e o portão red
 recusa teste com nome de task.
 

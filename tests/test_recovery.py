@@ -344,7 +344,6 @@ def test_tool_class():
     check('bloqueio por tentativas é recusado', refused(rec.block, repo, TID, 'G1', 'e', 'q'))
     check('smoke sem comando é recusado', refused(rec.smoke, repo, TID, ''))
     write(repo, 'scripts/lab.sh', 'echo um\necho dois\n')
-    write(repo, 'tests/lab/lab.test.sh', 'bash scripts/lab.sh\n')
     rec.smoke(repo, TID, py('import sys; sys.exit(1)'))
     st = rec.get(repo, TID)
     check('fumaça vermelha não commita', st['phase'] == 'smoke' and 'smoke' not in st['gates']
@@ -357,32 +356,39 @@ def test_tool_class():
     check('fumaça verde vira commit do portão smoke',
           git(repo, 'log', '-1', '--format=%s').startswith('smoke(T-003)')
           and st['gates']['smoke'] == git(repo, 'rev-parse', 'HEAD'), st)
-    check('placar medido pelo script: tempo e linhas',
-          st['smoke']['passed'] and ' s; teste 1 linhas para peça de 2' in st['smoke']['score'], st['smoke'])
+    check('placar medido pelo script: tempo e linhas da peça',
+          st['smoke']['passed'] and ' s; peça de 2 linhas' in st['smoke']['score'], st['smoke'])
     rec.integrate(repo, TID)
     check('integra sem portão red nem review', rec.get(repo, TID)['status'] == 'done')
     cleanup(repo)
 
 
 def test_smoke_sensor():
-    print('\nsensor da fumaça: nome, tamanho e tempo do teste')
+    print('\nsensor da fumaça: sem arquivo de teste novo, tempo')
     repo = repo_on_feature()
+    write(repo, 'tests/lab/restore.test.sh', 'bash scripts/restore.sh\n')
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-q', '-m', 'teste antigo')
     rec.begin(repo, TID, cls='ferramenta')
     write(repo, 'scripts/restore.sh', 'pg_dump\npg_restore\n')
     write(repo, 'tests/lab/T-027.sh', 'bash scripts/restore.sh\n')
     msg = refused(rec.smoke, repo, TID, py('print(1)'))
     check('teste com nome de task é recusado', msg and 'T-027.sh' in msg, msg)
     os.remove(os.path.join(repo, 'tests', 'lab', 'T-027.sh'))
-    write(repo, 'tests/lab/restore.test.sh', ''.join('check %d\n' % i for i in range(10)))
+    write(repo, 'tests/lab/restore-check.test.sh', 'bash scripts/restore.sh\n')
     msg = refused(rec.smoke, repo, TID, py('print(1)'))
-    check('teste maior que 1,5 vez a peça é recusado', msg and '10 linhas para peça de 2' in msg, msg)
-    write(repo, 'tests/lab/restore.test.sh', 'bash scripts/restore.sh\n')
+    check('arquivo de teste novo é recusado', msg and 'arquivo de teste novo' in msg
+          and 'restore-check.test.sh' in msg, msg)
+    os.remove(os.path.join(repo, 'tests', 'lab', 'restore-check.test.sh'))
+    write(repo, 'tests/lab/restore.test.sh', 'bash scripts/restore.sh --dry-run\n')
     write(repo, 'docs/restore.md', ''.join('linha %d\n' % i for i in range(50)))
     rec.smoke(repo, TID, py('import time; time.sleep(3)'), limit=1)
     st = rec.get(repo, TID)
+    check('teste que já existia pode mudar', 'smoke' in st, st)
     check('fumaça acima do teto falha e diz o teto', not st['smoke']['passed']
           and 'estourou o teto' in st['smoke']['score'] and st['phase'] == 'smoke', st['smoke'])
-    check('documentação não entra na conta da peça', 'peça de 2' in st['smoke']['score'], st['smoke'])
+    check('documentação e teste não entram na conta da peça', 'peça de 2 linhas' in st['smoke']['score'],
+          st['smoke'])
     cleanup(repo)
 
 

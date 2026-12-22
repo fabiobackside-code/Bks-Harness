@@ -14,11 +14,7 @@ using [SolutionName].Tests.Shared.Fixtures;
 
 namespace [SolutionName].Tests.Unit.[SubNamespace];
 
-/// <summary>
-/// Testes unitários para [ClassName].
-/// Cobertura de cenários: sucesso, falha, edge cases.
-/// Meta de cobertura: 90%+
-/// </summary>
+/// <summary>Regras de negócio de [ClassName], um teste por cenário do TEST.</summary>
 public class [ClassName]Tests
 {
     // Fixtures e Mocks
@@ -123,11 +119,7 @@ using [SolutionName].Tests.Shared.Fixtures;
 
 namespace [SolutionName].Tests.Integration.API;
 
-/// <summary>
-/// Testes de integração para [Endpoint/Feature].
-/// Testa fluxo completo incluindo banco de dados, autenticação, etc.
-/// Meta de cobertura: 90%+
-/// </summary>
+/// <summary>[Endpoint/Feature] de ponta a ponta, contra o banco em container.</summary>
 [Collection("IntegrationTests")]
 public class [Feature]IntegrationTests : IClassFixture<CustomWebApplicationFactory>
 {

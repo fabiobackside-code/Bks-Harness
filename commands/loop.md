@@ -28,14 +28,14 @@ privilégio mínimo, recusa antes de gravar.
 ## Classe ferramenta
 
   1. recovery.py begin --class ferramenta  -> cria a task/T-00X, já na fase de fumaça.
-  2. Chamar o `developer` com a TASK: ele implementa a peça e o teste de fumaça dela, com o nome
-     da peça, do tamanho dela (proporção perto de 1:1), rodando em menos de 2 minutos.
+  2. Chamar o `developer` com a TASK: ele implementa a peça e diz o comando que a executa uma vez,
+     em menos de 2 minutos, conferindo o efeito no estado final. Sem arquivo de teste.
   3. A peça toca segredo ou apaga dado? Então o `security` revisa antes do passo 4; senão, não há
      revisão.
-  4. recovery.py smoke --cmd "<linter da linguagem> && <teste de fumaça>"  -> cole a saída.
-     O script recusa teste com nome de task ou com mais de 1,5 vez as linhas da peça, roda o
-     comando, interrompe acima de 120 s e decide pelo código de saída. Verde vira o commit
-     `smoke(T-00X)` com o tempo e as linhas; vermelho registra o placar, e o `developer` corrige.
+  4. recovery.py smoke --cmd "<linter da linguagem> && <execução da peça>"  -> cole a saída.
+     O script recusa arquivo de teste novo e teste com nome de task, roda o comando, interrompe
+     acima de 120 s e decide pelo código de saída. Verde vira o commit `smoke(T-00X)` com o tempo
+     e as linhas da peça; vermelho registra o placar, e o `developer` corrige.
   6. recovery.py integrate, marcar a task como concluída, /bkhar:save e PARAR.
 
 Falha que o `developer` não resolve volta ao usuário, com o placar da fumaça: a classe ferramenta
@@ -50,7 +50,8 @@ teste por cenário, com o nome da peça. O passo 0 abaixo é só da classe `sens
 
 GOAL padrão (ajuste por task):
   G1. dotnet build sem erros e sem warnings novos
-  G2. dotnet test 100% verde
+  G2. dotnet test 100% verde, com a cobertura gerada em OpenCover (a porcentagem é do quality
+      gate do SonarQube, no pipeline do pull request, não do loop)
   G3. todos os cenários do TEST-[feature].md cobertos
   G4. código respeita brain/engineering/ do projeto (calisthenics + hexagonal)
 

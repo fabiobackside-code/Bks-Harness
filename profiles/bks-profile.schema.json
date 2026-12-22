@@ -156,6 +156,46 @@
           }
         }
       }
+    },
+    "lanes": {
+      "description": "Opcional. Linhas paralelas do scripts/lanes.py: a raiz escreve nos compartilhados e cada linha entrega um pacote em docs/lanes/<nome>/DELIVERY.md.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "root_branch": { "type": "string", "minLength": 1, "description": "Branch da raiz. Ausente: a branch do checkout principal." },
+        "shared": {
+          "description": "Padrões glob do que só a raiz escreve; pasta/** cobre a pasta inteira. Ausente: STATUS.md, JOURNAL.md, CLAUDE.md, WORKFLOW.md, README.md, LEARNINGS.md, decisions/** e docs/canonical/**.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "reservations": {
+          "description": "Reservas por nome: file (próximo número de arquivo numa pasta), series (próximo número de uma série lida de um arquivo) ou claim (valor exato, recusado se outra linha aberta o tem).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "enum": ["file", "series", "claim"] },
+              "dir": { "type": "string" },
+              "step": { "type": "integer", "minimum": 1 },
+              "ignore": { "type": "array", "items": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 } },
+              "file": { "type": "string" },
+              "pattern": { "type": "string", "description": "Expressão regular com um grupo que captura o número." },
+              "digits": { "type": "integer", "minimum": 2 }
+            }
+          }
+        },
+        "resources": {
+          "description": "Recursos externos com trava nomeada (banco do laboratório, fila), cada um com os objetos que a linha troca.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+        },
+        "sparse_exclude": {
+          "description": "Pastas fora do worktree da linha, por checkout parcial.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
     }
   }
 }

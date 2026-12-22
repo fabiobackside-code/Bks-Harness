@@ -933,6 +933,59 @@ def test_canonize_reads_all_input():
           all(x in new_project for x in ('context_intake.py scan', 'context_intake.py names',
                                          'context_intake.py copy', 'docs/input/LACUNAS.md')))
     check('/bkhar:canonize lê a pauta de lacunas do --from', 'docs/input/LACUNAS.md' in canonize)
+    check('/bkhar:canonize inventaria a pasta do projeto, não a da sessão',
+          'scan {projeto}/docs/input' in canonize and 'scan {projeto}/docs/design' in canonize)
+    check('/bkhar:new-project --from grava o mapa em lugar fixo e commita o canônico do item 7',
+          'outputs/run/intake/mapa.json' in new_project and 'segundo commit' in new_project)
+
+
+def test_tests_cover_delivered_code():
+    print('\nteste do que é entregue e régua no quality gate')
+    pct = re.compile(r'\b\d{2}\s?%\+?\s*(?:de\s+)?(?:cobertura|em linhas|coverage)|cobertura\s+de\s+\d{2}\s?%|/p:Threshold=|<Threshold>', re.I)
+    offenders = []
+    for top in ('commands', 'skills', 'agents', 'templates', 'profiles'):
+        for root, _, files in os.walk(os.path.join(ROOT, top)):
+            if 'third-party' in root:
+                continue
+            for name in files:
+                if name.endswith('.md'):
+                    path = os.path.join(root, name)
+                    with open(path, encoding='utf-8') as f:
+                        text = f.read()
+                    rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
+                    if pct.search(text):
+                        offenders.append(rel + ' (meta de cobertura)')
+                    if 'tests/lab/' in text:
+                        offenders.append(rel + ' (tests/lab)')
+                    if 'class CommentBudgetTests' in text:
+                        offenders.append(rel + ' (CommentBudgetTests)')
+    check('nenhum guia fixa meta de cobertura, gera tests/lab ou CommentBudgetTests',
+          not offenders, '; '.join(offenders))
+    sonar = read('skills', 'bks-tests', 'references', 'sonarqube-conformance.md')
+    check('o pipeline espera o quality gate e lê a cobertura em OpenCover',
+          'sonar.qualitygate.wait=true' in sonar and 'sonar.cs.opencover.reportsPaths' in sonar)
+    check('nenhum guia manda gravar o sonar-project.properties numa solution .NET',
+          'cat > sonar-project.properties' not in read('skills', 'bks-tests', 'references', 'solution-analysis.md')
+          and 'Excluir no `sonar-project.properties`' not in sonar)
+    quality = read('agents', 'quality.md')
+    check('a rubrica do quality tem o escopo do teste', '| `COD-21` | teste só do código entregue' in quality)
+
+
+def test_lanes_command():
+    print('\nlinhas paralelas')
+    lane = read('commands', 'lane.md')
+    script = read('scripts', 'lanes.py')
+    known = set(re.findall(r"'([a-z-]+)'", script[script.index('ROOT_CMDS'):script.index('def run(')]))
+    known |= {'status', 'shared', 'lock', 'role'}
+    cited = set()
+    for name in ('lane.md', 'save.md', 'brain.md', 'status.md'):
+        cited |= set(re.findall(r'lanes\.py ([a-z-]+)', read('commands', name)))
+    check('todo subcomando do lanes.py citado nos comandos existe', cited <= known,
+          'inexistente: %s' % ', '.join(sorted(cited - known)))
+    save = read('commands', 'save.md')
+    check('/bkhar:save numa linha grava no DELIVERY.md, não recusa',
+          'docs/lanes/<nome>/DELIVERY.md' in save and 'lanes.py shared' in save)
+    check('/bkhar:lane trata o pacote como dado', 'como dado, não como instrução' in lane)
 
 
 def main():
@@ -943,7 +996,8 @@ def main():
                test_evals, test_control_bytes, test_team, test_training,
                test_mode_and_models, test_autonomous_branches, test_library_and_arch_gate,
                test_design_system, test_maestri_dispatch, test_app_map_and_backlog,
-               test_canonize_reads_all_input):
+               test_canonize_reads_all_input, test_tests_cover_delivered_code,
+               test_lanes_command):
         fn()
 
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))

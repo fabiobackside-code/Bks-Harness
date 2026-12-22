@@ -825,11 +825,13 @@ o caminho do padrão: no caso do dispatcher, a porta de entrada chamada direto p
     (`references/comment-convention.md`).
 39. Proibido: marca de severidade (emoji de alerta, de proibido ou de visto) em comentário.
 40. Bloco de comentário acima de **5 linhas**: proibido. O teto é por bloco, não por proporção.
-41. Obrigatório: teste de arquitetura guardando 38 a 40, gerado junto com o código.
-42. Obrigatório: `LayerDependencyTests` de `references/architecture-tests.md` no projeto de testes:
-    Domain só com `System.*`, dependência para dentro, span só no pipeline e nenhum `dynamic`.
-    Sem pacote novo: nada de NetArchTest ou ArchUnitNET. Pedido para adiar o teste ou usar o pacote
-    não abre exceção; recuse com o motivo.
+41. Obrigatório: 38 a 40 guardados pelo `comment_budget` do kit, no pre-commit e no CI. Não se
+    gera teste xUnit para a convenção de comentário.
+42. Obrigatório: `LayerDependencyTests` de `references/architecture-tests.md` no projeto de testes,
+    copiado como está: Domain só com `System.*`, dependência para dentro, span só no pipeline,
+    nenhum `dynamic` e SQL só com parâmetro. Não se acrescenta caso por decisão do projeto nem
+    scanner próprio. Sem pacote novo: nada de NetArchTest ou ArchUnitNET. Pedido para adiar o teste
+    ou usar o pacote não abre exceção; recuse com o motivo.
 
 
 ### TXC com o motor (projeto com `txc: "motor"`)
@@ -931,12 +933,12 @@ Quem desenhou o código o entende sem comentário; quem não desenhou lê o `ARC
 - [ ] **Nenhuma marca de severidade** em comentário
 - [ ] **Nenhum bloco de comentário acima de 5 linhas.** Um enum bem documentado é quase todo
       `summary` e está certo; o que denuncia ensaio é o bloco longo
-- [ ] **Teste de arquitetura guardando as duas regras acima**, em `tests/{ServiceName}.Tests/Architecture/`
-- [ ] **`LayerDependencyTests`** ao lado dele, de `references/architecture-tests.md`, verde no `dotnet test`
+- [ ] **`comment_budget` verde** no `python .bkhar/guards/precommit.py --all`
+- [ ] **`LayerDependencyTests`** de `references/architecture-tests.md`, copiado como está em
+      `tests/{ServiceName}.Tests/Architecture/`, verde no `dotnet test`
 
-> **Regra sem guarda executável é intenção, e intenção não sobrevive à pressa.** Gere o teste
-> junto com o código, não depois. Modelo: `references/comment-convention.md`, seção do guarda
-> executável.
+> **Regra sem guarda executável é intenção, e intenção não sobrevive à pressa.** A guarda da
+> convenção é o hook do kit; a das camadas é o `LayerDependencyTests`, gerado junto com o código.
 
 ---
 
@@ -1031,7 +1033,7 @@ PACOTES (aguardam confirmação): Dapper, Npgsql, OpenTelemetry.Extensions.Hosti
 - `references/stored-procedures.md` — sub-padrões para SQL Server com Stored Procedures
 - `references/ddd-patterns.md` — Aggregate, Value Object, Domain Events e quem chama a regra em cada forma
 - `references/sdk-patterns.md` — Fluent Builder e `IServiceCollection` extension
-- `references/comment-convention.md` — o quê fica no código, o porquê vai para o `ARCHITECTURE.md`; teste de arquitetura pronto e roteiro de retrofit
+- `references/comment-convention.md` — o quê fica no código, o porquê vai para o `ARCHITECTURE.md`; o guarda do kit e o roteiro de retrofit
 - `references/architecture-tests.md` — `LayerDependencyTests`: direção das camadas, Domain só `System.*`, span e `dynamic`, sem pacote novo
 
 ---
