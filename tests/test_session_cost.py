@@ -3,8 +3,11 @@
 Uso: python tests/test_session_cost.py
 """
 import importlib.util
+import json
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -54,10 +57,41 @@ def test_current_models_priced():
               str(p))
 
 
+def _notif(aid, uid, tokens):
+    tag = '<tool-use-id>%s</tool-use-id>' % uid if uid else ''
+    return {'type': 'user', 'message': {'content': '<task-notification><task-id>%s</task-id>%s'
+                                                   '<subagent_tokens>%d</subagent_tokens></task-notification>'
+                                                   % (aid, tag, tokens)}}
+
+
+def test_subagents():
+    print('\nconsumo por subagente')
+    root = tempfile.mkdtemp()
+    try:
+        os.makedirs(os.path.join(root, 'antiga', 'subagents'))
+        with open(os.path.join(root, 'antiga', 'subagents', 'agent-agB.meta.json'), 'w', encoding='utf-8') as fh:
+            json.dump({'agentType': 'bkhar:tester', 'toolUseId': 'perdida'}, fh)
+        call = {'message': {'content': [{'type': 'tool_use', 'id': 'c1', 'name': 'Agent',
+                                         'input': {'subagent_type': 'bkhar:developer'}}]}}
+        recs = [call, _notif('agA', 'c1', 100), _notif('agA', 'c1', 100), _notif('agA', None, 130),
+                _notif('agB', 'outra', 40)]
+        path = os.path.join(root, 'nova.jsonl')
+        with open(path, 'w', encoding='utf-8') as fh:
+            fh.write('\n'.join(json.dumps(r) for r in recs) + '\n')
+        got = {k[0]: v for k, v in session_cost.parse_subagents(path).items()}
+        check('notificação repetida e acumulada: vale o maior valor', got['bkhar:developer']['tokens'] == 130, got)
+        check('agente retomado conta como uma invocação', got['bkhar:developer']['invocacoes'] == 1, got)
+        check('papel pelo meta.json de outra sessão', got.get('bkhar:tester', {}).get('tokens') == 40, got)
+        check('nenhum desconhecido', 'desconhecido' not in got, got)
+    finally:
+        shutil.rmtree(root)
+
+
 def main():
     print('testes do session_cost.py')
     test_projects_dir()
     test_current_models_priced()
+    test_subagents()
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))
     return 1 if failures else 0
 

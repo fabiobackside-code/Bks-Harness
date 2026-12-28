@@ -12,99 +12,86 @@
 **{{perfil}}** — {{docs · fullstack · frontend · backend · component · infra · data ·
 legacy-docs · reengineering}}
 
-O perfil está em `.bks-profile.json` e determina quais fases se aplicam. As fases que o perfil
-não usa não aparecem abaixo.
+O perfil está em `.bks-profile.json` e determina quais fases se aplicam. O modo de condução
+(`collaborative` ou `autonomous`) também; troque com `/bkhar:mode`.
 
 ---
 
 ## Ciclo
 
-### 1 · Entrada de material
+São três aprovações do projeto inteiro: o BRIEF, cada feature e o fim de cada onda.
 
-`/bkhar:note <assunto>` — material bruto vai para `docs/input/notas/`. Nota viva: cresce ao longo dos
-dias, com seção `## Estado em AAAA-MM-DD`. Nunca decisão fechada.
+### 1 · Material
 
-Material de terceiros (artigo, entrevista, norma) vai para `docs/input/research/` à mão.
+O material do cliente entra em `docs/input/` (pelo `/bkhar:new-project --from`, ou à mão). Telas
+e marca vão para `docs/design/`. Subpasta só quando o material pedir.
 
-### 2 · Consolidação
+`/bkhar:note <assunto>` — opcional: nota viva em `docs/input/notas/`, que cresce ao longo dos dias.
+Nunca é decisão fechada.
 
-`/bkhar:canonize` — lê `docs/input/` e `docs/design/` e escreve `docs/canonical/CONTEXT.md`. É a fonte
-única a partir daqui; o material bruto deixa de ser lido pelos comandos seguintes.
+### 2 · BRIEF
 
-Rode quando as notas pararem de mudar, não antes.
+`/bkhar:shape` — lê o material e grava `docs/BRIEF.md`: contexto, escopo com critérios de aceite,
+fases, arquitetura, suposições e até cinco perguntas. Aprovado uma vez, é a verdade do projeto e
+substitui PRD, plano e arquitetura separados.
 
-O comando é re-executável e versionado: a cada rodada a versão anterior vai para `docs/history/`
-e o `CONTEXT.md` novo abre com o que mudou. Depois da fase 5, ele passa a ler também `specs/` e
-`decisions/` — spec aprovada e ADR fechado são a parte mais atual do que o projeto decidiu, e o
-canônico que os ignora alimenta o `/bkhar:prd` seguinte com informação vencida.
+`/bkhar:canonize` — opcional: quando o material é grande, contraditório ou legado, consolida antes
+um `docs/CONTEXT.md`, que o shape passa a ler. Rodar de novo deixa o BRIEF defasado; o
+`/bkhar:shape --update` o põe em dia.
 
-### 3 · Produto
+`/bkhar:arch` — opcional: modelos de arquitetura que não cabem no BRIEF, em
+`docs/library/architecture/`.
 
-`/bkhar:prd` — do `CONTEXT.md` sai o PRD. O que o produto é, para quem, e o que conta como pronto.
+### 3 · Feature
 
-### 4 · Plano e arquitetura
+`/bkhar:feature <nome>` — grava `specs/features/<nome>.md` de uma vez: a FEAT, os cenários com o
+critério de origem e as tasks, uma por peça, com a dependência entre elas. Uma aprovação por
+feature. A primeira feature é o esqueleto que sobe o projeto de ponta a ponta.
 
-`/bkhar:plan` — do PRD aprovado sai o plano macro `outputs/PLAN-{{projeto}}.md` e o grafo de tasks.
+### 4 · Implementação
 
-`/bkhar:arch` — com o plano aprovado, elabora a arquitetura: o índice
-`docs/library/architecture/ARCH-{{projeto}}.md` e um modelo por arquivo em
-`docs/library/architecture/models/` (C4, dados, sequências, fronteiras sensíveis, implantação),
-desenhados pela notação BKS no renderer do `.bks-profile.json`. Atualiza o `README.md`.
+`/bkhar:loop --wave next` — roda a próxima onda: as tasks sem dependência pendente, em paralelo.
+Cada task segue o LOOP-4, no máximo quatro tentativas contra goals verificáveis (build limpo,
+testes verdes, cenários cobertos). Na task sensível, o RED vem antes do código.
 
-É portão: nenhuma FEAT começa sem o ARCH e os modelos em `status: aprovado`, nos dois modos. Os
-modelos são vivos: ADR, contrato ou plano mais novo que um modelo o deixa defasado, e o
-`/bkhar:arch --update` refaz só o que ficou para trás.
+`/bkhar:loop T-NNN` — uma task só. `/bkhar:status` mostra a onda em curso.
 
-### 5 · Especificação
-
-`/bkhar:refine` (ou `/bkhar:spec`, sem rito) — gera `specs/features/FEAT-*.md` apoiada nos modelos
-aprovados. Depois de aprovado, `specs/tests/TEST-*.md`. Depois de aprovado, `/bkhar:tasks` gera
-`specs/tasks/TASK-*.md`, uma task por peça.
-
-Não pule a aprovação entre os três. Spec aprovada sem teste vira código sem critério.
-
-### 6 · Implementação
-
-`/bkhar:loop` — implementa uma task sob LOOP-4: no máximo quatro tentativas contra goals verificáveis
-(build limpo, testes verdes, cenários da `TEST` cobertos).
-
-### 7 · Revisão
+### 5 · Revisão
 
 `/bkhar:review` — revisão independente, read-only, em invocação separada. Quem escreveu não revisa a
 própria segurança.
 
-### 8 · Fechamento
+### 6 · Fechamento
 
 `/bkhar:save` — roteia o resultado da sessão:
 
 | O que | Para onde |
 |---|---|
 | Decisão de arquitetura ou stack | `decisions/ADR-NNN.md` |
-| Spec nova ou alterada | `specs/` |
+| Feature nova ou alterada | `specs/features/` |
 | Onde o projeto parou | `STATUS.md` |
 | Marco da sessão | `JOURNAL.md` |
-| Entregável | `outputs/` |
-| Catálogo e dashboard da biblioteca | `docs/library/LIBRARY.md`, `docs/library/site/index.html` |
+| Defeito resolvido, com evidência | `LEARNINGS.md` |
+| Experiência que vale para outros projetos | `inbox/proposals/`, promovida pelo `/bkhar:retro` |
+| Catálogo, dashboard e métricas | `outputs/` — gerados, nunca editados à mão |
 
-O `/bkhar:save` regera o catálogo e o dashboard e avisa quando um modelo da arquitetura está
-defasado. `/bkhar:library export` leva a biblioteca para `knowledge/` do vault, quando o perfil tem
-`library.export`.
-
-Antes de fechar o `STATUS.md`, o `/bkhar:save` compara a data do `CONTEXT.md` com a de `specs/` e
-`decisions/`. Se o canônico ficou para trás, a pendência entra na seção do que trava — quem
-destrava é o `/bkhar:canonize`, na fase 2, numa sessão que possa responder às perguntas que ele levanta.
-É aqui que o ciclo deixa de ser linear.
+O `/bkhar:save` avisa quando o BRIEF ficou para trás de um ADR ou do CONTEXT. Quem destrava é o
+`/bkhar:shape --update`, numa sessão que possa responder às perguntas que ele levanta.
 
 ---
 
-## Onde o conhecimento vive
+## Onde as coisas estão
 
 | Pasta | O que entra |
 |---|---|
-| `brain/domain/` | o que o produto **é** — regra de negócio, método, normativo |
-| `brain/engineering/` | como se constrói **aqui** — padrão técnico, skill local |
+| `docs/` | `BRIEF.md`, `ARCHITECTURE.md`, `CONTEXT.md` quando existe, `input/` e `design/` |
+| `decisions/` | ADRs; decisão revertida ganha status, não é apagada |
+| `specs/features/` | uma feature por arquivo, com cenários e tasks dentro |
+| `brain/` | conhecimento do projeto: regra de negócio, padrão técnico local |
+| `app/` | o código |
+| `outputs/` | só o que é gerado |
 
-Skill em `brain/engineering/` sobrescreve a equivalente do kit para este projeto.
+Versão antiga não fica na árvore: quem guarda o histórico é o git.
 
 ---
 

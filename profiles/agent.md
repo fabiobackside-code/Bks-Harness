@@ -43,9 +43,9 @@ fluxo e o prompt do agente são `produto`. Scripts de carga e de ambiente são `
 | Fase | Produz |
 |---|---|
 | entrada | `docs/input/` |
-| consolidação | `docs/canonical/CONTEXT.md` |
-| produto | `docs/canonical/PRD-{projeto}.md` — o problema e o resultado que o agente entrega |
-| ficha | `docs/canonical/AGENTE-{projeto}.md` — objetivo, persona, ferramentas, limites |
+| consolidação | `docs/CONTEXT.md` |
+| produto | `docs/PRD-{projeto}.md` — o problema e o resultado que o agente entrega |
+| ficha | `docs/AGENTE-{projeto}.md` — objetivo, persona, ferramentas, limites |
 | arquitetura | `docs/library/architecture/ARCH-{projeto}.md` + `models/` — o `agent_runtime` e os componentes |
 | especificação | `specs/features/` (comportamento), `specs/tests/` (casos de eval), `specs/tasks/` |
 | implementação | `app/` — o workflow do `n8n` em JSON ou o código do serviço |

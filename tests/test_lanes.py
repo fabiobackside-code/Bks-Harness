@@ -86,6 +86,12 @@ def test_role():
         lanes.main(['status'], cwd=repo)
         check('status num repositório sem linhas não cria estado',
               not os.path.exists(os.path.join(repo, '.git', lanes.STATE_DIR)))
+        default = lanes.Lanes(repo)
+        moved = ('docs/BRIEF.md', 'docs/CONTEXT.md', 'docs/ARCHITECTURE.md', 'docs/PRD-p.md', 'docs/AGENTE-p.md',
+                 'docs/canonical/PRD-p.md')
+        check('padrão protege o que a 4.0.0 tirou de docs/canonical', all(default.is_shared(p) for p in moved),
+              [p for p in moved if not default.is_shared(p)])
+        check('padrão não protege material de docs/input', not default.is_shared('docs/input/visao.md'))
     finally:
         shutil.rmtree(base, ignore_errors=True)
 

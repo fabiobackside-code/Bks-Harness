@@ -52,7 +52,7 @@ ARCH_DIR = 'docs/library/architecture'
 
 
 def project():
-    root = os.path.join(tempfile.mkdtemp(), 'proj')
+    root = os.path.join(tempfile.mkdtemp(), 'repos', 'private', 'proj')
     write(root, '.bks-profile.json', json.dumps({
         'profile': 'backend', 'category': 'private', 'axes': {'rigor': 'poc'},
         'stack': {'backend': '.NET 10'}, 'library': {'export': 'knowledge/wiki/projetos/{projeto}'}}))
@@ -76,8 +76,12 @@ def project():
     return root
 
 
+def base(root):
+    return os.path.dirname(os.path.dirname(os.path.dirname(root)))
+
+
 def vault_for(root):
-    vault = os.path.dirname(root)
+    vault = base(root)
     write(vault, 'knowledge/wiki/index.md', '# Wiki Index\n\n## Foundations\n| Page | Summary | Tags | Status |\n'
                                             '|------|---------|------|--------|\n')
     write(vault, 'knowledge/wiki/log.md', '# Log\n')
@@ -94,6 +98,13 @@ def test_catalog():
               {'docs/canonical/CONTEXT.md', 'docs/canonical/PRD-p.md', 'outputs/PLAN-p.md'},
               sections.get('Canônicos'))
         check('arquitetura traz índice e modelo', len(sections['Arquitetura']) == 2)
+        check('sem seção de histórico: o git guarda as versões', 'Histórico' not in sections)
+        write(root, 'docs/CONTEXT.md', doc('revisado', '2026-11-05', 'Contexto novo'))
+        write(root, 'docs/BRIEF.md', doc('aprovado', '2026-11-05', 'BRIEF do p'))
+        names = {e['path'] for e in dict(library.catalog(root))['Canônicos']}
+        check('canônicos trazem o BRIEF e o CONTEXT de docs/', {'docs/BRIEF.md', 'docs/CONTEXT.md'} <= names, names)
+        os.remove(os.path.join(root, 'docs', 'CONTEXT.md'))
+        os.remove(os.path.join(root, 'docs', 'BRIEF.md'))
         check('título vem do primeiro cabeçalho',
               any(e['title'] == 'C4 contexto' for e in sections['Arquitetura']))
         check('decisão sem frontmatter tem data do corpo',
@@ -101,13 +112,13 @@ def test_catalog():
         check('ilustração entra no catálogo',
               any(e['path'] == 'docs/input/assets/logo.png' for e in sections['Ilustrações']))
         library.index(root)
-        text = read(root, 'docs/library/LIBRARY.md')
+        text = read(root, 'outputs/library/LIBRARY.md')
         check('LIBRARY.md lista o PRD com status', 'PRD-p.md' in text and 'aprovado' in text)
         check('index --check passa logo depois de gerar', library.index(root, check=True) == 0)
         write(root, 'specs/contracts/api.md', doc('rascunho', '2026-11-04', 'Contrato da API'))
         check('index --check falha com artefato novo', library.index(root, check=True) == 1)
     finally:
-        shutil.rmtree(os.path.dirname(root))
+        shutil.rmtree(base(root))
 
 
 def test_stale():
@@ -140,7 +151,7 @@ def test_stale():
         shutil.rmtree(os.path.dirname(root3))
         check('stale sai 0 sem defasagem', library.main(['stale', project()]) == 0)
     finally:
-        shutil.rmtree(os.path.dirname(root))
+        shutil.rmtree(base(root))
 
 
 def test_build():
@@ -148,19 +159,19 @@ def test_build():
     root = project()
     try:
         library.build(root)
-        html = read(root, 'docs/library/site/index.html')
+        html = read(root, 'outputs/library/index.html')
         check('mostra a frase de estado', 'O projeto está no desenho.' in html)
         check('Mermaid vira bloco renderizável', '<pre class="mermaid">' in html)
         check('Mermaid com versão fixa', library.MERMAID in html and library.MERMAID_VERSION.count('.') == 2)
         check('linha do tempo traz o JOURNAL', 'PRD aprovado' in html)
         check('síntese da FEAT traz o primeiro parágrafo', 'senha forte' in html)
-        check('ilustração aponta para o arquivo do repositório', '../../../docs/input/assets/logo.png' in html)
+        check('ilustração aponta para o arquivo do repositório', '../../docs/input/assets/logo.png' in html and '../../../docs' not in html)
         check('frontmatter não vaza no HTML', 'atualizado: 2026' not in html)
         check('build --check passa logo depois de gerar', library.build(root, check=True) == 0)
         write(root, 'decisions/ADR-002-cache.md', '# ADR-002 — Cache\n\n> Status: aceito · 2026-11-05\n')
         check('build --check falha com decisão nova', library.build(root, check=True) == 1)
     finally:
-        shutil.rmtree(os.path.dirname(root))
+        shutil.rmtree(base(root))
 
 
 def test_export():
@@ -196,6 +207,13 @@ def test_export():
         check('dado sensível recusa a exportação', bool(r['problems']), r)
         check('recusa não escreve a página',
               not os.path.isfile(os.path.join(vault, dest, 'contratos', 'banco.md')))
+
+        client = os.path.join(vault, 'repos', 'w3', 'cliente')
+        shutil.copytree(root, client)
+        r = library.export(client, vault, '2026-11-07')
+        check('projeto de categoria que não sai do projeto não exporta',
+              r['code'] == 1 and 'recusada' in r['problems'][0]
+              and not os.path.isdir(os.path.join(vault, 'knowledge', 'wiki', 'projetos', 'cliente')), r)
 
         write(root, '.bks-profile.json', json.dumps({'profile': 'backend', 'stack': {}}))
         check('sem library.export sai 2', library.main(['export', root, '--vault', vault]) == 2)

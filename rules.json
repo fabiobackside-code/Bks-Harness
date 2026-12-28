@@ -1121,6 +1121,177 @@
       "secao": "Verificação",
       "sensores": [],
       "motivo": "o eval custa crédito; o delta é exigido no processo de mudança de skill"
+    },
+    {
+      "id": "PRC-16",
+      "regra": "Antes de perguntar ao usuário, o rito consulta o projeto, o vault, os irmãos e as skills; o que tem fonte vira suposição, e a pergunta fica para o irreversível sem fonte, até cinco por rodada",
+      "alvo": "processo",
+      "fonte": "docs/ARCHITECTURE.md",
+      "secao": "O rito consulta o segundo cérebro antes de perguntar",
+      "sensores": [
+        {
+          "tipo": "computacional",
+          "onde": "scripts/recall.py",
+          "teste": "tests/test_recall.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        },
+        {
+          "tipo": "computacional",
+          "onde": "tests/test_structure.py",
+          "camadas": [
+            "suite",
+            "ci"
+          ],
+          "forca": "indireto"
+        }
+      ]
+    },
+    {
+      "id": "PRC-17",
+      "regra": "Projeto novo parte de um BRIEF aprovado uma vez, com suposição de fonte e cenário e até cinco perguntas; o BRIEF é portão no lugar de PRD, PLAN e ARCH, e fica defasado por versão do CONTEXT ou ADR novo",
+      "alvo": "processo",
+      "fonte": "docs/ARCHITECTURE.md",
+      "secao": "Um documento de partida, aprovado uma vez, no lugar da cadeia de quatro",
+      "sensores": [
+        {
+          "tipo": "computacional",
+          "onde": "scripts/brief.py",
+          "teste": "tests/test_brief.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        },
+        {
+          "tipo": "computacional",
+          "onde": "scripts/readiness.py",
+          "teste": "tests/test_readiness.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        },
+        {
+          "tipo": "computacional",
+          "onde": "tests/test_structure.py",
+          "camadas": [
+            "suite",
+            "ci"
+          ],
+          "forca": "indireto"
+        }
+      ]
+    },
+    {
+      "id": "PRC-18",
+      "regra": "A feature sai num arquivo só, com um portão; todo cenário tem critério de origem, toda peça tem consumidor, e a primeira feature do projeto é o esqueleto que anda de ponta a ponta",
+      "alvo": "processo",
+      "fonte": "docs/ARCHITECTURE.md",
+      "secao": "A feature sai de uma vez, num arquivo, e a primeira é o esqueleto",
+      "sensores": [
+        {
+          "tipo": "computacional",
+          "onde": "scripts/feature.py",
+          "teste": "tests/test_feature.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        },
+        {
+          "tipo": "computacional",
+          "onde": "tests/test_structure.py",
+          "camadas": [
+            "suite",
+            "ci"
+          ],
+          "forca": "indireto"
+        }
+      ]
+    },
+    {
+      "id": "PRC-19",
+      "regra": "A onda roda nos dois modos, com três portões no collaborative; o grafo sai da feature quando não há GRAPH, e todo consumo medido tem papel, sem notificação contada duas vezes",
+      "alvo": "processo",
+      "fonte": "docs/ARCHITECTURE.md",
+      "secao": "A onda roda nos dois modos, e todo consumo tem papel",
+      "sensores": [
+        {
+          "tipo": "computacional",
+          "onde": "scripts/wave_graph.py",
+          "teste": "tests/test_wave_graph.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        },
+        {
+          "tipo": "computacional",
+          "onde": "scripts/metrics.py",
+          "teste": "tests/test_metrics.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        }
+      ]
+    },
+    {
+      "id": "PRC-20",
+      "regra": "Experiência de projeto volta ao vault com a evidência do tipo (sucesso, caso, conceito, revertida), passa pelo retro e pelo harvest e é citada pelo recall na camada experiencia; o caso que desmente vira ressalva, não apaga a linha",
+      "alvo": "processo",
+      "fonte": "docs/ARCHITECTURE.md",
+      "secao": "A experiência volta ao vault com evidência, e a próxima consulta a cita",
+      "sensores": [
+        {
+          "tipo": "computacional",
+          "onde": "scripts/learning.py",
+          "teste": "tests/test_experience.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        },
+        {
+          "tipo": "computacional",
+          "onde": "scripts/recall.py",
+          "teste": "tests/test_experience.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        }
+      ]
+    },
+    {
+      "id": "PRC-21",
+      "regra": "O harness fica congelado enquanto uma onda roda: o run_state grava a impressão do harness no init e recusa task nova quando ela muda; a versão nova entra no init da onda seguinte",
+      "alvo": "processo",
+      "fonte": "docs/ARCHITECTURE.md",
+      "secao": "O harness fica congelado enquanto uma onda roda",
+      "sensores": [
+        {
+          "tipo": "computacional",
+          "onde": "scripts/run_state.py",
+          "teste": "tests/test_run_state.py",
+          "camadas": [
+            "script",
+            "ci"
+          ],
+          "forca": "direto"
+        }
+      ]
     }
   ]
 }

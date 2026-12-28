@@ -54,7 +54,8 @@ sensor computacional, como o teto de comentário, fica fora da rubrica: quem a c
 - `skills/bks-standards/SKILL.md` e `{repo}/brain/engineering/`.
 - `skills/bks-team/references/code-review-checklist.md` e
   `skills/bks-team/references/code-review-anti-patterns.md`.
-- `TEST-*.md` da feature, para saber o que cada teste deveria provar.
+- os cenários da feature (`## Cenários` de `specs/features/<nome>.md`, ou o `TEST-*.md`), para saber
+  o que cada teste deveria provar.
 - `LEARNINGS.md` do projeto, para não registrar o mesmo caso duas vezes.
 
 ## Perguntas obrigatórias

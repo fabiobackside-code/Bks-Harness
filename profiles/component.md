@@ -20,11 +20,12 @@ Aplicação, interface, infraestrutura de execução. Uma biblioteca não tem `P
 | Fase | Produz |
 |---|---|
 | entrada | `docs/input/` |
-| consolidação | `docs/canonical/CONTEXT.md` |
-| contrato | `specs/features/FEAT-*.md` — a API publica antes da implementação |
-| especificação | `specs/tests/TEST-*.md`, `specs/tasks/TASK-*.md` |
-| arquitetura | `docs/library/architecture/ARCH-{projeto}.md` + `models/` |
-| implementação | `app/` |
+| consolidação | `docs/CONTEXT.md` — opcional, só com material grande, contraditório ou legado |
+| partida | `docs/BRIEF.md` — escopo, fases e arquitetura, pelo `/bkhar:shape` |
+| contrato | `specs/features/<contrato>.md` — a API pública, primeira feature, antes da implementação |
+| especificação | `specs/features/<nome>.md` — FEAT, cenários e tasks, pelo `/bkhar:feature` |
+| arquitetura | `docs/library/architecture/` — opcional, modelos que não cabem no BRIEF |
+| implementação | `app/`, pelo `/bkhar:loop --wave next` |
 | empacotamento | versionamento, publicação, changelog |
 | revisão | independente |
 | fechamento | `STATUS.md`, `JOURNAL.md` |

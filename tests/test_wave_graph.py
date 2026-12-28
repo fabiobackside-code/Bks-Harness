@@ -164,9 +164,67 @@ def test_cli():
         shutil.rmtree(root)
 
 
+def feature_md(name, status, rows, blocks=''):
+    head = ('---\ntipo: feature\nnome: %s\nfase: 1\nfatia: esqueleto\nstatus: %s\n'
+            'relacionada: —\natualizado: 2026-12-24\n---\n\n# %s\n\n## Objetivo\n\nx\n\n' % (name, status, name))
+    table = ('## Tasks\n\n| ID | Título | Classe | Peça | Depende de | Consumida por | Cenários | Status |\n'
+             '|---|---|---|---|---|---|---|---|\n' + '\n'.join(rows) + '\n\n' + blocks)
+    return head + table
+
+
+def row(tid, deps='—', status='Pendente'):
+    return '| %s | t | produto | `P%s` | %s | C1 | C1 | %s |' % (tid, tid[-1], deps, status)
+
+
+def block(tid, *files):
+    return '### %s — t\n\nArquivos:\n%s\n\nDefinição de pronto:\n- [ ] x\n\n' % (
+        tid, '\n'.join('- `%s` — muda' % f for f in files))
+
+
+def test_from_features():
+    print('\ngrafo montado das features')
+    root = tempfile.mkdtemp()
+    try:
+        check('sem feature e sem GRAPH: nenhum grafo', wg.load(root) is None)
+        write(root, 'specs/features/rascunho.md', feature_md('rascunho', 'rascunho', [row('T-009')]))
+        check('feature em rascunho não entra', wg.load(root) is None)
+        write(root, 'specs/features/esqueleto.md', feature_md('esqueleto', 'entregue', [row('T-001')]))
+        write(root, 'specs/features/reserva.md', feature_md('reserva', 'aprovada', [
+            row('T-002', 'T-001'), row('T-003', 'T-001'), row('T-004', 'T-002, T-003'), row('T-005', '—', 'Concluída')],
+            block('T-002', 'app/a.cs', 'tests/a.test.cs') + block('T-003', 'app/b.cs')))
+        g = wg.load(root)
+        ids = sorted(t['id'] for t in g['tasks'])
+        check('tasks das features aprovada e entregue', ids == ['T-001', 'T-002', 'T-003', 'T-004', 'T-005'], ids)
+        check('grafo de feature é válido', wg.validate(g) == [], wg.validate(g))
+        t2 = next(t for t in g['tasks'] if t['id'] == 'T-002')
+        check('arquivos lidos do bloco da task', t2['arquivos'] == ['app/a.cs', 'tests/a.test.cs'], t2['arquivos'])
+        check('dependência de feature anterior', t2['depende_de'] == ['T-001'], t2['depende_de'])
+        check('feature entregue e status Concluída contam como concluídas',
+              g['concluidas'] == ['T-001', 'T-005'], g['concluidas'])
+        check('ondas: T-001 e T-005, depois T-002 e T-003 juntas, depois T-004',
+              wg.waves(g) == [['T-001', 'T-005'], ['T-002', 'T-003'], ['T-004']], wg.waves(g))
+        check('liberadas agora: T-002 e T-003, em paralelo', wg.ready(g, root, {}) == ['T-002', 'T-003'],
+              wg.ready(g, root, {}))
+        check('estado pendente do run_state não reabre task concluída',
+              wg.ready(g, root, {'T-001': 'pendente'}) == ['T-002', 'T-003'])
+        write(root, 'specs/features/reserva.md', feature_md('reserva', 'aprovada', [
+            row('T-002', 'T-001'), row('T-003', 'T-001')],
+            block('T-002', 'app/a.cs') + block('T-003', 'app/a.cs')))
+        problems = wg.validate(wg.load(root))
+        check('duas tasks da mesma onda no mesmo arquivo: recusado',
+              any('mesmo arquivo app/a.cs' in p for p in problems), problems)
+        write(root, 'specs/features/reserva.md', feature_md('reserva', 'aprovada', [row('T-002', 'T-099')]))
+        check('dependência inexistente: recusado',
+              any('T-099' in p for p in wg.validate(wg.load(root))))
+        write(root, 'outputs/GRAPH-p.json', json.dumps(BASE))
+        check('GRAPH existente vence a feature', wg.load(root).get('origem') != 'features')
+    finally:
+        shutil.rmtree(root)
+
+
 def main():
     print('testes do wave_graph.py')
-    for fn in (test_validate, test_waves, test_ready, test_cli):
+    for fn in (test_validate, test_waves, test_ready, test_cli, test_from_features):
         fn()
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))
     return 1 if failures else 0

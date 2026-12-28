@@ -137,6 +137,17 @@ def test_context_and_plan():
         r = readiness.evaluate(root4)
         check('canônico em rascunho recusa', not r['granted'])
         shutil.rmtree(root4)
+
+        root5 = ready_project()
+        os.rename(os.path.join(root5, 'docs', 'canonical', 'CONTEXT.md'), os.path.join(root5, 'docs', 'CONTEXT.md'))
+        os.rename(os.path.join(root5, 'docs', 'canonical', 'PRD-p.md'), os.path.join(root5, 'docs', 'PRD-p.md'))
+        r = readiness.evaluate(root5)
+        check('CONTEXT e PRD em docs/, na estrutura da 4, valem', not missing_of(r, 'Contexto'), missing_of(r, 'Contexto'))
+        write(root5, 'docs/CONTEXT.md', doc('rascunho'))
+        r = readiness.evaluate(root5)
+        check('docs/CONTEXT.md em rascunho recusa e nomeia o caminho novo',
+              any('docs/CONTEXT.md' in m and 'canonical' not in m for m in missing_of(r, 'Contexto')), missing_of(r, 'Contexto'))
+        shutil.rmtree(root5)
     finally:
         shutil.rmtree(root)
 
@@ -223,10 +234,38 @@ def test_cli():
         shutil.rmtree(root)
 
 
+def test_brief_route():
+    print('\nBRIEF no lugar do PRD, do PLAN e do ARCH')
+    spec = importlib.util.spec_from_file_location('test_brief', os.path.join(ROOT, 'tests', 'test_brief.py'))
+    tb = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tb)
+    root = tempfile.mkdtemp()
+    try:
+        write(root, '.bks-profile.json', json.dumps({'profile': 'backend', 'stack': {'backend': '.NET 10'}}))
+        write(root, 'docs/BRIEF.md', tb.GOOD.format(decisao='A').replace('status: rascunho', 'status: aprovado'))
+        write(root, 'docs/canonical/CONTEXT.md', doc('rascunho').replace('version: 1', 'version: 3'))
+        write(root, 'decisions/ADR-001-a.md', '# ADR-001\n')
+        write(root, 'decisions/ADR-002-b.md', '# ADR-002\n')
+        r = readiness.evaluate(root)
+        check('BRIEF aprovado concede sem PRD, PLAN e ARCH', r['granted'], json.dumps(r, ensure_ascii=False))
+        check('níveis da rota do BRIEF', [l['level'] for l in r['levels']] == ['Brief', 'Abertos', 'Execução'])
+        write(root, 'docs/BRIEF.md', tb.GOOD.format(decisao='...'))
+        r = readiness.evaluate(root)
+        check('BRIEF em rascunho recusa', any('aprovado' in m for m in missing_of(r, 'Brief')), missing_of(r, 'Brief'))
+        check('pergunta sem decisão aparece em Abertos', any('P1' in m for m in missing_of(r, 'Abertos')))
+        write(root, 'docs/BRIEF.md', tb.GOOD.format(decisao='A').replace('status: rascunho', 'status: aprovado'))
+        write(root, 'decisions/ADR-005-x.md', '# ADR-005\n')
+        r = readiness.evaluate(root)
+        check('BRIEF defasado recusa e aponta o --update',
+              any('--update' in m for m in missing_of(r, 'Brief')), missing_of(r, 'Brief'))
+    finally:
+        shutil.rmtree(root)
+
+
 def main():
     print('testes do readiness.py')
     for fn in (test_granted, test_context_and_plan, test_open_questions, test_architecture,
-               test_stack, test_cli):
+               test_stack, test_cli, test_brief_route):
         fn()
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))
     return 1 if failures else 0

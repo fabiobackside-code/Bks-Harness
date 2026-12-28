@@ -45,7 +45,7 @@ Um único documento por **projeto** do kit, cobrindo todas as aplicações do `a
 
 Na ordem:
 
-1. Documentos de intenção: `CLAUDE.md`, `docs/canonical/CONTEXT.md`, PRD, `specs/`, `decisions/`, `brain/engineering/`, README, prompts registrados em `docs/prompts/`.
+1. Documentos de intenção: `CLAUDE.md`, `docs/CONTEXT.md`, PRD, `specs/`, `decisions/`, `brain/engineering/`, README, prompts registrados em `docs/prompts/`.
 2. Estrutura: o inventário de aplicações, os arquivos de projeto e as referências entre eles, conforme a seção Detecção de cada `stacks/<linguagem>.md`.
 3. Código: ponto de entrada, registro de dependências, domínio, ports, adapters, casos de uso, workers, componentes públicos, scripts SQL.
 4. Testes.

@@ -28,7 +28,7 @@ Exclusivas do orquestrador — subagentes descrevem, não editam:
 | `db/migrations/NNN_*` | Numeração colide |
 | `decisions/ADR-NNN.md` | Numeração ADR-NNN colide |
 | `specs/tasks/` | Numeração TASK-NNN colide |
-| `STATUS.md` | Reescrito por inteiro pelo `/bkhar:save` — dois agentes se sobrescrevem |
+| `STATUS.md` | Atualizado pelo `/bkhar:save` — dois agentes se sobrescrevem |
 | mocks/fixtures compartilhados de teste | Dois agentes editando a mesma struct |
 
 ## Recursos numerados compartilhados

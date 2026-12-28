@@ -2,7 +2,7 @@
 
 > Gerado por `scripts/rules_report.py` a partir do `rules.json`. Não editar à mão.
 
-Regras: 53 · com sensor computacional: 38 (2 indireto, 4 de aviso) · só inferencial: 10 · sem sensor: 5
+Regras: 59 · com sensor computacional: 44 (2 indireto, 4 de aviso) · só inferencial: 10 · sem sensor: 5
 
 ## Por alvo
 
@@ -10,7 +10,7 @@ Regras: 53 · com sensor computacional: 38 (2 indireto, 4 de aviso) · só infer
 |---|---|---|---|---|
 | codigo | 24 | 15 | 9 | 0 |
 | documentacao | 6 | 5 | 1 | 0 |
-| processo | 15 | 12 | 0 | 3 |
+| processo | 21 | 18 | 0 | 3 |
 | kit | 8 | 6 | 0 | 2 |
 
 ## Sem sensor
@@ -89,3 +89,9 @@ Valor repetido entre guia e sensor; mudar num lugar só quebra o `--check`.
 | KIT-06 | O kit passa nos próprios guardas | `docs/ARCHITECTURE.md` · A guarda vale em três camadas, e cada uma só vê o que alcança | C `scripts/precommit.py` (pre-commit, ci) |
 | KIT-07 | Decisão no ARCHITECTURE.md, não em comentário, também no código Python do kit | `docs/ARCHITECTURE.md` · Regra precisa de guarda executável | — |
 | KIT-08 | Mudança de skill sai com o delta do eval | `README.md` · Verificação | — |
+| PRC-16 | Antes de perguntar ao usuário, o rito consulta o projeto, o vault, os irmãos e as skills; o que tem fonte vira suposição, e a pergunta fica para o irreversível sem fonte, até cinco por rodada | `docs/ARCHITECTURE.md` · O rito consulta o segundo cérebro antes de perguntar | C `scripts/recall.py` (script, ci)<br>C `tests/test_structure.py` (suite, ci, indireto) |
+| PRC-17 | Projeto novo parte de um BRIEF aprovado uma vez, com suposição de fonte e cenário e até cinco perguntas; o BRIEF é portão no lugar de PRD, PLAN e ARCH, e fica defasado por versão do CONTEXT ou ADR novo | `docs/ARCHITECTURE.md` · Um documento de partida, aprovado uma vez, no lugar da cadeia de quatro | C `scripts/brief.py` (script, ci)<br>C `scripts/readiness.py` (script, ci)<br>C `tests/test_structure.py` (suite, ci, indireto) |
+| PRC-18 | A feature sai num arquivo só, com um portão; todo cenário tem critério de origem, toda peça tem consumidor, e a primeira feature do projeto é o esqueleto que anda de ponta a ponta | `docs/ARCHITECTURE.md` · A feature sai de uma vez, num arquivo, e a primeira é o esqueleto | C `scripts/feature.py` (script, ci)<br>C `tests/test_structure.py` (suite, ci, indireto) |
+| PRC-19 | A onda roda nos dois modos, com três portões no collaborative; o grafo sai da feature quando não há GRAPH, e todo consumo medido tem papel, sem notificação contada duas vezes | `docs/ARCHITECTURE.md` · A onda roda nos dois modos, e todo consumo tem papel | C `scripts/wave_graph.py` (script, ci)<br>C `scripts/metrics.py` (script, ci) |
+| PRC-20 | Experiência de projeto volta ao vault com a evidência do tipo (sucesso, caso, conceito, revertida), passa pelo retro e pelo harvest e é citada pelo recall na camada experiencia; o caso que desmente vira ressalva, não apaga a linha | `docs/ARCHITECTURE.md` · A experiência volta ao vault com evidência, e a próxima consulta a cita | C `scripts/learning.py` (script, ci)<br>C `scripts/recall.py` (script, ci) |
+| PRC-21 | O harness fica congelado enquanto uma onda roda: o run_state grava a impressão do harness no init e recusa task nova quando ela muda; a versão nova entra no init da onda seguinte | `docs/ARCHITECTURE.md` · O harness fica congelado enquanto uma onda roda | C `scripts/run_state.py` (script, ci) |

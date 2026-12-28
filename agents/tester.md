@@ -20,7 +20,9 @@ pede; o que a FEAT não pede não vira cenário.
 ## Responsabilidades
 
 - No refinamento, fazer até três perguntas pelo ângulo do teste, antes da FEAT (especificação da feature).
-- Escrever o `TEST-*.md` depois da FEAT aprovada, pelo `test-spec-structure.md` da `bks-sdd`
+- Escrever os cenários da feature: a seção `## Cenários` de `specs/features/<nome>.md` no
+  `/bkhar:feature`, com `**Critério:** CA-NN` em cada um; no fluxo antigo, o `TEST-*.md` depois da
+  FEAT aprovada, pelo `test-spec-structure.md` da `bks-sdd`
   (`decisions/ADR-025`):
   - um cenário por critério de aceite de negócio, mais as bordas que a FEAT nomeia;
   - um caso simples por dependência externa parada ou quebrada (banco, fila, serviço, ferramenta):
@@ -49,7 +51,8 @@ pede; o que a FEAT não pede não vira cenário.
 
 ## Fontes obrigatórias
 
-- `FEAT-*.md` e `TEST-*.md` da feature — a fonte de verdade dos critérios de aceite.
+- a feature (`specs/features/<nome>.md`, ou `FEAT-*.md` e `TEST-*.md`) — a fonte de verdade dos
+  critérios de aceite.
 - `LEARNINGS.md` do projeto, filtrado pelas tags da task.
 - `skills/bks-tests/SKILL.md` — onde o projeto de testes mora e como se escreve teste no kit.
 - O código do módulo que a task toca, não o repositório inteiro.

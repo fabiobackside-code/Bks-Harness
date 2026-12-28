@@ -65,10 +65,8 @@ def test_index_scope():
         idx = hv.index(v)
         entries = list(idx['entradas'].values())
         projects = sorted({e['projeto'] for e in entries})
-        check('indexa backside, private, old e só o nquantic do w3',
-              projects == ['antigo', 'motor', 'nquantic', 'poc'], projects)
-        check('old entra marcado como histórico',
-              all(e.get('historico') for e in entries if e['projeto'] == 'antigo'))
+        check('indexa backside, private e só o nquantic do w3; o arquivo morto fica fora',
+              projects == ['motor', 'nquantic', 'poc'], projects)
         a = next(e for e in entries if e['projeto'] == 'motor')
         check('lê título, data, estado e tema do ADR',
               a['titulo'].startswith('ADR-001') and a['data'] == '2026-09-08' and a['estado'] == 'aceita'
@@ -159,6 +157,39 @@ def test_page_check():
         check('termo da lista de bloqueio recusa a página', len(hits) >= 2, hits)
         pii = '# Dados\n\nO CPF 123.456.789-09 aparecia no log.\n'
         check('dado pessoal recusa a página', hv.check_page(v, pii) != [])
+        spaced = '# Segurança\n\nO cliente  secreto, com espaço a mais, e o CLIENTE\nSECRETO quebrado.\n'
+        check('termo com espaço, caixa ou quebra de linha diferentes também recusa',
+              any('cliente secreto' in h for h in hv.check_page(v, spaced)), hv.check_page(v, spaced))
+        wide = '# Segurança\n\nO Ｃｌｉｅｎｔｅ Ｓｅｃｒｅｔｏ em largura cheia.\n'
+        check('termo em forma Unicode equivalente recusa', hv.check_page(v, wide) != [], hv.check_page(v, wide))
+        bl = hv.blocklist_path(v)
+        os.remove(bl)
+        os.makedirs(bl)
+        check('lista de bloqueio ilegível recusa sem conferir',
+              any('ilegível' in h for h in hv.check_page(v, ok)), hv.check_page(v, ok))
+        os.rmdir(bl)
+        with io.open(bl, 'w', encoding='utf-8-sig') as fh:
+            fh.write('Cliente Secreto\n')
+        check('lista com BOM não perde o primeiro termo', hv.check_page(v, bad) != [], hv.check_page(v, bad))
+        not_vault = tempfile.mkdtemp()
+        check('pasta que não é vault recusa sem conferir', any('não é um vault' in h for h in hv.check_page(not_vault, ok)),
+              hv.check_page(not_vault, ok))
+        shutil.rmtree(not_vault)
+    finally:
+        shutil.rmtree(v)
+
+
+def test_project_gate():
+    print('\nportão de categoria')
+    v = vault()
+    try:
+        for rel, ok in (('repos/backside/motor', True), ('repos/private/poc', True), ('repos/old/antigo', False),
+                        ('repos/w3/outro', False), ('repos/w3/nquantic', False), ('repos/backup/x', False)):
+            why = hv.project_gate(os.path.join(v, *rel.split('/')), v)
+            check('%s %s' % (rel, 'sai' if ok else 'fica no projeto'), (why is None) == ok, why)
+        check('projeto fora de repos/ fica no projeto', hv.project_gate(tempfile.mkdtemp(), v) is not None)
+        check('sem vault, a categoria não se confere', hv.project_gate(os.path.join(v, 'repos', 'private', 'poc'), None))
+        check('o kit sai', hv.project_gate(hv.KIT_ROOT, None) is None)
     finally:
         shutil.rmtree(v)
 
@@ -181,7 +212,7 @@ def test_stale():
 
 def main():
     print('testes do harvest.py')
-    for fn in (test_index_scope, test_kit_source, test_clean_fields, test_incremental, test_page_check, test_stale):
+    for fn in (test_index_scope, test_kit_source, test_clean_fields, test_incremental, test_page_check, test_project_gate, test_stale):
         fn()
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))
     return 1 if failures else 0

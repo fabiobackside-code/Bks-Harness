@@ -14,6 +14,7 @@ import sys
 import _drift
 
 MAX_CHARS = 4000
+PROFILE_MAX_CHARS = 20000
 
 
 def read(path, limit=MAX_CHARS):
@@ -81,7 +82,7 @@ def main():
     if vault and os.path.isdir(vault):
         profile = os.path.join(vault, 'workbench', 'profile.md')
         if os.path.isfile(profile):
-            body = read(profile)
+            body = read(profile, PROFILE_MAX_CHARS)
             if body:
                 parts.append('## Perfil do usuario\n\n' + body)
 

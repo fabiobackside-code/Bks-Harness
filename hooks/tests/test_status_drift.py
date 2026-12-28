@@ -79,5 +79,18 @@ for name, kw, expect, needle in cases:
     print('%-4s %-40s esperado=%-5s obtido=%s' % ('OK' if ok else 'FALHA', name, expect, has))
     if not ok and msg:
         print('       ', msg[:110])
+with tempfile.TemporaryDirectory() as tmp:
+    vault = os.path.join(tmp, 'vault')
+    os.makedirs(os.path.join(vault, 'workbench'))
+    profile = '# Perfil\n\n' + 'linha do perfil\n' * 500 + 'FIM-DO-PERFIL\n'
+    with open(os.path.join(vault, 'workbench', 'profile.md'), 'w', encoding='utf-8') as fh:
+        fh.write(profile)
+    env = {k: v for k, v in os.environ.items()}
+    env['BKS_VAULT'] = vault
+    r = subprocess.run([sys.executable, SCRIPT], cwd=vault, env=env, capture_output=True, text=True, timeout=20)
+    ctx = json.loads(r.stdout).get('hookSpecificOutput', {}).get('additionalContext', '')
+    ok = len(profile) > 4000 and 'FIM-DO-PERFIL' in ctx and '[...truncado]' not in ctx
+    fail += (not ok)
+    print('%-4s %-40s' % ('OK' if ok else 'FALHA', 'perfil de 8 mil caracteres entra inteiro'))
 print('\nfalhas:', fail)
 sys.exit(1 if fail else 0)

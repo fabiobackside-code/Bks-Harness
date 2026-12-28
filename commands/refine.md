@@ -1,5 +1,5 @@
 ---
-description: Refinamento — /bkhar:refine <pedido>. Arquiteto, Testes e Segurança fazem até três perguntas cada; com as respostas do usuário, o architect escreve a FEAT e, aprovada, o tester escreve o TEST.
+description: Apelido do /bkhar:feature em projeto com BRIEF. Sem BRIEF, refinamento — /bkhar:refine <pedido>. Arquiteto, Testes e Segurança fazem até três perguntas cada; com as respostas do usuário, o architect escreve a FEAT e, aprovada, o tester escreve o TEST.
 ---
 
 Refinamento de um pedido antes da FEAT, pelo protocolo do Gerente (skill `bks-team`). É o caminho
@@ -9,11 +9,16 @@ Uso: `/bkhar:refine <pedido>`. Rode com o Claude Code aberto na raiz do reposit�
 
 ## Portão de arquitetura
 
-Antes de tudo, confira `docs/library/architecture/ARCH-{projeto}.md` e os modelos em
-`docs/library/architecture/models/`. Sem o ARCH, ou com ele ou um modelo fora de `status: aprovado`,
-pare e diga para rodar `/bkhar:arch`; vale nos dois modos. O `architect` lê o ARCH e os modelos antes
-de perguntar ou de escrever a FEAT, e a FEAT cita o modelo em que se apoia. Decisão da FEAT que
-contradiz um modelo aprovado não entra: vira ADR e `/bkhar:arch --update`.
+Antes de tudo, veja qual das duas rotas o projeto segue; vale nos dois modos.
+
+- **Com `docs/BRIEF.md`:** este comando é apelido do `/bkhar:feature`. Siga
+  `${CLAUDE_PLUGIN_ROOT}/commands/feature.md` com o argumento como nome da feature e não execute os
+  passos abaixo: lá, a FEAT, os cenários e as tasks saem num arquivo, com um portão.
+- **Sem BRIEF:** confira `docs/library/architecture/ARCH-{projeto}.md` e os modelos em
+  `docs/library/architecture/models/`. Sem o ARCH, ou com ele ou um modelo fora de
+  `status: aprovado`, pare e diga para rodar `/bkhar:arch`. O `architect` lê o ARCH e os modelos
+  antes de perguntar ou de escrever a FEAT, e a FEAT cita o modelo em que se apoia. Decisão da FEAT
+  que contradiz um modelo aprovado não entra: vira ADR e `/bkhar:arch --update`.
 
 Passos:
 
@@ -22,7 +27,9 @@ Passos:
    sem ver as perguntas dos outros.
 2. **Agrupar.** Junte as perguntas por tema, numere e diga quem fez cada uma. Pergunta repetida
    entre agentes aparece uma vez, com os dois nomes.
-3. **Ouvir.** Apresente ao usuário e espere as respostas. Pergunta sem resposta fica como decisão
+2a. **Consultar.** Passe cada pergunta pelo protocolo `${CLAUDE_PLUGIN_ROOT}/skills/bks-team/references/recall-antes-de-perguntar.md`. A que tiver fonte vira suposição com a fonte e o
+   cenário; a que sobrar, sem fonte e irreversível, segue para o usuário, no máximo cinco.
+3. **Ouvir.** Apresente as suposições e as perguntas que sobraram e espere as respostas. Pergunta sem resposta fica como decisão
    pendente; se ela bloqueia a FEAT, pare aqui.
 4. **FEAT.** Chame o `architect` com o pedido, as perguntas e as respostas. Ele escreve
    `specs/features/FEAT-[nome].md` pelo template `FEAT.md` (precedência: `{repo}/.bks/templates/`,

@@ -8,8 +8,10 @@ A sessão principal conduz o loop: goals, contagem de tentativas, `/bkhar:save` 
 Ela segue o protocolo do Gerente (skill `bks-team`) e delega a implementação ao `developer` e, na
 classe `sensivel`, o RED ao `tester`, cada um em invocação separada.
 
-A task vem de `specs/tasks/TASK-[feature].md`, escrito pelo `/bkhar:tasks`. Task que não está
-lá não roda: indique o `/bkhar:tasks`.
+A task vem de `specs/features/<nome>.md`, seção `## Tasks`, escrita pelo `/bkhar:feature`. No fluxo
+sem BRIEF, vem de `specs/tasks/TASK-[feature].md`, com a FEAT e o TEST em arquivos separados.
+Abaixo, **o arquivo da task** é um dos dois, e **o TEST** é a seção `## Cenários` da feature ou o
+`TEST-[feature].md`. Task que não está em nenhum dos dois não roda: indique o `/bkhar:feature`.
 
 ## Classe de risco: o rito sai da task
 
@@ -52,7 +54,7 @@ GOAL padrão (ajuste por task):
   G1. dotnet build sem erros e sem warnings novos
   G2. dotnet test 100% verde, com a cobertura gerada em OpenCover (a porcentagem é do quality
       gate do SonarQube, no pipeline do pull request, não do loop)
-  G3. todos os cenários do TEST-[feature].md cobertos
+  G3. todos os cenários do TEST cobertos
   G4. código respeita brain/engineering/ do projeto (calisthenics + hexagonal)
 
 Toda chamada abaixo a `recovery.py` é `python ${CLAUDE_PLUGIN_ROOT}/scripts/recovery.py <subcomando> .
@@ -61,7 +63,7 @@ Toda chamada abaixo a `recovery.py` é `python ${CLAUDE_PLUGIN_ROOT}/scripts/rec
 PASSO 0 — branch e RED, só na classe sensivel (antes da primeira tentativa):
   1. recovery.py begin --class <classe>  -> cria a task/T-00X a partir da branch atual; recusa árvore suja
      e branch protegida (main, master e `guards.protected_branches` do perfil).
-  2. Chamar o agente `tester` com a TASK, o TEST-[feature].md e as entradas
+  2. Chamar o agente `tester` com a TASK, o TEST e as entradas
      do LEARNINGS.md cujas tags batem com a área da task.
   3. O `tester` escreve os testes dos cenários, só em projeto de teste, e roda.
   4. Portão "RED confirmado": os testes compilam e falham pelo motivo certo,
@@ -86,10 +88,10 @@ PROTOCOLO:
             task. Sugestão vira item `fix-N` no backlog.
             Aprovada: recovery.py gate --phase review e recovery.py integrate
             (merge --no-ff na branch de origem; conflito para e lista os arquivos)
-         -> marcar a task como concluída em specs/tasks/TASK-[feature].md,
+         -> marcar a task como concluída no arquivo da task,
             rodar /bkhar:save, reportar e PARAR (OK)
     7. SENÃO:
-         -> registrar em specs/tasks/TASK-[feature].md, na seção
+         -> registrar no arquivo da task, na seção
             "Tentativas" da task, o erro e a hipótese de correção
          -> tentativa = tentativa + 1
   SE tentativa > 4:
@@ -134,21 +136,39 @@ Com `axes.mode: autonomous` no `.bks-profile.json`:
 Task que nasce de um item `fix-N` (do `/bkhar:tasks --backlog` ou da revisão do modo
 `autonomous`) tem um passo antes do passo 0: abrir o `local` citado e conferir se o achado ainda
 existe. Se o código já mudou e o achado não aparece, a task encerra como **não reproduz**, com a
-evidência colada (o trecho atual do `local`), sem branch e sem RED: marque-a assim em
-`specs/tasks/TASK-*.md` e, no modo onda, `run_state.py finish . --task T-00X --result
+evidência colada (o trecho atual do `local`), sem branch e sem RED: marque-a assim no
+arquivo da task e, no modo onda, `run_state.py finish . --task T-00X --result
 nao-reproduz`. Conta como sucesso e libera quem depende dela. Se o achado existe, siga o passo 0
 normalmente, com o cenário igual à `verificacao` do item.
 
 ## Modo onda — `/bkhar:loop --wave N`
 
-Roda a onda N do grafo (`--wave next` escolhe a primeira com task pendente). Só no `autonomous`: no
-`collaborative`, recuse e indique o `/bkhar:mode`. A sessão principal é o orquestrador e a única
+Roda a onda N do grafo (`--wave next` escolhe a primeira com task pendente), nos dois modos. O
+grafo é o `outputs/GRAPH-{projeto}.json` ou, sem ele, as tasks das features aprovadas: a dependência
+sai da coluna "Depende de", os arquivos saem da lista "Arquivos:" de cada task, e a task de feature
+entregue ou com status `Concluída` já conta como feita. A sessão principal é o orquestrador e a única
 que escreve o estado; subagente não chama subagente.
 
+No `collaborative`, o usuário decide em três portões por onda: o início, o RED das tasks sensíveis,
+confirmado uma vez para a onda inteira, e o fim. O `autonomous` só tira a espera entre eles. Nos
+dois, `tester` e `developer` vão como subagentes, cada um no modelo do papel, e o bloqueio de uma
+task segura só a cadeia que depende dela.
+
 PREPARO:
-  1. python ${CLAUDE_PLUGIN_ROOT}/scripts/readiness.py .        -> recusada, PARAR
+  1. `autonomous`: python ${CLAUDE_PLUGIN_ROOT}/scripts/readiness.py .   -> recusada, PARAR
+     `collaborative`: python ${CLAUDE_PLUGIN_ROOT}/scripts/wave_graph.py validate .  -> problema, PARAR
   2. python ${CLAUDE_PLUGIN_ROOT}/scripts/run_state.py init .
+     -> grava a versão do harness; durante a onda ele fica congelado
   3. python ${CLAUDE_PLUGIN_ROOT}/scripts/run_state.py show .   -> cole a tabela
+
+O harness fica congelado durante a onda. O plugin é lido do disco, e mudança nele no meio da onda
+faria as tasks rodarem regras diferentes. O `start` recusa task nova quando o harness mudou desde o
+`init`. Não edite o harness nem troque a branch dele para destravar: termine as tasks em curso e
+rode o `init` da próxima onda, que adota a versão nova.
+
+PORTÃO 1, início da onda (só no `collaborative`): mostre as tasks da onda N que o `wave_graph.py
+ready . --json` libera, uma linha cada, com classe, arquivos e modelo do papel, e espere o ok. O
+usuário pode tirar uma task da onda ou trocar a classe; a task tirada fica pendente para a próxima.
 
 CICLO, enquanto a onda N tiver task pendente ou em curso:
   1. Ponto de controle: aplicar a inbox (seção "Inbox" abaixo) e regerar a nota de status:
@@ -167,11 +187,18 @@ CICLO, enquanto a onda N tiver task pendente ou em curso:
      - `construcao`, `front`, `integracao`: worktree própria,
        git worktree add ../{repo}-wt/T-00X -b wave/N/T-00X
        recovery.py begin ../{repo}-wt/T-00X --task T-00X --base <branch de trabalho>
-       FEAT e TEST pelo `/bkhar:refine` no modo `autonomous`, se faltarem; depois o rito da classe
-       da task (seção "Classe ferramenta" ou LOOP-4 acima),
+       na cadeia antiga, FEAT e TEST pelo `/bkhar:refine` no modo `autonomous`, se faltarem; depois
+       o rito da classe da task (seção "Classe ferramenta" ou LOOP-4 acima),
        com `tester` e `developer` trabalhando dentro da worktree e o `recovery.py` apontado para
        ela. Cada tentativa vai aos dois estados: `recovery.py attempt` (o teto) e
        run_state.py attempt . --task T-00X --n K (o painel)
+
+     PORTÃO 2, RED da onda (só no `collaborative`, quando a onda tem task `sensivel`): os `tester`
+     das tasks sensíveis escrevem o RED em paralelo, cada um na sua worktree, e param. Mostre as
+     saídas juntas, uma por task, e espere uma confirmação só. Confirmado, `recovery.py gate --phase
+     red` em cada worktree, e só então a tentativa 1 de cada uma. RED recusado volta ao `tester`
+     daquela task; as outras seguem. As tasks `produto` e `ferramenta` da onda não esperam este
+     portão.
   5. Task encerrada: run_state.py finish . --task T-00X --result passou|bloqueada|nao-reproduz
      [--cost USD]. `bloqueada` gera `outputs/BLOQUEIO-[task].md` e segura só a cadeia que depende
      dela. `nao-reproduz` conta como concluída e libera a cadeia (seção "Task de correção").
@@ -184,7 +211,7 @@ FIM DA ONDA:
      na raiz do repositório (merge --no-ff na branch de trabalho). Conflito PARA a onda em
      `outputs/BLOQUEIO-onda-N.md`, com os arquivos que o `integrate` listou.
   2. Build e suíte completos na branch de trabalho, saída colada.
-  3. `/bkhar:review` no modo `autonomous` sobre o diff da onda inteira.
+  3. `/bkhar:review` sobre o diff da onda inteira, no modo do projeto.
   4. Onda de desenho: em `rigor: completo` ou `mvp`, cada contrato espera o usuário mudar para
      `status: aprovado`; em `poc`, revisão sem bloqueante aprova, e cada aprovação vira evento.
   5. Arquitetura viva: rode `python ${CLAUDE_PLUGIN_ROOT}/scripts/library.py stale .`; o que
@@ -194,8 +221,10 @@ FIM DA ONDA:
      sugestões da revisão e bloqueios.
   8. `status_note.py sync . --state review` quando a onda espera o usuário num portão; senão,
      `status_note.py sync .`.
-  9. Siga para a próxima onda só se não houver portão: os contratos em `completo` e `mvp` e a entrega
-     final esperam o usuário.
+  9. PORTÃO 3, fim da onda: no `collaborative`, mostre o relatório, a saída da suíte e os achados
+     da revisão e espere o ok; o portão 1 da onda seguinte pode vir na mesma mensagem. No
+     `autonomous`, siga para a próxima onda só se não houver portão: os contratos em `completo` e
+     `mvp` e a entrega final esperam o usuário.
 
 INBOX (`outputs/run/inbox/`, escrita pelo painel):
   Nos pontos de controle, entre tentativas e entre tasks:

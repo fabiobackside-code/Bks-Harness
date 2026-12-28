@@ -38,6 +38,9 @@ import sys
 import time
 from datetime import datetime
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'hooks', 'scripts'))
+import _gitexe as gitexe  # noqa: E402
+
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
@@ -51,7 +54,8 @@ STATE_DIR = 'bks-lanes'
 DELIVERY = 'docs/lanes/{name}/DELIVERY.md'
 DELIVERY_SECTIONS = ('Decisões para ADR', 'Parágrafo do STATUS.md', 'Entrada do JOURNAL.md', 'Verificado')
 DEFAULT_SHARED = ['STATUS.md', 'JOURNAL.md', 'CLAUDE.md', 'WORKFLOW.md', 'README.md', 'LEARNINGS.md',
-                  'decisions/**', 'docs/canonical/**']
+                  'decisions/**', 'docs/BRIEF.md', 'docs/CONTEXT.md', 'docs/ARCHITECTURE.md',
+                  'docs/PRD-*.md', 'docs/AGENTE-*.md', 'docs/canonical/**']
 SUSPECT_AFTER_S = 7200
 QUEUE_TRIES = 100
 OPEN, QUEUED, DELIVERING, RECEIVED, CONFIRMED, CLOSED = (
@@ -63,7 +67,7 @@ class LaneError(Exception):
 
 
 def git(repo, *args, check=False):
-    r = subprocess.run(['git', '-C', repo] + list(args), capture_output=True, text=True,
+    r = subprocess.run([gitexe.git(repo), '-C', repo] + list(args), capture_output=True, text=True,
                        encoding='utf-8', errors='replace')
     if check and r.returncode != 0:
         raise LaneError('git %s: %s' % (' '.join(args[:2]), (r.stderr or r.stdout).strip()))

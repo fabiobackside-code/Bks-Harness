@@ -10,6 +10,10 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'hooks', 'scripts'))
+import _gitexe as gitexe  # noqa: E402
+
 GUARDS = (
     ('secret_guard.py', None),
     ('no_dispatcher.py', ('.cs',)),
@@ -26,7 +30,7 @@ def guards_dir():
 
 
 def git(root, *args):
-    return subprocess.run(['git', *args], cwd=root, capture_output=True, check=True).stdout
+    return subprocess.run([gitexe.git(root), *args], cwd=root, capture_output=True, check=True).stdout
 
 
 def listed_files(root, everything):

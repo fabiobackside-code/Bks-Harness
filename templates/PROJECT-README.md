@@ -10,11 +10,11 @@ qualquer arquivo nas pastas.
 ## O ciclo de vida (pesquisa → canônico → PRD → SDD → código)
 
 ```
-docs/input/  →  docs/design/  →  /bkhar:canonize  →  docs/canonical/CONTEXT.md  →  /bkhar:prd  →
-docs/canonical/PRD-{project}.md  →  /bkhar:spec  →  specs/  →  /bkhar:loop  →  app/
+docs/input/  →  docs/design/  →  /bkhar:canonize  →  docs/CONTEXT.md  →  /bkhar:prd  →
+docs/PRD-{project}.md  →  /bkhar:spec  →  specs/  →  /bkhar:loop  →  app/
 ```
 
-Regra de ouro: **specs (`/bkhar:spec`) só citam `docs/canonical/`** — nunca material bruto de
+Regra de ouro: **specs só citam `docs/BRIEF.md` e, quando existe, `docs/CONTEXT.md`** — nunca material bruto de
 `docs/input/` ou rascunho de `docs/design/` diretamente. Se uma spec precisar de algo que só
 existe no material bruto, é sinal de que o canônico está incompleto: rode `/bkhar:canonize` de novo
 antes de seguir.
@@ -32,7 +32,7 @@ antes de seguir.
 | Código ou protótipo de referência (não é a solução final) | `app/` | `app/poc-langgraph/` |
 
 `docs/input/` é sempre material bruto e imutável — não edite os arquivos lá dentro; se algo
-ficar superado, mova para `docs/history/`.
+ficar superado, apague: o git guarda a versão antiga.
 
 > **Não é seu conhecimento técnico pessoal.** Hexagonal, DDD, TXC, .NET etc. moram só em
 > `knowledge/` do vault (fora deste repo) — aqui só entra conhecimento de domínio DESTE
@@ -71,13 +71,13 @@ foram fechadas. Rode /bkhar:prd focando primeiro nas features de autenticação 
 
 ```
 Gere um documento executivo em outputs/apresentação-executiva.md a partir de
-docs/canonical/CONTEXT.md e docs/canonical/PRD-{project}.md — foco em problema, proposta de
+docs/CONTEXT.md e docs/PRD-{project}.md — foco em problema, proposta de
 valor, cronograma macro e investimento. Público: diretoria do cliente, não-técnico.
 ```
 
 ```
 Gere um documento técnico de arquitetura em outputs/arquitetura-técnica.md a partir de
-docs/canonical/ e specs/features/ já aprovadas — inclua diagrama C4 de contexto (Mermaid) e as
+docs/BRIEF.md e specs/features/ já aprovadas — inclua diagrama C4 de contexto (Mermaid) e as
 decisões já fixadas em decisions/.
 ```
 
@@ -109,8 +109,8 @@ sensível exige `/bkhar:review` (neste repo) antes de considerar a entrega pront
 |---|---|---|
 | `/bkhar:brain` | raiz do vault (`${BKS_VAULT}`) | retoma a sessão |
 | `/bkhar:new-project` | raiz do vault | cria um projeto novo |
-| `/bkhar:canonize` | **este repo** | consolida `docs/input/`+`docs/design/` → `docs/canonical/CONTEXT.md` |
-| `/bkhar:prd` | **este repo** | gera `docs/canonical/PRD-{project}.md` a partir do CONTEXT.md |
+| `/bkhar:canonize` | **este repo** | consolida `docs/input/`+`docs/design/` → `docs/CONTEXT.md` |
+| `/bkhar:prd` | **este repo** | gera `docs/PRD-{project}.md` a partir do CONTEXT.md |
 | `/bkhar:review` | **este repo** | revisão de segurança (projeto Alto/Crítico) |
 | `/bkhar:spec` | **este repo** | gera FEAT/TEST a partir do canônico |
 | `/bkhar:arch` | **este repo** | gera visão C4 (Mermaid) |

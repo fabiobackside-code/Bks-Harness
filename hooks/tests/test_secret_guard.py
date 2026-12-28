@@ -168,6 +168,15 @@ for name, command, ctx, expect in reset_cases:
     fail += (not ok)
     print('%-5s %-44s esperado=%-5s obtido=%s' % ('OK' if ok else 'FALHA', name, expect, got))
 
+no_git = dict(os.environ, PATH=os.path.dirname(sys.executable))
+for name, command, expect in [
+        ('reset --hard sem git confiável recusado', 'git reset --hard', 'DENY'),
+        ('reset --soft sem git confiável passa', 'git reset --soft HEAD~1', 'ALLOW')]:
+    got = run({'tool_name': 'Bash', 'cwd': REPO, 'tool_input': {'command': command}}, env=no_git)
+    ok = got == expect
+    fail += (not ok)
+    print('%-5s %-44s esperado=%-5s obtido=%s' % ('OK' if ok else 'FALHA', name, expect, got))
+
 CONFIG = os.path.join(os.path.dirname(PROJECT), 'config-claude')
 HOME = os.path.expanduser('~')
 DRIVE = os.path.splitdrive(PROJECT)[0] + os.sep

@@ -12,6 +12,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import brief  # noqa: E402
 import library  # noqa: E402
 import wave_graph  # noqa: E402
 
@@ -82,20 +83,37 @@ def graph_problems(path):
     return ['%s: %s' % (os.path.basename(path), p) for p in wave_graph.validate(graph)]
 
 
+def brief_level(repo):
+    """O que falta no BRIEF; aprovado, íntegro, em dia e sem pergunta aberta substitui PRD, PLAN e ARCH."""
+    path = brief.brief_path(repo)
+    missing = ['BRIEF.md: %s' % p for p in brief.check(repo)]
+    if status_of(path) != 'aprovado':
+        missing.append('BRIEF.md com status `%s`; precisa `aprovado` (brief.py approve)' % status_of(path))
+    missing.extend('BRIEF.md defasado: %s (/bkhar:shape --update)' % r for r in brief.stale(repo))
+    opened = brief.open_questions(read(path))
+    return missing, ['BRIEF.md: %s sem decisão' % q for q in opened]
+
+
 def evaluate(repo):
     levels, warnings = [], []
 
     def level(name, missing):
         levels.append({'level': name, 'ok': not missing, 'missing': missing})
 
+    if os.path.isfile(brief.brief_path(repo)):
+        missing, opened = brief_level(repo)
+        level('Brief', missing)
+        level('Abertos', opened)
+        return execution(repo, levels, level, warnings)
+
     missing = []
-    context = os.path.join(repo, 'docs', 'canonical', 'CONTEXT.md')
+    context = brief.context_path(repo)
+    shown = os.path.relpath(context, repo).replace(os.sep, '/')
     if not os.path.isfile(context):
-        missing.append('docs/canonical/CONTEXT.md não existe (/bkhar:canonize)')
+        missing.append('%s não existe (/bkhar:canonize)' % shown)
     elif status_of(context) not in CONTEXT_OK:
-        missing.append('docs/canonical/CONTEXT.md com status `%s`; precisa `revisado` ou `aprovado`'
-                       % status_of(context))
-    prd = one(repo, os.path.join('docs', 'canonical', 'PRD-*.md'))
+        missing.append('%s com status `%s`; precisa `revisado` ou `aprovado`' % (shown, status_of(context)))
+    prd = one(repo, os.path.join('docs', 'PRD-*.md')) or one(repo, os.path.join('docs', 'canonical', 'PRD-*.md'))
     if not prd:
         missing.append('PRD não existe (/bkhar:prd)')
     elif status_of(prd) != 'aprovado':
@@ -134,7 +152,10 @@ def evaluate(repo):
             name = os.path.basename(doc)
             missing.extend('%s: %s' % (name, item) for item in open_items(doc))
     level('Abertos', missing)
+    return execution(repo, levels, level, warnings)
 
+
+def execution(repo, levels, level, warnings):
     missing = []
     profile_path = os.path.join(repo, '.bks-profile.json')
     try:

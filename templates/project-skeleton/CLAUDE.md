@@ -13,9 +13,9 @@ Tudo que uma sessão precisa está neste repositório. Nenhum comando lê o vaul
 | # | Arquivo | Para que |
 |---|---|---|
 | 1 | `./STATUS.md` | onde o projeto parou, o que trava, próximo passo |
-| 2 | `./WORKFLOW.md` | o fluxo de comandos deste projeto |
-| 3 | `./brain/engineering/` | como se constrói aqui — padrão técnico local |
-| 4 | `./brain/domain/` | o que o produto é — regra de negócio, método, normativo |
+| 2 | `./docs/BRIEF.md` | a verdade do projeto: escopo, fases, arquitetura |
+| 3 | `./WORKFLOW.md` | o fluxo de comandos deste projeto |
+| 4 | `./brain/` | conhecimento do projeto: regra de negócio e padrão técnico local |
 
 Skill em `brain/engineering/` sobrescreve a equivalente do kit para este projeto.
 
@@ -26,9 +26,10 @@ este arquivo.
 
 | O que | Onde |
 |---|---|
-| Specs — fonte de verdade para implementar | `./specs/{features,tests,tasks}/` |
+| Features — fonte de verdade para implementar | `./specs/features/` |
 | Decisões deste projeto | `./decisions/ADR-NNN.md` |
-| Contexto consolidado (após `/bkhar:canonize`) | `./docs/canonical/` |
+| Decisões estruturais | `./docs/ARCHITECTURE.md` |
+| Contexto consolidado, quando o `/bkhar:canonize` rodou | `./docs/CONTEXT.md` |
 | Material bruto ainda não consolidado | `./docs/input/` |
 | Entregáveis gerados | `./outputs/` |
 | Código | `./app/` |

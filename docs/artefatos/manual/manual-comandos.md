@@ -1,7 +1,7 @@
 ---
 tipo: manual
-versao: 1.14.0
-atualizado: 2026-12-22
+versao: 2.1.1
+atualizado: 2026-12-28
 ---
 
 # Manual de comandos do `bkhar`
@@ -13,8 +13,8 @@ Todo comando responde com o prefixo do plugin: `/bkhar:brain`, `/bkhar:save`. Os
 | Grupo | Comandos | Onde rodar |
 |---|---|---|
 | Entrada e vault | `brain`, `new-project`, `ingest` | raiz do vault (`brain` também roda na raiz do repo) |
-| Contexto e requisito | `note`, `canonize`, `prd`, `plan` | raiz do repo (`canonize` e `prd` aceitam a raiz do vault e perguntam o projeto) |
-| Arquitetura, biblioteca e especificação | `arch`, `library`, `refine`, `spec`, `tasks` | raiz do repo |
+| Partida: BRIEF e material | `shape`; opcionais `note` e `canonize`; sem BRIEF, `prd` e `plan` | raiz do repo (`shape`, `canonize` e `prd` aceitam a raiz do vault com o projeto) |
+| Feature, arquitetura e biblioteca | `feature`; opcionais `arch` e `library`; apelidos `refine`, `spec` e `tasks` | raiz do repo |
 | Execução e qualidade | `loop`, `review`, `maintainability`, `status` | raiz do repo |
 | A equipe e os ritos | `ask`, `panel` | raiz do repo |
 | Fechamento e migração | `save`, `migrate`, `mode`, `retro` | raiz do repo |
@@ -150,29 +150,37 @@ O OpenClaude é um projeto de terceiros, com vários forks; alguns declaram deri
 
 ## 1. O ciclo em uma passada
 
-A ordem típica, do projeto novo ao fechamento de sessão. O PRD (Product Requirements Document, documento de requisitos de produto) é a ponte entre o contexto e a especificação.
+O caminho principal tem quatro passos e três aprovações: o BRIEF, uma vez por projeto, cada
+feature e o fim de cada onda.
 
 | Ordem | Comando | Onde | O que acontece |
 |---|---|---|---|
 | 1 | `/bkhar:brain` | vault ou repo | retoma: panorama dos projetos, ou o estado de um projeto |
-| 2 | `/bkhar:new-project` | vault | cria o repo com a estrutura canônica e o perfil |
-| 3 | `/bkhar:note` | repo | material bruto do autor entra em `docs/input/notas/` |
-| 4 | `/bkhar:canonize` | repo | `docs/input/` e `docs/design/` viram `docs/canonical/CONTEXT.md` |
-| 5 | `/bkhar:prd` | repo | o contexto canônico vira `PRD-{projeto}.md` |
-| 5a | `/bkhar:plan` | repo | o PRD vira o plano macro `outputs/PLAN-{projeto}.md`; obrigatório no perfil `fullstack` |
-| 6 | `/bkhar:arch` | repo | o PLAN aprovado vira o índice ARCH e os modelos de arquitetura, para você aprovar; é portão da especificação |
-| 7 | `/bkhar:refine` | repo | a equipe pergunta antes, apoiada nos modelos aprovados; o `architect` escreve a `FEAT` e o `tester`, o `TEST` |
-| 8 | `/bkhar:loop` | repo | o rito segue a classe da task: em `sensivel`, o `tester` escreve o teste que falha e o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários; no máximo 4 tentativas; em `ferramenta`, implementação direta, sem arquivo de teste, fechada pelo linter e por uma execução no `smoke` |
-| 9 | `/bkhar:review` | repo | revisão pelo painel da classe: nenhum em `ferramenta`, um revisor em `produto`, `tester`, `quality` e `security` em `sensivel` |
-| 10 | `/bkhar:maintainability` | repo | parecer por aplicação de `app/` e a fundamentação do projeto |
-| 11 | `/bkhar:save` | repo | roteia decisões e specs, reescreve o `STATUS.md`, acrescenta ao `JOURNAL.md`, regera a biblioteca |
-| 12 | `/bkhar:library` | repo | catálogo e dashboard da biblioteca; com `export`, leva a biblioteca para `knowledge/` do vault |
+| 2 | `/bkhar:new-project --from <pasta>` | vault | cria o repo com a estrutura e o perfil, e copia o material para `docs/input/` |
+| 3 | `/bkhar:shape` | repo | o material vira o `docs/BRIEF.md`: contexto, escopo com critérios de aceite, fases, arquitetura em uma página, suposições com fonte e até cinco perguntas; você aprova uma vez |
+| 4 | `/bkhar:feature <nome>` | repo | a fatia do BRIEF vira `specs/features/<nome>.md`, com regras, critérios, cenários e tasks; a primeira é o esqueleto que anda de ponta a ponta |
+| 5 | `/bkhar:loop --wave next` ou `/bkhar:loop T-NNN` | repo | a onda dispara em paralelo as tasks sem dependência pendente, nos dois modos; no `collaborative`, para no início, no RED das sensíveis e no fim. Em cada task, o rito segue a classe: em `sensivel`, o `tester` escreve o teste que falha e o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários; no máximo 4 tentativas; em `ferramenta`, implementação direta, sem arquivo de teste, fechada pelo linter e por uma execução no `smoke` |
+| 6 | `/bkhar:review` | repo | revisão pelo painel da classe: nenhum em `ferramenta`, um revisor em `produto`, `tester`, `quality` e `security` em `sensivel` |
+| 7 | `/bkhar:save` | repo | roteia decisões e specs, atualiza o `STATUS.md` por seção, acrescenta ao `JOURNAL.md`, regera a biblioteca, avisa o BRIEF defasado e levanta a experiência que volta ao vault |
 
-Projeto que veio do kit antigo passa uma vez pelo `/bkhar:migrate` antes de entrar no ciclo com `/bkhar:*`.
+Quando a parte pede, entram os opcionais:
 
-O `/bkhar:ingest` fica fora da sequência: alimenta a base de conhecimento do vault a qualquer momento. O `/bkhar:spec` é o caminho direto, sem a equipe perguntando, para quando o refinamento não se paga. O `/bkhar:ask` e o `/bkhar:panel` entram em qualquer ponto em que surja uma dúvida ou uma decisão.
+| Comando | Quando |
+|---|---|
+| `/bkhar:note` | registrar material novo do autor em `docs/input/notas/` |
+| `/bkhar:canonize` | material acima de 80 mil tokens, contraditório ou legado: consolida em `docs/CONTEXT.md`, que o shape lê. O `brief.py deep` diz quando |
+| `/bkhar:arch` | a arquitetura precisa de mais que a página do BRIEF: modelos em `docs/library/architecture/` |
+| `/bkhar:library` | catálogo e dashboard da biblioteca; com `export`, leva a biblioteca para `knowledge/` do vault |
+| `/bkhar:maintainability` | parecer por aplicação de `app/` |
 
-Três artefatos aparecem em todo o manual. A FEAT (especificação da feature) diz o que construir. O TEST (cenários de teste) diz como verificar. A TASK (tarefa executável) é a unidade que o `/bkhar:loop` implementa. O RED (teste escrito antes do código, ainda falhando) é o que o `tester` entrega no passo 0 do loop.
+Projeto sem `docs/BRIEF.md` segue a cadeia antiga: `canonize`, `prd`, `plan`, `arch` aprovado como
+portão, `refine` ou `spec` e `tasks`. Em projeto com BRIEF, o `refine`, o `spec` e o `tasks` são
+apelidos do `/bkhar:feature`. Projeto que veio do kit antigo passa uma vez pelo `/bkhar:migrate`;
+projeto do `bkhar` criado antes da 4.0.0 passa uma vez pelo `/bkhar:migrate --to 4`.
+
+O `/bkhar:ingest` fica fora da sequência: alimenta a base de conhecimento do vault a qualquer momento. O `/bkhar:ask` e o `/bkhar:panel` entram em qualquer ponto em que surja uma dúvida ou uma decisão.
+
+Quatro artefatos aparecem em todo o manual. O BRIEF diz o que o projeto vai ser. A feature (`specs/features/<nome>.md`) diz o que construir na fatia e como verificar, com as tasks. A task é a unidade que o `/bkhar:loop` implementa. O RED (teste escrito antes do código, ainda falhando) é o que o `tester` entrega no passo 0 do loop. Na cadeia antiga, a feature se divide em FEAT, TEST e TASK, três arquivos.
 
 ---
 
@@ -252,7 +260,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 3. Monta as lacunas em dois blocos, cada item `coberto`, `parcial` ou `ausente` com a fonte. No bloco da definição do projeto (perfil, categoria, stack, rigor e eixos do perfil), o que o material responde vira sugestão. No bloco do contexto ficam as seções do canônico.
 4. Numa rodada só, você confirma nome, categoria e perfil e responde só o que a definição deixou em aberto.
 5. Na criação, o material é organizado na estrutura do projeto: `scope`, `interviews`, `research` e `assets` em `docs/input/`, e o que é tela ou protótipo em `docs/design/`. O `context_intake.py copy` copia sem sobrescrever e sem tocar a origem, e os dois blocos viram `docs/input/LACUNAS.md`.
-6. Depois do primeiro commit, o comando oferece rodar o `/bkhar:canonize` sobre o projeto novo, da raiz do vault, para ele nascer com o `docs/canonical/CONTEXT.md`.
+6. Depois do primeiro commit, o comando oferece rodar o `/bkhar:canonize` sobre o projeto novo, da raiz do vault, para ele nascer com o `docs/CONTEXT.md`.
 
 Os perfis disponíveis:
 
@@ -395,11 +403,59 @@ cd ${BKS_VAULT}
 
 ---
 
-## 3. Contexto e requisito
+## 3. Partida: BRIEF e material
+
+### `/bkhar:shape`
+
+**Para que serve.** Monta o `docs/BRIEF.md`, o documento único de partida do projeto: contexto,
+escopo com critérios de aceite, fases, arquitetura em uma página, suposições com fonte e no máximo
+cinco perguntas. Aprovado uma vez, substitui o PRD, o PLAN e o ARCH como portão da especificação.
+
+**Onde rodar.** Raiz do repo do projeto.
+
+**Quando usar.** Logo depois do `/bkhar:new-project`, e com `--update` quando o `brief.py stale`
+acusar que o CONTEXT ganhou versão ou que entrou ADR depois do BRIEF (documento de partida).
+
+**Pré-requisito.** Material em `docs/input/` ou `docs/design/`, ou o `docs/CONTEXT.md`.
+Quando o material é grande ou há legado, o `brief.py deep` sugere rodar o `/bkhar:canonize` antes.
+
+**O que ele faz, passo a passo.**
+
+1. Decide, pelo `brief.py deep`, se o material pede o canonize antes.
+2. Lê o CONTEXT, ou o material direto, mais `LACUNAS.md`, `decisions/` e `specs/features/`.
+3. Consulta o projeto, o vault, os irmãos e as skills antes de perguntar: o que tem fonte vira
+   suposição, com cenário do projeto.
+4. Escreve o BRIEF pelo modelo e confere com o `brief.py check`.
+5. Mostra as suposições irreversíveis e as perguntas numa rodada só; as respostas entram em
+   `Decisão:`.
+6. Com o ok, o `brief.py approve` grava `status: aprovado`. Decisão irreversível vira ADR.
+
+**Exemplo.**
+
+```
+cd ${BKS_VAULT}/repos/backside/icook
+/bkhar:shape
+→ brief.py deep: o /bkhar:shape lê o material direto
+  leitura estimada: material ~44743, contexto ~10352, total ~55095
+→ Lidos: docs/CONTEXT.md v1 e docs/input/research/01 a 07
+→ Gerado docs/BRIEF.md v1 (status: rascunho), 9 suposições, 4 perguntas:
+  S3  categorias de restrição médica ficam para a fase 2 [research/05-riscos §3]
+  P1  de quem sai a taxa da plataforma?
+      Cenário: a meia diária da Dona Cleide custa R$ 200.
+      A — do cozinheiro: ela recebe R$ 164, menos que uma diária de limpeza
+      B — do cliente: o ticket vai a R$ 236, R$ 31,75 por refeição
+      Recomendação: B, com a taxa visível na tela
+→ Responda em Decisão: de cada pergunta e aprove.
+```
+
+**Cuidados.**
+
+- Suposição irreversível sem fonte não entra no BRIEF: vira pergunta.
+- O `--update` muda só as linhas que a diferença atinge e volta o BRIEF para `rascunho`.
 
 ### `/bkhar:note`
 
-**Para que serve.** Escreve ou atualiza uma nota viva em `docs/input/notas/` do projeto. É material bruto do autor para o `/bkhar:canonize`, nunca decisão fechada.
+**Para que serve.** Opcional. Escreve ou atualiza uma nota viva em `docs/input/notas/` do projeto. É material bruto do autor para o `/bkhar:canonize`, nunca decisão fechada.
 
 **Onde rodar.** Raiz do repo do projeto.
 
@@ -415,7 +471,7 @@ cd ${BKS_VAULT}
 **O que ele faz, passo a passo.**
 
 1. Na primeira vez, pergunta a hierarquia de fontes do projeto e cria `docs/input/notas/LEIA-ME.md`. Sem resposta, a seção fica `[EM ABERTO]`.
-2. Confere se `docs/canonical/` já tem decisão que colide com o assunto. Se colidir, declara o conflito na nota, com o argumento.
+2. Confere se o `docs/BRIEF.md` ou o `docs/CONTEXT.md` já tem decisão que colide com o assunto. Se colidir, declara o conflito na nota, com o argumento.
 3. Nota nova: cria com o título e o conteúdo, marcando a procedência de cada trecho.
 4. Nota existente: acrescenta uma seção `## Estado em YYYY-MM-DD` com o que mudou. O texto anterior fica.
 5. Atualiza a tabela `## Índice` do `LEIA-ME.md`.
@@ -458,16 +514,16 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 - Rascunho nunca é escrito como decisão fechada.
 - Incerteza vai como `> [!uncertain]`, nunca como afirmação.
-- Nota que contradiz `docs/canonical/` diz isso com o argumento. A mudança não entra em silêncio.
+- Nota que contradiz o BRIEF ou o CONTEXT diz isso com o argumento. A mudança não entra em silêncio.
 - `docs/input/notas/` é a única parte editável de `docs/input/`. O resto é imutável.
 
 ### `/bkhar:canonize`
 
-**Para que serve.** Consolida o material de pesquisa e design de um projeto num contexto canônico único, `docs/canonical/CONTEXT.md`. É a fonte do `/bkhar:prd` e do `/bkhar:spec`.
+**Para que serve.** Opcional: o `/bkhar:shape` lê o material direto quando ele cabe. Consolida o material de pesquisa e design de um projeto num contexto canônico único, `docs/CONTEXT.md`. É a entrada do `/bkhar:shape` e, sem BRIEF, do `/bkhar:prd`.
 
 **Onde rodar.** Raiz do repo do projeto. Também roda na raiz do vault: aí pergunta qual projeto.
 
-**Quando usar.** Depois de juntar material suficiente, e de novo sempre que entrar material novo ou spec e decisão novas. Rodar várias vezes é o uso normal.
+**Quando usar.** Quando o `brief.py deep` aponta material grande (acima de 80 mil tokens) ou legado em `docs/input/legado/`, ou quando as fontes se contradizem. Depois de juntar material suficiente, e de novo sempre que entrar material novo ou spec e decisão novas. Rodar várias vezes é o uso normal.
 
 **Pré-requisito.** O projeto existe e tem algo em `docs/input/` ou `docs/design/`. Com as duas pastas vazias, o comando avisa e para.
 
@@ -478,13 +534,12 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 3. Em "Decisões já fixadas", o que vem de `decisions/` e `specs/` vence o material de `docs/input/`.
 4. Onde o material diverge ou é ambíguo, marca `> [!uncertain]` e lista as perguntas em `## Perguntas em aberto`.
 5. Se o projeto referencia uma skill, confronta o `SKILL.md` com o que o projeto fez e registra as divergências como aprendizado ou exceção.
-6. Se já existe um `CONTEXT.md`, arquiva o anterior em `docs/history/` e incrementa a versão.
+6. Se já existe um `CONTEXT.md`, sobrescreve e incrementa a versão; o git guarda a anterior. Num projeto ainda não migrado, o antigo de `docs/canonical/` sai depois de gravado o novo.
 7. Grava o critério da consolidação em `docs/prompts/` e reporta o que entrou, as perguntas em aberto e o próximo passo.
 
 **O que produz.**
 
-- `docs/canonical/CONTEXT.md`, com frontmatter `projeto`, `version`, `status`, `atualizado` e `fontes`
-- `docs/history/CONTEXT-v{N}-{YYYY-MM-DD}.md`, quando havia versão anterior
+- `docs/CONTEXT.md`, com frontmatter `projeto`, `version`, `status`, `atualizado` e `fontes`
 - `docs/prompts/prompt-canonize-{YYYY-MM-DD}.md`
 
 **Exemplo.**
@@ -494,18 +549,18 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 /bkhar:canonize
 → Lidos: docs/input/notas/REGRAS-DE-EMISSAO.md, docs/input/notas/ARQUITETURA-PRETENDIDA.md,
          docs/input/research/manual-do-regulador.pdf
-→ Gerado docs/canonical/CONTEXT.md v1 (status: rascunho).
+→ Gerado docs/CONTEXT.md v1 (status: rascunho).
 → Perguntas em aberto: 2
     - PDF gerado na hora ou sob demanda?
     - Comprovante de transação devolvida é emitido?
 → Divergências com skills: nenhuma.
-→ Próximo passo: revise o CONTEXT.md, responda as perguntas se quiser fechar tudo,
-  e rode /bkhar:prd quando o contexto estiver bom para virar requisito.
+→ Próximo passo: revise o CONTEXT.md e rode /bkhar:shape; um BRIEF que já existe
+  fica defasado e pede /bkhar:shape --update.
 ```
 
 **Cuidados.**
 
-- O comando não lê `brain/` nem `app/`. Esse material não é escopo.
+- O comando não lê `app/`: é código, não escopo. O `brain/` do projeto e o vault entram pelo protocolo de consulta, como fonte de suposição, e não como material a consolidar.
 - Nada inventado para fechar lacuna vira canônico. Lacuna é marcada como incerta e vira pergunta.
 - Contradição entre decisão fechada e intenção original não é incerteza: a decisão venceu, e a mudança fica registrada em `## O que mudou desde v{N}`.
 - A skill não é editada daqui. O aprendizado é reportado para quem a mantém.
@@ -513,36 +568,35 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 ### `/bkhar:prd`
 
-**Para que serve.** Gera o PRD do projeto a partir do contexto canônico já consolidado. É a ponte entre o `/bkhar:canonize` e o `/bkhar:spec`.
+**Para que serve.** Só em projeto sem BRIEF: com o `/bkhar:shape`, o BRIEF faz o papel do PRD. Gera o PRD do projeto a partir do contexto canônico já consolidado. É a ponte entre o `/bkhar:canonize` e o `/bkhar:spec`.
 
 **Onde rodar.** Raiz do repo do projeto. Também roda na raiz do vault: aí pergunta qual projeto.
 
 **Quando usar.** Quando o `CONTEXT.md` foi revisado e está pronto para virar requisito formal.
 
-**Pré-requisito.** `docs/canonical/CONTEXT.md` existe, com status pelo menos `rascunho`. Sem ele, o comando para e manda rodar o `/bkhar:canonize`.
+**Pré-requisito.** `docs/CONTEXT.md` existe, com status pelo menos `rascunho`. Sem ele, o comando para e manda rodar o `/bkhar:canonize`.
 
 **O que ele faz, passo a passo.**
 
 1. Lê o `CONTEXT.md` e o PRD anterior, se houver, para não regredir no que já foi decidido.
 2. Usa a estrutura de PRD da skill `bks-sdd`, se disponível. Sem ela, gera as seções padrão.
 3. Rastreia cada requisito até uma seção do `CONTEXT.md`. Lacuna real é apontada antes de qualquer suposição.
-4. Arquiva o PRD anterior em `docs/history/` e grava o novo com frontmatter.
+4. Sobrescreve o PRD anterior, com a versão incrementada no frontmatter; o git guarda a anterior.
 5. Reporta o PRD e o próximo passo.
 
 As seções padrão: problema, objetivo e métrica de sucesso, personas, escopo e fora de escopo, requisitos funcionais numerados, requisitos não funcionais, fases sugeridas, riscos, perguntas em aberto herdadas.
 
 **O que produz.**
 
-- `docs/canonical/PRD-{projeto}.md`, com frontmatter `projeto`, `version`, `baseado_em`, `status` e `atualizado`
-- `docs/history/PRD-v{N}-{YYYY-MM-DD}.md`, quando havia versão anterior
+- `docs/PRD-{projeto}.md`, com frontmatter `projeto`, `version`, `baseado_em`, `status` e `atualizado`
 
 **Exemplo.**
 
 ```
 cd ${BKS_VAULT}/repos/backside/pix-comprovante
 /bkhar:prd
-→ Gerado docs/canonical/PRD-pix-comprovante.md v1
-  (baseado_em: docs/canonical/CONTEXT.md v2, status: rascunho).
+→ Gerado docs/PRD-pix-comprovante.md v1
+  (baseado_em: docs/CONTEXT.md v2, status: rascunho).
 → Requisitos funcionais: RF-01 emitir comprovante após liquidação,
   RF-02 consultar comprovante pelo identificador fim a fim, ...
 → Pergunta herdada que ainda bloqueia: comprovante de transação devolvida.
@@ -553,17 +607,17 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 **Cuidados.**
 
 - PRD nunca sai direto de `docs/input/` ou `docs/design/`.
-- A partir daqui, o `/bkhar:spec` cita só `docs/canonical/`. Se uma spec precisar de algo de `docs/input/`, o canônico ficou incompleto: rode o `/bkhar:canonize` de novo.
+- A partir daqui, o `/bkhar:spec` cita só o `docs/CONTEXT.md` e o PRD. Se uma spec precisar de algo de `docs/input/`, o canônico ficou incompleto: rode o `/bkhar:canonize` de novo.
 
 ### `/bkhar:plan`
 
-**Para que serve.** Gera o plano macro do projeto a partir do PRD: em que ordem as partes entram e o que fecha cada fase. É a ponte entre o `/bkhar:prd` e a especificação por fase.
+**Para que serve.** Só em projeto sem BRIEF: com o `/bkhar:shape`, as fases do BRIEF fazem o papel do plano. Gera o plano macro do projeto a partir do PRD: em que ordem as partes entram e o que fecha cada fase. É a ponte entre o `/bkhar:prd` e a especificação por fase.
 
 **Onde rodar.** Raiz do repo do projeto.
 
 **Quando usar.** No perfil `fullstack`, sempre, logo depois do PRD revisado: o plano é obrigatório ali. Nos outros perfis, quando o escopo é grande o bastante para pedir faseamento; o comando avisa que é opcional e pergunta se segue.
 
-**Pré-requisito.** `docs/canonical/PRD-{projeto}.md` existe. Sem ele, o comando para e manda rodar o `/bkhar:prd`.
+**Pré-requisito.** `docs/PRD-{projeto}.md` existe. Sem ele, o comando para e manda rodar o `/bkhar:prd`.
 
 **O que ele faz, passo a passo.**
 
@@ -572,12 +626,11 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 3. Gera o plano pela estrutura da skill `bks-sdd` (`plan-structure.md`): visão geral, fases, features previstas, dependências externas, assunções, questões em aberto e fontes.
 4. No `fullstack`, ordena banco, backend, frontend (conforme o `frontend_target`), componentes e infraestrutura. Fase que não está no PRD não entra.
 5. Rastreia cada fase e cada feature até um requisito do PRD. Lacuna é apontada antes de qualquer suposição.
-6. Arquiva o plano anterior em `docs/history/` e grava o novo com frontmatter.
+6. Sobrescreve o plano anterior, com a versão incrementada; o git guarda a anterior.
 
 **O que produz.**
 
 - `outputs/PLAN-{projeto}.md`, com frontmatter `projeto`, `version`, `baseado_em`, `status` e `atualizado`
-- `docs/history/PLAN-v{N}-{YYYY-MM-DD}.md`, quando havia versão anterior
 
 **Exemplo.**
 
@@ -585,7 +638,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 cd ${BKS_VAULT}/repos/private/poc-wrh-ponto
 /bkhar:plan
 → Gerado outputs/PLAN-poc-wrh-ponto.md v1
-  (baseado_em: docs/canonical/PRD-poc-wrh-ponto.md v1, status: rascunho).
+  (baseado_em: docs/PRD-poc-wrh-ponto.md v1, status: rascunho).
 → Fase 1 — banco e API de registro de ponto (RF-01, RF-02)
   Fase 2 — web em React (RF-03)
   Fase 3 — mobile em Flutter (RF-04)
@@ -601,11 +654,55 @@ cd ${BKS_VAULT}/repos/private/poc-wrh-ponto
 
 ---
 
-## 4. Arquitetura, biblioteca e especificação
+## 4. Feature, arquitetura e biblioteca
+
+### `/bkhar:feature`
+
+**Para que serve.** Especifica uma feature de uma vez: a FEAT, os cenários de teste e as tasks num
+arquivo só, `specs/features/<nome>.md`, aprovado uma vez. Substitui o `refine`, o `spec` e o `tasks`
+em projeto com BRIEF.
+
+**Onde rodar.** Raiz do repo do projeto.
+
+**Quando usar.** Com o `docs/BRIEF.md` aprovado, uma vez por fatia. A primeira feature do projeto é o
+esqueleto que anda de ponta a ponta.
+
+**Pré-requisito.** BRIEF aprovado e em dia. Sem ele, o comando para e manda rodar o `/bkhar:shape`.
+
+**O que ele faz, passo a passo.**
+
+1. Escolhe a fase e os critérios de aceite do BRIEF que a feature fecha.
+2. O `architect`, o `tester` e o `security` fazem até três perguntas cada; o protocolo de consulta
+   transforma em suposição o que tem fonte, e sobe no máximo cinco ao usuário.
+3. O `architect` escreve a FEAT, o `tester` os cenários (um por critério, com a origem) e o
+   `architect` as tasks (uma por peça, com quem a consome).
+4. O `feature.py check` recusa cenário sem critério de origem e peça sem consumidor.
+5. Com o ok, o `feature.py approve` grava `status: aprovada`, e o próximo passo é o `/bkhar:loop`.
+
+**Exemplo.**
+
+```
+cd ${BKS_VAULT}/repos/backside/icook
+/bkhar:feature reserva-por-especialidade
+→ specs/features/ vazia: esta é a primeira feature, fatia: esqueleto
+  Fase 1 do BRIEF, fecha CA-01 e CA-02
+→ 6 perguntas da equipe; 4 viraram suposição com fonte, 2 sobem:
+  1 (security) o endereço da cliente aparece para a cozinheira antes da reserva aceita?
+  2 (tester)   duas reservas no mesmo horário da mesma cozinheira: a segunda recusa ou entra em espera?
+→ Gerado specs/features/reserva-por-especialidade.md (status: rascunho)
+  3 regras, 2 critérios, 4 cenários, 5 tasks (T-001 a T-005)
+→ feature.py check: ok
+→ Aprova? Próximo passo: /bkhar:loop T-001
+```
+
+**Cuidados.**
+
+- Task com status diferente de `Pendente` nunca é reescrita.
+- O ID da primeira task sai do `feature.py next-id`, para não repetir número de outra spec.
 
 ### `/bkhar:arch`
 
-**Para que serve.** Elabora a arquitetura do projeto para aprovação: o índice ARCH (`docs/library/architecture/ARCH-{projeto}.md`) e um modelo por arquivo em `docs/library/architecture/models/`. É portão nos dois modos: sem ARCH e modelos aprovados, nenhuma FEAT começa.
+**Para que serve.** Opcional com BRIEF, que já traz a arquitetura em uma página; portão da especificação só sem BRIEF. Elabora a arquitetura do projeto para aprovação: o índice ARCH (`docs/library/architecture/ARCH-{projeto}.md`) e um modelo por arquivo em `docs/library/architecture/models/`. É portão nos dois modos: sem ARCH e modelos aprovados, nenhuma FEAT começa.
 
 **Onde rodar.** Raiz do repo do projeto.
 
@@ -615,7 +712,7 @@ cd ${BKS_VAULT}/repos/private/poc-wrh-ponto
 
 **O que ele faz, passo a passo.**
 
-1. Confere o PRD e o PLAN aprovados. Um `outputs/ARCH-{projeto}.md` do layout anterior entra como insumo e vai para `docs/history/`.
+1. Confere o PRD e o PLAN aprovados. Um `outputs/ARCH-{projeto}.md` do layout anterior entra como insumo e é apagado depois do índice novo; o git guarda a versão antiga.
 2. Carrega a skill `bks-arch`: notação, paleta, escolha do diagrama e o motor de `axes.architecture_renderer` (Mermaid por padrão; archify, C4 ou TOGAF quando o perfil pede). As lentes de system design dão o conteúdo de dado, API, mensageria, infraestrutura e telemetria.
 3. Escolhe os modelos que o PRD justifica, um por pergunta: `c4-contexto`, `c4-container`, `dados`, `sequencia-<fluxo>`, `fronteiras-sensiveis`, `implantacao`; `c4-componente` e `ciclo-de-vida-<entidade>` quando a pergunta existe.
 4. Escreve cada modelo com frontmatter (`modelo`, `version`, `status: rascunho`, `baseado_em`, `fontes`, `atualizado`), a pergunta, o diagrama, a legenda e as decisões com o requisito de origem. Saída que não é texto vai para `render/`.
@@ -629,7 +726,7 @@ Com `--update`, roda antes `library.py stale` e refaz só os documentos apontado
 
 - `docs/library/architecture/ARCH-{projeto}.md` e `docs/library/architecture/models/*.md`
 - `docs/library/architecture/render/`, quando o motor gera imagem ou HTML
-- `README.md`, `docs/library/LIBRARY.md` e `docs/library/site/index.html` atualizados
+- `README.md`, `outputs/library/LIBRARY.md` e `outputs/library/index.html` atualizados
 
 **Exemplo.**
 
@@ -663,7 +760,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 | Uso | Faz |
 |---|---|
-| `/bkhar:library` ou `build` | regera o catálogo `docs/library/LIBRARY.md` e o dashboard `docs/library/site/index.html`, e mostra o que está defasado |
+| `/bkhar:library` ou `build` | regera o catálogo `outputs/library/LIBRARY.md` e o dashboard `outputs/library/index.html`, e mostra o que está defasado |
 | `/bkhar:library stale` | lista os modelos da arquitetura defasados e o motivo |
 | `/bkhar:library export` | escreve a biblioteca em `${BKS_VAULT}/knowledge/wiki/projetos/{projeto}/` |
 
@@ -688,13 +785,13 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 ### `/bkhar:refine`
 
-**Para que serve.** Abre o rito de refinamento: antes de qualquer FEAT, o `architect`, o `tester` e o `security` fazem até três perguntas cada, pelo seu ângulo. Com as suas respostas, o `architect` escreve a FEAT e, aprovada, o `tester` escreve o TEST.
+**Para que serve.** Apelido do `/bkhar:feature` em projeto com BRIEF. O que segue vale para projeto sem BRIEF. Abre o rito de refinamento: antes de qualquer FEAT, o `architect`, o `tester` e o `security` fazem até três perguntas cada, pelo seu ângulo. Com as suas respostas, o `architect` escreve a FEAT e, aprovada, o `tester` escreve o TEST.
 
 **Onde rodar.** Raiz do repo do projeto.
 
 **Quando usar.** É o caminho padrão para especificar uma feature. O `/bkhar:spec` fica para a exceção, quando a feature é pequena e você já sabe tudo que a equipe perguntaria.
 
-**Pré-requisito.** O PRD ou o `CONTEXT.md` em `docs/canonical/`, e o ARCH e os modelos de `docs/library/architecture/` aprovados. Sem eles, o comando para e manda rodar o `/bkhar:arch`.
+**Pré-requisito.** O PRD ou o `docs/CONTEXT.md`, e o ARCH e os modelos de `docs/library/architecture/` aprovados. Sem eles, o comando para e manda rodar o `/bkhar:arch`.
 
 **Argumentos.** O pedido, em uma frase: `/bkhar:refine emitir comprovante de Pix liquidado`.
 
@@ -744,13 +841,13 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 ### `/bkhar:spec`
 
-**Para que serve.** Caminho direto, sem rito: entrevista você sobre um bounded context, e o `architect` gera a FEAT. Depois da aprovação, o `tester` gera o TEST.
+**Para que serve.** Apelido do `/bkhar:feature` em projeto com BRIEF. O que segue vale para projeto sem BRIEF. Caminho direto, sem rito: entrevista você sobre um bounded context, e o `architect` gera a FEAT. Depois da aprovação, o `tester` gera o TEST.
 
 **Onde rodar.** Raiz do repo do projeto. Não na raiz do vault.
 
 **Quando usar.** Como exceção ao `/bkhar:refine`: feature pequena, que você já entende, num projeto que já existe. Uma feature por vez.
 
-**Pré-requisito.** O PRD ou o `CONTEXT.md` em `docs/canonical/`, e o ARCH e os modelos de `docs/library/architecture/` aprovados. Sem eles, o comando para e manda rodar o `/bkhar:arch`.
+**Pré-requisito.** O PRD ou o `docs/CONTEXT.md`, e o ARCH e os modelos de `docs/library/architecture/` aprovados. Sem eles, o comando para e manda rodar o `/bkhar:arch`.
 
 **O que ele faz, passo a passo.**
 
@@ -791,7 +888,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 ### `/bkhar:tasks`
 
-**Para que serve.** Decompõe uma feature aprovada nas tasks que o `/bkhar:loop` executa. O `architect` lê a FEAT, o TEST e a arquitetura e escreve uma task por peça.
+**Para que serve.** Apelido do `/bkhar:feature` em projeto com BRIEF, salvo o `--backlog`. O que segue vale para projeto sem BRIEF. Decompõe uma feature aprovada nas tasks que o `/bkhar:loop` executa. O `architect` lê a FEAT, o TEST e a arquitetura e escreve uma task por peça.
 
 **Onde rodar.** Raiz do repo do projeto.
 
@@ -844,6 +941,9 @@ Não há par Teste e Implementação: o teste que falha é escrito pelo `tester`
 - O comando nunca implementa nem escreve teste.
 - Task que já saiu de `Pendente` nunca é reescrita.
 
+
+---
+
 ## 5. Execução e qualidade
 
 ### `/bkhar:loop`
@@ -854,7 +954,7 @@ Não há par Teste e Implementação: o teste que falha é escrito pelo `tester`
 
 **Quando usar.** Na fase de código, uma task por vez.
 
-**Pré-requisito.** FEAT e TEST aprovados.
+**Pré-requisito.** A feature em `specs/features/<nome>.md` com `status: aprovada`; na cadeia antiga, FEAT e TEST aprovados.
 
 **A classe decide o rito.** Antes do passo 0, o loop lê o `**Classe:**` da task. Em `sensivel`, segue o LOOP-4 abaixo inteiro. Em `produto`, pula o passo 0: o `developer` escreve o código e um teste por cenário do TEST na mesma tentativa. Em `ferramenta`, não há passo 0 nem tentativas:
 
@@ -935,14 +1035,25 @@ Caso de bloqueio:
 - Os goals padrão são de .NET. Em outra stack, ajuste `G1` e `G2` na task.
 - O registro de cada tentativa fica na própria task, não em arquivo solto: quem retoma o trabalho lê a task e vê o que já foi tentado.
 
-**Em ondas: `/bkhar:loop --wave N`.** No modo `autonomous`, o loop executa o grafo `outputs/GRAPH-{projeto}.json` onda por onda (`N` é o número da onda, ou `next`).
+**Em ondas: `/bkhar:loop --wave N`.** Nos dois modos, o loop executa as tasks onda por onda (`N` é o número da onda, ou `next`). O grafo vem de `outputs/GRAPH-{projeto}.json` quando ele existe; sem ele, das features aprovadas em `specs/features/`, pela coluna "Depende de" de cada task. Task já concluída na feature entra como passou.
 
 1. **Ponto de controle.** Aplica os pedidos do painel em `outputs/run/inbox/` (`run_state.py inbox`).
-2. **Liberação.** `wave_graph.py ready` devolve as tasks da onda cujas entradas (`consome`) estão aprovadas, até 4 simultâneas.
-3. **Disparo em paralelo.** Task de `desenho` chama o `architect` com a lente da task e escreve o contrato em `specs/contracts/`, em rascunho; task de construção, front ou integração ganha worktree própria (`git worktree add ../{repo}-wt/T-00X -b wave/N/T-00X`) e roda o LOOP-4 acima, com FEAT e TEST escritos pelo `/bkhar:refine` no modo `autonomous` quando faltam. Cada passo vira estado em `outputs/run/`, pelo `run_state.py start`, `attempt` e `finish`.
-4. **Task travada.** `bloqueada` gera `outputs/BLOQUEIO-[task].md`, segura só a cadeia que depende dela e avisa você por notificação e pelo painel.
-5. **Fim da onda.** Merge de cada `wave/N/T-00X` em ordem de id (conflito para a onda), build e suíte completos, `/bkhar:review` sobre o diff da onda, `library.py stale` para a arquitetura viva, remoção das worktrees e `outputs/run/onda-N/RELATORIO.md` com tentativas, modelo, custo, suposições novas e bloqueios.
-6. **Próxima onda.** Só segue sem portão aberto: em `rigor: completo` ou `mvp`, os contratos da onda de desenho e a entrega final esperam você.
+2. **Congelamento do harness.** O `run_state.py init` grava a versão do harness em `outputs/run/run.json`. Se o harness mudar no meio da onda, por edição ou troca de branch, o `start` recusa task nova até as tasks em curso terminarem e o `init` da onda seguinte adotar a versão nova.
+3. **Liberação.** `wave_graph.py ready` devolve as tasks da onda cujas entradas (`consome`) estão aprovadas, até 4 simultâneas.
+4. **Disparo em paralelo.** Task de `desenho` chama o `architect` com a lente da task e escreve o contrato em `specs/contracts/`, em rascunho; task de construção, front ou integração ganha worktree própria (`git worktree add ../{repo}-wt/T-00X -b wave/N/T-00X`) e roda o LOOP-4 acima. Cada passo vira estado em `outputs/run/`, pelo `run_state.py start`, `attempt` e `finish`.
+5. **Task travada.** `bloqueada` gera `outputs/BLOQUEIO-[task].md`, segura só a cadeia que depende dela e avisa você por notificação e pelo painel.
+6. **Fim da onda.** Merge de cada `wave/N/T-00X` em ordem de id (conflito para a onda), build e suíte completos, `/bkhar:review` sobre o diff da onda, `library.py stale` para a arquitetura viva, remoção das worktrees e `outputs/run/onda-N/RELATORIO.md` com tentativas, modelo, custo, suposições novas e bloqueios.
+7. **Próxima onda.** No `autonomous`, só segue sem portão aberto: em `rigor: completo` ou `mvp`, os contratos da onda de desenho e a entrega final esperam você.
+
+No `collaborative`, a onda para em três portões, e não a cada task:
+
+| Portão | Quando | O que você decide |
+|---|---|---|
+| 1 · início | antes de disparar | as tasks da onda, com classe, arquivos e modelo; dá para tirar uma ou trocar a classe |
+| 2 · RED | quando a onda tem task `sensivel` | os testes RED de todas as tasks sensíveis, de uma vez |
+| 3 · fim | depois do merge e da revisão | o relatório, a suíte e os achados, antes da próxima onda |
+
+O consumo de cada task entra na métrica com o papel de quem o gastou: o subagente pelo seu papel, a sessão principal como `manager`. O `metrics.py` grava em `outputs/run/metrics/METRICAS.md` a seção "Paralelo", com o quanto as tasks da onda correram ao mesmo tempo.
 
 **O painel.** Para acompanhar a onda, rode noutro terminal `python ${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.py .` e abra `http://127.0.0.1:8765`. Ele mostra ondas, tasks, tentativas, bloqueios, o modelo de cada papel e o consumo por modelo, agente e dia. Por ele você responde a um `BLOQUEIO`, pausa ou retoma a onda, deixa mensagem para a próxima tentativa e troca o modelo de um papel; o painel escreve só o pedido na inbox, e o loop o aplica no próximo ponto de controle.
 
@@ -1096,7 +1207,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 **Onde rodar.** Raiz do repo do projeto. Só lê.
 
-**O que ele faz.** Roda `scripts/run_state.py show` e `scripts/wave_graph.py waves`, lista os `outputs/BLOQUEIO-*.md`, conta as suposições abertas e indica o painel em `http://127.0.0.1:8765`.
+**O que ele faz.** Roda `scripts/run_state.py show` e `scripts/wave_graph.py waves`, lista os `outputs/BLOQUEIO-*.md`, conta as suposições abertas e indica o painel em `http://127.0.0.1:8765`. Se o harness mudou desde o início da onda, a tabela fecha com a linha `harness congelado violado` e o motivo.
 
 **Exemplo.**
 
@@ -1138,7 +1249,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 ### `/bkhar:save`
 
-**Para que serve.** Fecha a sessão. Roteia decisões para `decisions/` e specs para `specs/`, reescreve o `STATUS.md`, acrescenta o marco ao `JOURNAL.md` e mede o consumo.
+**Para que serve.** Fecha a sessão. Roteia decisões para `decisions/` e specs para `specs/`, atualiza o `STATUS.md` por seção, acrescenta o marco ao `JOURNAL.md`, mede o consumo e levanta a experiência que volta ao vault.
 
 **Onde rodar.** Raiz do repo do projeto, ou o worktree de uma linha paralela. Na linha, o que iria a compartilhado vai para o `docs/lanes/<nome>/DELIVERY.md`: o parágrafo do STATUS, a entrada do JOURNAL e as decisões, sem número; o resto se grava no lugar de sempre.
 
@@ -1151,24 +1262,28 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 1. Levanta o que mudou com `git status` e `git diff --stat`, mais o que a sessão decidiu sem tocar em arquivo.
 2. Classifica cada item pela tabela de destino. Item que não se encaixa vira pergunta.
 3. Escreve os ADRs, numerados a partir do maior existente, e as specs.
-4. Se existe `docs/canonical/CONTEXT.md`, procura specs e decisões mais novas que ele. Havendo, o canônico está defasado.
-5. Reescreve o `STATUS.md` por inteiro. Defasagem do canônico entra na seção do que trava.
+4. Se existe `docs/CONTEXT.md`, procura specs e decisões mais novas que ele. Havendo, o canônico está defasado. Com `docs/BRIEF.md`, o `brief.py stale` acusa o BRIEF que ficou para trás de um ADR ou do CONTEXT.
+5. Atualiza o `STATUS.md` por seção: a data, a frase de estado e só as seções cujo conteúdo a sessão mudou. Seção que ficou falsa muda mesmo sem ter sido o assunto. Defasagem do canônico ou do BRIEF entra na seção do que trava.
 6. Acrescenta ao topo do `JOURNAL.md` a entrada com data, título e duas a quatro linhas do que mudou. Os aprendizados que os agentes devolveram nos ritos entram na mesma entrada, sob `### Aprendizados`.
    Os casos de defeito resolvido que o `quality` devolveu vão para o `LEARNINGS.md`, um por caso. Caso sem evidência fica de fora, e o comando diz isso em uma linha.
 7. Mede o consumo da sessão pelo `session_cost.py`. Sem o script, diz em uma linha que pulou. Depois, mede as tasks do `/bkhar:loop` por fase com o `metrics.py`: o `outputs/run/metrics/METRICAS.md` diz qual fase gasta mais e onde o fluxo travou.
-8. Confirma em até cinco linhas, uma por arquivo gravado.
+8. Levanta a experiência da sessão. O `learning.py suggest` lista o caso do `LEARNINGS.md` e o ADR revertido que ainda não viraram proposta. Cada proposta é gravada com a evidência do tipo, por um JSON em `outputs/run/proposta.json` lido com `learning.py propose . --input`, para o texto livre não passar pela linha de comando.
+9. Leva as candidatas ao `inbox/proposals/` do vault pelo `learning.py export`, que recusa a que tem dado sensível ou vem de projeto fora das categorias que entram inteiras no vault.
+10. Com vault, avisa quando o projeto tem ADR ou caso mais novo que o último `/bkhar:harvest`; regera a nota de status pelo `status_note.py sync`.
+11. Confirma em até cinco linhas, uma por arquivo gravado.
 
 O destino de cada coisa:
 
 | O que a sessão produziu | Destino |
 |---|---|
 | decisão de arquitetura, stack ou contrato | `decisions/ADR-NNN.md` |
-| spec nova ou alterada | `specs/features/`, `specs/tests/`, `specs/tasks/` |
-| onde o projeto parou | `STATUS.md`, reescrito |
+| spec nova ou alterada | `specs/features/`; na cadeia antiga, também `specs/tests/` e `specs/tasks/` |
+| onde o projeto parou | `STATUS.md`, só as seções que mudaram |
+| experiência que vale para outros projetos | `inbox/proposals/`, promovida pelo `/bkhar:retro` |
 | marco da sessão | `JOURNAL.md`, acrescentado no topo |
 | canônico defasado pela spec ou pelo ADR | `STATUS.md`, seção do que trava |
 | entregável gerado | `outputs/` |
-| conhecimento de domínio | `brain/domain/` |
+| conhecimento de domínio | `brain/` |
 | padrão técnico que se firmou | `brain/engineering/` |
 | decisão sobre o processo de trabalho, rara | `${BKS_VAULT}/workbench/decisions/` |
 
@@ -1181,7 +1296,7 @@ A medição de consumo segue `skills/bks-team/references/medicao-consumo.md`:
 
 **O que produz.**
 
-- `STATUS.md` reescrito e `JOURNAL.md` acrescido
+- `STATUS.md` atualizado e `JOURNAL.md` acrescido
 - `decisions/ADR-NNN.md` e specs, quando a sessão os produziu
 - `.logs/cost-ledger.jsonl` e `.logs/custo-tokens.md`
 
@@ -1192,7 +1307,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 /bkhar:save
 → decisions/ADR-002.md — idempotência da emissão pelo identificador fim a fim
 → specs/tasks/TASK-emissao-comprovante.md — task 1 marcada concluída
-→ STATUS.md — reescrito; trava: canônico v2 mais antigo que ADR-002.md e FEAT-emissao-comprovante.md
+→ STATUS.md — frase de estado e "o que trava" atualizados; trava: canônico v2 mais antigo que ADR-002.md e FEAT-emissao-comprovante.md
 → JOURNAL.md — entrada 2026-10-18 "Emissão idempotente implementada"
 → Consumo: tabela da sessão e TOTAL GERAL registrados no JOURNAL.md
 → Rode /bkhar:canonize para reconsolidar o canônico.
@@ -1201,7 +1316,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 **Cuidados.**
 
 - Só se registra o que foi verificado. Teste que rodou leva a linha que comprova; teste que não rodou é declarado assim.
-- O `STATUS.md` é reescrito, nunca acumulado. Estado antigo vai para o `JOURNAL.md`.
+- O `STATUS.md` diz onde o projeto está agora e muda só onde a sessão mudou algo. Estado antigo não se acumula: sai dele e o marco vai para o `JOURNAL.md`.
 - O `JOURNAL.md` é acrescido, nunca reescrito. Sessão que não produziu nada não vira entrada.
 - ADR só para decisão fechada. Discussão em aberto fica no `STATUS.md`.
 - O comando acusa o canônico defasado, mas não o corrige. Não rode o `/bkhar:canonize` dentro do save nem escreva nota de síntese para compensar.
@@ -1316,6 +1431,35 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 - Até o commit, tudo é reversível: `git checkout -- .` e `git clean -fd` desfazem a migração.
 - Projeto não migrado continua funcionando com `/bks:*`. Não há prazo para migrar antes da Fase 7.
 
+**Para a estrutura da 4.0.0: `/bkhar:migrate --to 4`.** Leva um projeto que já está no `bkhar` à estrutura enxuta: `docs/` com BRIEF, ARCHITECTURE, CONTEXT, `input/` e `design/`, sem `docs/canonical/` nem `docs/history/`. Roda quando você quiser, um projeto por vez.
+
+1. Recusa se o `WORKFLOW.md` ou o `CLAUDE.md` ainda citam `/bks:`: o projeto migra antes para o `bkhar`.
+2. `migrate4.py plan` lista o que move e o que remove, e para quando algo impede: mudança rastreada pendente, arquivo não rastreado numa pasta que sai, destino que já existe ou subpasta em `docs/canonical/`.
+3. Com o seu ok, `migrate4.py apply` põe a tag `antes-da-4` no commit atual e só depois move e remove, com `git mv` e `git rm`.
+4. Regera o catálogo e o dashboard em `outputs/library/`, troca os caminhos antigos no `STATUS.md`, no `CLAUDE.md` e no `WORKFLOW.md` e acrescenta a entrada no `JOURNAL.md`. Não commita.
+
+O que acontece com cada coisa:
+
+| O que | Destino |
+|---|---|
+| `docs/canonical/CONTEXT.md` e os outros arquivos de `canonical` | `docs/` |
+| PRD, PLAN e ARCH | saem quando o BRIEF está aprovado; sem ele, o PRD vai para `docs/` e os outros ficam |
+| `docs/history/` | sai |
+| `docs/library/LIBRARY.md` e `docs/library/site/` | saem; o `library.py build` os refaz em `outputs/library/` |
+| ADR, spec entregue, registro do canonize e modelos de arquitetura | ficam |
+
+```
+/bkhar:migrate --to 4
+→ tag: antes-da-4 no commit atual, antes de mexer
+→ mover: docs/canonical/CONTEXT.md -> docs/CONTEXT.md
+→ remover: docs/history/CONTEXT-v1-2026-12-22.md (cópia de versão antiga; o git e a tag guardam)
+→ nota: sem BRIEF aprovado, PRD, PLAN e ARCH ficam; rode o /bkhar:shape e migre de novo
+→ aplicar? — sim
+→ git status: 3 movidos, 14 removidos. Sugestão: git commit -m "chore: migra para a estrutura da 4.0.0"
+```
+
+Depois do commit, `git show antes-da-4:<caminho>` devolve qualquer arquivo que saiu. Rodar de novo num projeto migrado não faz nada.
+
 ---
 
 ### `/bkhar:maestri`
@@ -1360,12 +1504,12 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 
 **Onde rodar.** Raiz do repo do projeto.
 
-**Quando usar.** Sem argumento, para ver o modo atual e a prontidão. Com `autonomous`, depois de canônico, PRD, PLAN, grafo, ARCH e modelos aprovados.
+**Quando usar.** Sem argumento, para ver o modo atual e a prontidão. Com `autonomous`, depois do BRIEF aprovado e sem pergunta aberta; sem BRIEF, depois de canônico, PRD, PLAN, grafo, ARCH e modelos aprovados.
 
 **O que ele faz, passo a passo.**
 
 1. Lê o `.bks-profile.json`; `axes.mode` ausente vale `collaborative`.
-2. Roda `scripts/readiness.py` e cola a saída: Contexto, Plano, Arquitetura, Abertos e Execução, cada um `ok` ou com o que falta.
+2. Roda `scripts/readiness.py` e cola a saída: Brief, Abertos e Execução com BRIEF, ou Contexto, Plano, Arquitetura, Abertos e Execução sem ele, cada um `ok` ou com o que falta.
 3. Recusada a prontidão, não troca e diz qual comando resolve cada item.
 4. Concedida, mostra o que muda e espera o ok.
 5. Grava `axes.mode`, um ADR em `decisions/` com a saída da prontidão como evidência e uma entrada no `JOURNAL.md`. Não commita.
@@ -1398,7 +1542,7 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 **O que ele faz, passo a passo.**
 
 1. Lista as candidatas com `scripts/learning.py list` e junta as que dizem a mesma coisa.
-2. Para cada uma, pergunta o destino: `projeto` (`brain/engineering/regras/`), `vault` (`${BKS_VAULT}/workbench/regras/`), `kit` (`inbox/proposals/` do harness, esperando eval) ou rejeitar (`archive/proposals/`, com motivo).
+2. Para cada uma, mostra o tipo, a regra, a evidência e a origem, e pergunta o destino: `projeto` (`brain/engineering/regras/`), `vault`, `kit` (`inbox/proposals/` do harness, esperando eval) ou rejeitar (`archive/proposals/`, com motivo). No vault, a experiência (`sucesso`, `caso`, `conceito`, `revertida`) vai para `knowledge/wiki/experiencia/_promovidas/`, à espera do harvest; a regra de processo vai para `workbench/regras/`.
 3. Aplica com `learning.py promote` ou `learning.py reject`. Não commita.
 
 **Cuidados.**
@@ -1406,6 +1550,16 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 - Só você promove. Regra promovida passa a valer no modo `autonomous`.
 - Regra do kit só fica se o `claude plugin eval` mostrar delta entre os braços `with` e `without`.
 - Vault e kit recusam proposta com dado pessoal ou segredo.
+- A promoção ao vault só aceita proposta de `inbox/proposals/` do próprio projeto, com o projeto do frontmatter igual ao do caminho, e só de projeto das categorias que entram inteiras no vault (`backside`, `private`) ou do kit. A mesma regra vale para a promoção ao kit, e o `apply` confere de novo a lista de bloqueio antes de gravar no `SKILL.md`. O `old` é arquivo morto e não conta. Vault e kit pedem o `BKS_VAULT`.
+
+A experiência tem quatro tipos, cada um com a evidência que o prova:
+
+| Tipo | Quando | Evidência |
+|---|---|---|
+| `sucesso` | padrão que funcionou | o commit e o teste |
+| `caso` | falha com causa e correção | a causa, a correção e, quando desmente uma página do vault, `--contradicts experiencia/<tema>.md` |
+| `conceito` | ideia nova que se firmou | o arquivo onde ela vale |
+| `revertida` | ADR que caiu | o ADR e o porquê |
 
 ### `/bkhar:harvest`
 
@@ -1416,9 +1570,12 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 **O que ele faz, passo a passo.**
 
 1. Atualiza o índice com `scripts/harvest.py index`, sem modelo e incremental; `themes` conta as entradas por tema.
-2. Pergunta quais temas consolidar.
-3. Escreve `knowledge/wiki/experiencia/<tema>.md`, uma linha por decisão, cada uma apontando o ADR.
-4. Confere a página com `harvest.py check` antes de gravar.
+2. Lista com `harvest.py pending` a experiência promovida pelo `/bkhar:retro` que ainda não entrou numa página.
+3. Pergunta quais temas consolidar.
+4. Escreve `knowledge/wiki/experiencia/<tema>.md` nas seções Funcionou, Casos, Conceitos e Evitar, uma linha por item, cada uma com a origem. O caso que desmente uma linha vira ressalva nela; a linha não some.
+5. Confere a página com `harvest.py check` antes de gravar e marca cada promovida com `harvest.py consolidated --file <promovida> --page <página>`, para ela não entrar duas vezes.
+
+A próxima consulta a cita: o `recall.py` lê as páginas de experiência antes do resto do conhecimento e marca `com ressalva` o trecho que outro projeto desmentiu.
 
 **Escopo.** `backside/` e `private/` por inteiro; `old/` como histórico; de `w3/`, só o `nquantic`, só conceito; `backup/` fora.
 
@@ -1427,38 +1584,18 @@ cd ${BKS_VAULT}/repos/backside/pix-comprovante
 - Do `nquantic`, o índice guarda só tema e data. A página que citar termo da lista de bloqueio (`knowledge/wiki/experiencia/_bloqueio.txt`) é recusada.
 - O ADR do projeto continua sendo a fonte; a página só sintetiza.
 - O `/bkhar:save` lembra do harvest quando o projeto tem ADR mais novo que o índice.
+- Promovida de projeto fora das categorias que entram inteiras no vault, ou com termo bloqueado, não entra no índice.
 
 ---
 
 ## 7. A skill `bks-sdd`
 
-O `/bkhar:spec` e a skill `bks-sdd` especificam em escalas diferentes.
+A `bks-sdd` é o guia de forma dos artefatos: BRIEF, FEAT, cenários e tasks. Não tem comando nem
+estado próprios. O `/bkhar:shape` e o `/bkhar:feature` a leem para escrever cada seção, e ela traz a
+decomposição por peça no padrão TXC ou direto, as regras do Gherkin e a definição de pronto.
 
-| Use | Quando |
-|---|---|
-| `/bkhar:spec` | a feature já é entendida, o projeto já existe, e o FEAT e o TEST bastam |
-| skill `bks-sdd` | o produto é novo e grande, ou o escopo é incerto e pede decomposição formal |
-
-A skill conduz o ciclo completo, com PRD, plano macro e decomposição em tasks. Ela guarda o estado entre sessões num `workspace-*/`.
-
-| Flag | Para que |
-|---|---|
-| `/bks-sdd` | cria o `workspace-[nome]/` |
-| `--prd` | gera o PRD a partir do que está em `research/` |
-| `--project` / `--project-prd` / `--project-plan` | projeto interno, seu PRD e seu plano de fases |
-| `--feature` / `--feature-tests` / `--feature-task` | FEAT, depois TEST, depois as tasks |
-| `--feature-list` / `--task-list` / `--status` | o que existe e onde parou |
-| `--impl-init` / `--task-done` | executa e fecha task |
-| `--continue` / `--tan` / `--clear` | retoma, ou encerra salvando o estado |
-| `--cost` / `--cost-report` | consumo da sessão e do ciclo |
-
-As etapas não se pulam. O `--feature-tests` só roda com FEAT aprovada, e o `--feature-task` só com TEST aprovado.
-
-> Não confunda o `/bkhar:prd` com o `bks-sdd --prd`. O primeiro parte sempre de `docs/canonical/CONTEXT.md` e é o caminho padrão. O segundo é o fluxo pesado da skill, com plano e rastro de tasks.
-
-Os projetos em curso usam o `/bkhar:spec` com `specs/` no repo. Nenhum deles tem `workspace-*`.
-
----
+O fluxo com workspace próprio (`/bks-sdd --prd`, `--feature`, `--task-run`) saiu do harness. Ele
+segue só na `bks-sdd` do kit antigo, usada pelo nquantic até a migração dele.
 
 ## 8. A equipe e os ritos
 
@@ -1486,7 +1623,7 @@ Os ritos seguem a mesma forma: o Gerente diz quem fala, chama cada agente em inv
 |---|---|---|
 | Pergunta direta | `/bkhar:ask` | abaixo |
 | Painel | `/bkhar:panel` | abaixo |
-| Refinamento | `/bkhar:refine` | 4. Especificação e arquitetura |
+| Feature | `/bkhar:feature` (ou `/bkhar:refine`, sem BRIEF) | 4. Feature, arquitetura e biblioteca |
 | Revisão em painel | `/bkhar:review` | 5. Execução e qualidade |
 
 No plugin `bks`, que segue nos projetos não migrados, os agentes são os quatro antigos: `planner`, `builder`, `reviewer` e `scribe`.
@@ -1603,26 +1740,29 @@ python hooks/scripts/writing_guard.py docs/ARCHITECTURE.md
 | `/bkhar:brain` | raiz do vault ou raiz do repo | nenhum | panorama, ou estado do projeto, só na conversa |
 | `/bkhar:new-project` | raiz do vault | nome, categoria e perfil; com `--from`, a pasta de contexto | `repos/{categoria}/{nome}/` com perfil, `STATUS.md`, `JOURNAL.md` e git; com `--from`, o material em `docs/input/` e o `LACUNAS.md` |
 | `/bkhar:ingest` | qualquer pasta | fonte, lote ou `raw/_inbox/` | página em `${BKS_VAULT}/knowledge/wiki/`, `index.md`, `log.md` |
+| `/bkhar:shape` | raiz do repo, ou vault com o caminho do projeto | material em `docs/input/` ou `docs/design/`, ou o `CONTEXT.md` | `docs/BRIEF.md`; aprovado, os ADRs das decisões irreversíveis |
+| `/bkhar:feature` | raiz do repo | BRIEF aprovado e em dia | `specs/features/<nome>.md` com FEAT, cenários e tasks |
 | `/bkhar:note` | raiz do repo | nenhum | nota viva em `docs/input/notas/` |
-| `/bkhar:canonize` | raiz do repo, ou vault perguntando o projeto | material em `docs/input/` ou `docs/design/` | `docs/canonical/CONTEXT.md` |
-| `/bkhar:prd` | raiz do repo, ou vault perguntando o projeto | `CONTEXT.md` consolidado | `docs/canonical/PRD-{projeto}.md` |
-| `/bkhar:plan` | raiz do repo | `PRD-{projeto}.md` | `outputs/PLAN-{projeto}.md` |
-| `/bkhar:arch` | raiz do repo | PRD e PLAN aprovados | `docs/library/architecture/ARCH-{projeto}.md`, `models/*.md`, `README.md` |
-| `/bkhar:library` | raiz do repo | `docs/library/`; `library.export` no perfil para exportar | `LIBRARY.md`, `site/index.html`; com `export`, páginas em `knowledge/wiki/projetos/` |
-| `/bkhar:refine` | raiz do repo | ARCH e modelos aprovados | perguntas da equipe, `FEAT-*.md` com `Refinamento: sim`, depois `TEST-*.md` |
-| `/bkhar:spec` | raiz do repo | ARCH e modelos aprovados | `specs/features/FEAT-*.md` com `Refinamento: não (exceção)`, depois `specs/tests/TEST-*.md` |
-| `/bkhar:loop` | raiz do repo | FEAT e TEST aprovados | RED do `tester`, código do `developer`, ou `outputs/BLOQUEIO-[task].md` |
+| `/bkhar:canonize` (opcional) | raiz do repo, ou vault perguntando o projeto | material em `docs/input/` ou `docs/design/` | `docs/CONTEXT.md` |
+| `/bkhar:prd` (sem BRIEF) | raiz do repo, ou vault perguntando o projeto | `CONTEXT.md` consolidado | `docs/PRD-{projeto}.md` |
+| `/bkhar:plan` (sem BRIEF) | raiz do repo | `PRD-{projeto}.md` | `outputs/PLAN-{projeto}.md` |
+| `/bkhar:arch` (opcional com BRIEF) | raiz do repo | BRIEF aprovado, ou PRD e PLAN aprovados | `docs/library/architecture/ARCH-{projeto}.md`, `models/*.md`, `README.md` |
+| `/bkhar:library` | raiz do repo | artefatos do projeto; `library.export` no perfil para exportar | `outputs/library/LIBRARY.md` e `index.html`; com `export`, páginas em `knowledge/wiki/projetos/` |
+| `/bkhar:refine` (apelido com BRIEF) | raiz do repo | ARCH e modelos aprovados | perguntas da equipe, `FEAT-*.md` com `Refinamento: sim`, depois `TEST-*.md` |
+| `/bkhar:spec` (apelido com BRIEF) | raiz do repo | ARCH e modelos aprovados | `specs/features/FEAT-*.md` com `Refinamento: não (exceção)`, depois `specs/tests/TEST-*.md` |
+| `/bkhar:loop` | raiz do repo | feature aprovada, ou FEAT e TEST aprovados | RED do `tester`, código do `developer`, ou `outputs/BLOQUEIO-[task].md`; em onda, `outputs/run/onda-N/RELATORIO.md` |
 | `/bkhar:review` | raiz do repo | diff da entrega; manifesto para o `security` | achados classificados, propostas de task, casos para o `LEARNINGS.md` |
 | `/bkhar:ask` | raiz do repo | nenhum | resposta de um agente, com fonte |
 | `/bkhar:panel` | raiz do repo | nenhum | `decisions/ADR-NNN-*.md` com as opções descartadas |
 | `/bkhar:maintainability` | raiz do repo | código em `app/` | `outputs/maintainability/*.html` e `*.backlog.md`, `outputs/maintainability/map/`, `outputs/references/` |
-| `/bkhar:save` | raiz do repo | `STATUS.md` | `STATUS.md` reescrito, `JOURNAL.md` acrescido, `LEARNINGS.md`, ADRs, specs e consumo |
-| `/bkhar:retro` | raiz do repo | propostas em `inbox/proposals/` | regras em `brain/engineering/regras/`, no vault ou no kit; rejeitadas em `archive/` |
-| `/bkhar:harvest` | raiz do vault | ADRs em `repos/` | `knowledge/wiki/experiencia/_index.json` e uma página por tema |
+| `/bkhar:save` | raiz do repo | `STATUS.md` | `STATUS.md` atualizado por seção, `JOURNAL.md` acrescido, `LEARNINGS.md`, ADRs, specs, consumo e propostas de experiência |
+| `/bkhar:retro` | raiz do repo | propostas em `inbox/proposals/` | regras em `brain/engineering/regras/`, no vault ou no kit; experiência em `experiencia/_promovidas/`; rejeitadas em `archive/` |
+| `/bkhar:harvest` | raiz do vault | ADRs e experiência promovida | `knowledge/wiki/experiencia/_index.json` e uma página por tema, com Funcionou, Casos, Conceitos e Evitar |
 | `/bkhar:status` | raiz do repo | nenhum | tabela da execução em ondas e as linhas paralelas, só na conversa |
 | `/bkhar:lane` | raiz do repo ou worktree da linha | projeto versionado; bloco `lanes` do perfil, opcional | worktree e branch da linha, fila, travas e, na raiz, o recebimento do `DELIVERY.md` |
-| `/bkhar:mode` | raiz do repo | canônico, PRD, PLAN, grafo e ARCH aprovados, para `autonomous` | `axes.mode` no perfil, ADR da troca, entrada no `JOURNAL.md` |
+| `/bkhar:mode` | raiz do repo | BRIEF aprovado, ou canônico, PRD, PLAN, grafo e ARCH aprovados, para `autonomous` | `axes.mode` no perfil, ADR da troca, entrada no `JOURNAL.md` |
 | `/bkhar:migrate` | raiz do repo | árvore limpa, projeto no `bks` | `.bkhar.json`, prefixo trocado no `WORKFLOW.md` e no `CLAUDE.md` |
+| `/bkhar:migrate --to 4` | raiz do repo | árvore limpa, projeto no `bkhar` | tag `antes-da-4`, CONTEXT em `docs/`, sem `docs/canonical/` nem `docs/history/` |
 
 Só `/bkhar:brain`, `/bkhar:new-project` e `/bkhar:harvest` são de vault. Todos os outros escrevem no repositório onde a sessão está aberta.
 

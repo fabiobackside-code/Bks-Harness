@@ -43,6 +43,7 @@ como subagentes:
 | `references/planning-checklist.md` e `references/planning-anti-patterns.md` | `architect`, ao escrever FEAT, TEST e TASK |
 | `references/code-review-checklist.md` e `references/code-review-anti-patterns.md` | `security` e `quality`, na revisão |
 | `references/medicao-consumo.md` | o Gerente, ao medir o consumo no `/bkhar:save` |
+| `references/recall-antes-de-perguntar.md` | o Gerente, antes de toda rodada de perguntas ao usuário: consulta o projeto, o vault, os irmãos e as skills pelo `recall.py` |
 
 ## O rito segue a classe de risco da peça
 
@@ -162,9 +163,9 @@ seguir, o Gerente lê esse terminal com `maestri check "<papel>"` e incorpora o 
 
 ## Delegação de comando
 
-Com a integração ligada, os comandos `arch`, `prd`, `plan`, `canonize`, `save` e `maintainability`
+Com a integração ligada, os comandos `arch`, `prd`, `plan`, `shape`, `canonize`, `save` e `maintainability`
 podem rodar inteiros noutro terminal, para não ocupar o `manager`. O mapa `delegate` do perfil diz
-qual; o padrão manda `arch`, `prd` e `plan` ao `architect` e o resto ao executor `ops`. O comando delegável abre com o passo 0:
+qual; o padrão manda `arch`, `prd`, `plan` e `shape` ao `architect` e o resto ao executor `ops`. O comando delegável abre com o passo 0:
 
 ```
 python ${CLAUDE_PLUGIN_ROOT}/scripts/maestri_config.py delegate . --command <comando>
@@ -280,12 +281,13 @@ Em `completo` e `mvp`, os contratos esperam o usuário.
 ## Captura de correção
 
 Quando o usuário recusa ou ajusta a saída de um agente, a correção vira proposta candidata, numa
-frase que diga a regra e outra que diga o que aconteceu:
+frase que diga a regra e outra que diga o que aconteceu. O texto não passa pela linha de comando:
+grave com a ferramenta de escrita `outputs/run/proposta.json` com `type` `correction`, `rule` (a
+regra, no imperativo), `evidence` (o que foi recusado e por quê) e `origin` (`<comando> <artefato>
+· <papel>`), e rode:
 
 ```
-python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py propose . --type correction \
-  --rule "<a regra, no imperativo>" --evidence "<o que foi recusado e por quê>" \
-  --origin "<comando> <artefato> · <papel>"
+python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py propose . --input outputs/run/proposta.json
 ```
 
 A proposta fica em `inbox/proposals/` do projeto. Nada ali é regra: só o `/bkhar:retro` promove.

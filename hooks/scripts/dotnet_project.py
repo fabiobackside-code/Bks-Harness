@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import guard, deny, target_path, written_content
+import _gitexe as gitexe  # noqa: E402
 
 PACKAGE_FILES = ('.csproj', '.props', '.targets', 'packages.config')
 FLUENT = re.compile(r'(?i)Include\s*=\s*"FluentAssertions(\.[A-Za-z.]+)?"|id\s*=\s*"FluentAssertions"')
@@ -25,11 +26,11 @@ def committed(path):
         folder = parent
     rel = os.path.relpath(path, folder).replace(os.sep, '/')
     try:
-        inside = subprocess.run(['git', '-C', folder, 'rev-parse', '--is-inside-work-tree'],
+        inside = subprocess.run([gitexe.git(folder), '-C', folder, 'rev-parse', '--is-inside-work-tree'],
                                 capture_output=True, text=True, timeout=10)
         if inside.returncode != 0:
             return os.path.exists(path)
-        r = subprocess.run(['git', '-C', folder, 'cat-file', '-e', 'HEAD:./%s' % rel], capture_output=True,
+        r = subprocess.run([gitexe.git(folder), '-C', folder, 'cat-file', '-e', 'HEAD:./%s' % rel], capture_output=True,
                            timeout=10)
     except (OSError, subprocess.SubprocessError):
         return os.path.exists(path)

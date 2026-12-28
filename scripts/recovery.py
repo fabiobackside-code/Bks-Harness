@@ -27,6 +27,8 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import risk  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'hooks', 'scripts'))
+import _gitexe as gitexe  # noqa: E402
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
@@ -57,7 +59,7 @@ def now():
 
 
 def _git(repo, *args, check=True, env=None):
-    r = subprocess.run(['git', '-C', repo] + list(args), capture_output=True, text=True,
+    r = subprocess.run([gitexe.git(repo), '-C', repo] + list(args), capture_output=True, text=True,
                        encoding='utf-8', errors='replace', env=env)
     if check and r.returncode != 0:
         raise StateError('git %s falhou: %s' % (args[0], (r.stderr or r.stdout).strip()))

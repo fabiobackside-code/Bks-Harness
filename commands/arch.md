@@ -1,5 +1,5 @@
 ---
-description: Elabora a arquitetura do projeto para aprovação — índice ARCH e um modelo por arquivo em docs/library/architecture/, desenhados pela bks-arch. Com --update, refaz só o que está defasado. Rode na raiz do repo do projeto.
+description: Opcional com BRIEF — elabora a arquitetura do projeto para aprovação — índice ARCH e um modelo por arquivo em docs/library/architecture/, desenhados pela bks-arch. Com --update, refaz só o que está defasado. Rode na raiz do repo do projeto.
 ---
 
 **Passo 0 — delegar.** Rode `python ${CLAUDE_PLUGIN_ROOT}/scripts/maestri_config.py delegate . --command arch`.
@@ -9,15 +9,17 @@ os passos abaixo neste terminal. Com `local: <motivo>`, siga normalmente.
 Rode com o Claude Code aberto na **raiz do repositório do projeto**. Argumento: `$ARGUMENTS`
 (vazio ou `--update`).
 
-A arquitetura é portão nos dois modos: `prd → plan → arch (aprovado) → spec/refine`. Nenhuma FEAT
-começa sem ela aprovada.
+Com `docs/BRIEF.md`, este comando é opcional: o BRIEF já traz a arquitetura em uma página, e o
+`/bkhar:arch` só detalha em modelos o que ela não comporta. Nesse caso, a entrada do passo 1 é o
+BRIEF aprovado, no lugar do PRD e do PLAN. Sem BRIEF, a arquitetura é portão nos dois modos:
+`prd → plan → arch (aprovado) → spec/refine`, e nenhuma FEAT começa sem ela aprovada.
 
 1. Confira as entradas. Faltando, pare e diga qual comando gera:
-   - `docs/canonical/PRD-{projeto}.md` com `status: aprovado` (`/bkhar:prd`);
+   - `docs/PRD-{projeto}.md` com `status: aprovado` (`/bkhar:prd`);
    - `outputs/PLAN-{projeto}.md` com `status: aprovado` (`/bkhar:plan`), quando o perfil pede plano.
 
    `outputs/ARCH-{projeto}.md` do layout anterior é entrada: leia, aproveite o que ainda vale e,
-   escrito o índice novo, mova-o para `docs/history/ARCH-legado-{AAAA-MM-DD}.md`.
+   escrito o índice novo, apague-o: o git guarda a versão antiga.
 
 2. Carregue a skill `bks-arch`: a notação (`references/notacao-bks.md`, `references/paleta.md`), a
    escolha do diagrama (`references/topologias.md`) e o emissor do motor em
@@ -57,8 +59,8 @@ começa sem ela aprovada.
 
 6. Escreva o índice `docs/library/architecture/ARCH-{projeto}.md`, com o mesmo frontmatter (sem
    `modelo`): visão em um parágrafo, mapa de bounded contexts, a tabela dos modelos (modelo, pergunta,
-   status, caminho), decisões de pipeline, riscos e questões em aberto. Versão anterior vai para
-   `docs/history/ARCH-v{N}-{AAAA-MM-DD}.md` antes de sobrescrever. Decisão estrutural nova vira ADR em
+   status, caminho), decisões de pipeline, riscos e questões em aberto. Sobrescreva a versão
+   anterior: quem guarda o histórico é o git, não uma cópia na árvore. Decisão estrutural nova vira ADR em
    `decisions/`.
 
 7. Atualize o `README.md` do repositório: o que é, arquitetura resumida com link para o ARCH, como

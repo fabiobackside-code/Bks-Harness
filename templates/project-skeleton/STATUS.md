@@ -69,13 +69,13 @@ trabalho sai daqui.}}
 | Documento | Para que |
 |---|---|
 | este arquivo | onde parei, o que trava, próximo passo |
+| `docs/BRIEF.md` | a verdade do projeto: escopo, fases, arquitetura |
 | `WORKFLOW.md` | o fluxo de comandos deste projeto |
 | `JOURNAL.md` | marcos e sessões, do mais recente ao mais antigo |
 | `decisions/` | as decisões, com contexto e alternativas descartadas |
-| `specs/` | features, cenários de teste, tasks |
-| `docs/canonical/` | contexto consolidado — a fonte após o `/bkhar:canonize` |
-| `docs/input/` | material bruto ainda não consolidado |
-| `brain/domain/` | o que o produto é — regra de negócio, método, normativo |
-| `brain/engineering/` | como se constrói aqui — padrão técnico deste projeto |
+| `specs/features/` | uma feature por arquivo, com cenários e tasks |
+| `docs/CONTEXT.md` | contexto consolidado, quando o `/bkhar:canonize` rodou |
+| `docs/input/` | material bruto |
+| `brain/` | conhecimento do projeto: regra de negócio e padrão técnico local |
 
 {{Acrescente os documentos próprios do projeto que a próxima sessão precisa achar.}}

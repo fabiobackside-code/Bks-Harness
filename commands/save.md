@@ -17,7 +17,7 @@ save segue com três trocas, e o resto dos passos vale como está:
   em "Decisões para ADR", sem número, que a raiz numera, e o resultado verificado em "Verificado";
 - a lista do que é compartilhado é a de `lanes.py shared`; arquivo fora dela (spec da linha, nota,
   `outputs/`) se grava no lugar de sempre;
-- os passos 9 e 10 (harvest e nota de status) não rodam na linha: são da raiz.
+- os passos 10 e 11 (harvest e nota de status) não rodam na linha: são da raiz.
 
 No fim, lembre que a entrega é `/bkhar:lane deliver`.
 
@@ -32,13 +32,14 @@ Se não houver `STATUS.md` na raiz, pergunte se é para criar a partir do templa
 |---|---|
 | Decisão de arquitetura, stack ou contrato | `decisions/ADR-NNN.md` |
 | Spec nova ou alterada | `specs/features/`, `specs/tests/`, `specs/tasks/` |
-| Onde o projeto parou | `STATUS.md` — reescrito |
+| Onde o projeto parou | `STATUS.md` — só as seções que mudaram |
 | Marco da sessão | `JOURNAL.md` — acrescentado no topo |
 | Aprendizados que os agentes devolveram no rito | `JOURNAL.md`, na entrada da sessão, sob `### Aprendizados` |
 | Defeito detectado e resolvido, com evidência | `LEARNINGS.md` — um caso por defeito, no topo |
 | Canônico defasado pela spec ou pelo ADR | `STATUS.md` — seção do que trava, para o `/bkhar:canonize` |
+| BRIEF defasado pelo CONTEXT ou pelo ADR | `STATUS.md` — seção do que trava, para o `/bkhar:shape --update` |
 | Modelo da arquitetura defasado | `STATUS.md` — seção do que trava, para o `/bkhar:arch --update` |
-| Catálogo e dashboard da biblioteca | `docs/library/LIBRARY.md` e `docs/library/site/index.html` — regerados |
+| Catálogo e dashboard da biblioteca | `outputs/library/LIBRARY.md` e `outputs/library/index.html` — regerados |
 | Entregável gerado | `outputs/` |
 | Conhecimento de domínio que surgiu | `brain/domain/` |
 | Padrão técnico que se firmou | `brain/engineering/` |
@@ -51,8 +52,10 @@ Decisão sobre o **processo de trabalho** — não sobre este projeto — vai pa
 **Registre só o que foi verificado.** Se um teste rodou, cole a linha que comprova. Se não rodou,
 escreva que não rodou. Nunca escreva que algo funciona porque parecia funcionar.
 
-**O `STATUS.md` é reescrito, não acrescentado.** Ele diz onde o projeto está agora. Estado antigo
-não se acumula ali — vai para o `JOURNAL.md`.
+**O `STATUS.md` diz onde o projeto está agora, e só a parte que mudou se reescreve.** A data da
+última atualização e a frase de estado mudam a cada save. As outras seções só mudam quando a sessão
+mudou o que elas dizem; seção em dia fica como está, sem reescrita para "atualizar o tom". Estado
+antigo não se acumula ali: o que deixou de valer sai, e o marco vai para o `JOURNAL.md`.
 
 **O `JOURNAL.md` é acrescentado, nunca reescrito.** Entrada nova no topo, com a data em ISO.
 Sessão que não produziu nada não vira entrada — não invente marco para justificar a sessão.
@@ -64,7 +67,7 @@ existir, crie a partir do template `templates/project-skeleton/LEARNINGS.md` ant
 **ADR só para decisão fechada.** Discussão em aberto fica no `STATUS.md`, na seção do que trava.
 Um ADR que registra hesitação polui o log de decisões.
 
-**Spec aprovada envelhece o canônico.** O `docs/canonical/CONTEXT.md` foi consolidado antes da
+**Spec aprovada envelhece o canônico.** O `docs/CONTEXT.md` foi consolidado antes da
 spec existir; decisão fechada depois dele não chega lá sozinha. O `/bkhar:save` acusa a defasagem, não
 a corrige — quem reconsolida é o `/bkhar:canonize`, em sessão que possa responder às perguntas que ele
 levanta.
@@ -83,12 +86,13 @@ levanta.
    Spec no formato do kit. O `STATUS.md` ainda não — ele fecha no passo 5, depois da verificação
    do canônico.
 
-4. **Verifique o canônico.** Só se existir `docs/canonical/CONTEXT.md` — sem ele o projeto não
+4. **Verifique o canônico.** Só se existir `docs/CONTEXT.md` (ou `docs/canonical/CONTEXT.md`,
+   em projeto ainda não migrado para a 4; use o caminho que existir) — sem ele o projeto não
    usa o fluxo canônico e não há nada a alertar. Rode a verificação **depois** de gravar as specs
    e os ADRs do passo 3, senão o que esta sessão acabou de decidir não entra na conta:
 
    ```
-   find specs decisions -name '*.md' -newer docs/canonical/CONTEXT.md
+   find specs decisions -name '*.md' -newer docs/CONTEXT.md
    ```
 
    Lista vazia: siga em frente sem comentar. Lista com arquivos: o canônico está defasado — leve
@@ -97,6 +101,15 @@ levanta.
    Não rode `/bkhar:canonize` e não escreva nota de síntese em `docs/input/` para compensar — o
    `/bkhar:canonize` lê `specs/` e `decisions/` direto, e nota intermediária só afasta a afirmação da
    fonte.
+
+   **O BRIEF.** Só se existir `docs/BRIEF.md`. Rode e cole a saída:
+
+   ```
+   python ${CLAUDE_PLUGIN_ROOT}/scripts/brief.py stale .
+   ```
+
+   Saída 1: o CONTEXT ganhou versão ou entrou ADR depois do BRIEF. Leve para o passo 5 o motivo que
+   ele imprime. Avisa, não bloqueia; não rode o `/bkhar:shape` daqui.
 
    **A arquitetura e a biblioteca.** Só se existir `docs/library/`. Rode e cole a saída:
 
@@ -110,8 +123,11 @@ levanta.
    rode o `/bkhar:arch` daqui. O `index` e o `build` regeram o catálogo e o dashboard, que entram no
    commit da sessão.
 
-5. **Reescreva o `STATUS.md` por inteiro.** Se o passo 4 acusou defasagem, a linha entra na seção
-   do que trava: o `/bkhar:canonize` destrava o canônico; o `/bkhar:arch --update`, a arquitetura.
+5. **Atualize o `STATUS.md` por seção.** Reescreva a data, a frase de estado e cada seção cujo
+   conteúdo a sessão mudou; as outras ficam intactas. Seção que ficou falsa (o que travava e
+   destravou, o próximo passo que já foi dado) muda mesmo sem ter sido o assunto da sessão. Se o
+   passo 4 acusou defasagem, a linha entra na seção do que trava: o `/bkhar:canonize` destrava o canônico; o `/bkhar:shape --update`, o BRIEF; o
+   `/bkhar:arch --update`, a arquitetura.
 
 6. **Acrescente ao `JOURNAL.md`** uma entrada: data, título curto do marco, duas a quatro linhas
    do que mudou e do que isso libera ou trava. Se algum rito da sessão devolveu aprendizados, eles
@@ -134,7 +150,34 @@ levanta.
    "Fase que mais gasta" e as tasks bloqueadas da seção "Onde travou". Sem task, ele diz que não
    há o que medir: siga sem comentar.
 
-8. **Leve os candidatos ao vault.** Com `BKS_VAULT` definido, rode e cole a saída:
+8. **Levante a experiência da sessão.** Rode e cole a saída:
+
+   ```
+   python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py suggest .
+   ```
+
+   Ele lista o caso do `LEARNINGS.md` e o ADR revertido ou superado que ainda não viraram proposta.
+   Para cada um, e para o que a sessão provou e o script não vê, grave a proposta com a evidência
+   do tipo, e a origem copiada da lista, já em slug:
+
+   | Tipo | Quando | Evidência |
+   |---|---|---|
+   | `success` | padrão que funcionou | `--commit` e `--test` |
+   | `case` | falha com causa e correção | `--cause` e `--fix`; `--contradicts experiencia/<tema>.md` quando desmente uma experiência do vault |
+   | `concept` | ideia nova que se firmou no projeto | `--evidence` com o arquivo onde ela vale |
+   | `reverted` | ADR que caiu | `--adr ADR-NNN` e `--evidence` com o porquê |
+
+   O texto livre não passa pela linha de comando: grave com a ferramenta de escrita um JSON em
+   `outputs/run/proposta.json`, com as chaves `type`, `rule`, `origin` e as da evidência (`cause`,
+   `fix`, `commit`, `test`, `evidence`, `adr`, `contradicts`), e rode:
+
+   ```
+   python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py propose . --input outputs/run/proposta.json
+   ```
+
+   Proposta é candidata: só o `/bkhar:retro` promove. Sessão sem experiência não inventa uma.
+
+9. **Leve os candidatos ao vault.** Com `BKS_VAULT` definido, rode e cole a saída:
 
    ```
    python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py export .
@@ -144,7 +187,7 @@ levanta.
    com o projeto no nome, e recusa a que tiver dado pessoal ou segredo. Recusada: diga qual e por
    quê, em uma linha; corrigir é editar a proposta, nunca contornar o filtro. Sem vault, pule.
 
-9. **Lembre do harvest.** Com `BKS_VAULT` definido:
+10. **Lembre do harvest.** Com `BKS_VAULT` definido:
 
    ```
    python ${CLAUDE_PLUGIN_ROOT}/scripts/harvest.py stale .
@@ -153,7 +196,7 @@ levanta.
    Saída 1: anote no `STATUS.md`, na seção do que trava, que o projeto tem ADR ou caso mais novo que
    o último `/bkhar:harvest`. Não rode o harvest daqui.
 
-10. **Regere a nota de status.** Depois do `STATUS.md` reescrito, rode e cole a saída:
+11. **Regere a nota de status.** Depois do `STATUS.md` atualizado, rode e cole a saída:
 
    ```
    python ${CLAUDE_PLUGIN_ROOT}/scripts/status_note.py sync .
@@ -162,7 +205,7 @@ levanta.
    Ele grava `outputs/run/status-canvas.md` e, dentro do Maestri, a nota `status` e o
    `floor status`. Fora do Maestri, só o arquivo. A nota é espelho: nunca edite à mão.
 
-11. **Confirme em até cinco linhas** o que foi gravado e onde. Uma linha por arquivo. Não repita o
+12. **Confirme em até cinco linhas** o que foi gravado e onde. Uma linha por arquivo. Não repita o
    conteúdo que acabou de escrever. Se o canônico estiver defasado, feche com a instrução de rodar
    `/bkhar:canonize`.
 

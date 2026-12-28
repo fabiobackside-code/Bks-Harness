@@ -2,9 +2,9 @@
 """Biblioteca do projeto: catálogo, defasagem da arquitetura, dashboard e exportação para o vault.
 
 Uso:
-  library.py index [REPO] [--check]                 gera docs/library/LIBRARY.md
+  library.py index [REPO] [--check]                 gera outputs/library/LIBRARY.md
   library.py stale [REPO] [--json]                  sai 1 quando há documento de arquitetura defasado
-  library.py build [REPO] [--check]                 gera docs/library/site/index.html
+  library.py build [REPO] [--check]                 gera outputs/library/index.html
   library.py export [REPO] [--vault V] [--date D]   escreve as páginas em library.export do vault
 """
 import datetime
@@ -24,8 +24,8 @@ if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 ARCH_DIR = 'docs/library/architecture'
-INDEX = 'docs/library/LIBRARY.md'
-SITE = 'docs/library/site/index.html'
+INDEX = 'outputs/library/LIBRARY.md'
+SITE = 'outputs/library/index.html'
 MERMAID_VERSION = '11.4.1'
 MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@%s/dist/mermaid.esm.min.mjs' % MERMAID_VERSION
 IMAGES = ('.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp')
@@ -35,13 +35,13 @@ FM = re.compile(r'^---\r?\n(.*?)\r?\n---\r?\n?', re.S)
 BASED_ON = re.compile(r'^\s*(\S+)\s*\(v(\d+)\)')
 
 SECTIONS = (
-    ('Canônicos', 'canonicos', ('docs/canonical/*.md', 'outputs/PLAN-*.md')),
+    ('Canônicos', 'canonicos', ('docs/BRIEF.md', 'docs/CONTEXT.md', 'docs/PRD-*.md', 'docs/canonical/*.md',
+                                'outputs/PLAN-*.md')),
     ('Arquitetura', 'arquitetura', (ARCH_DIR + '/ARCH-*.md', ARCH_DIR + '/models/*.md')),
     ('Contratos', 'contratos', ('specs/contracts/*.md',)),
     ('Especificação', 'especificacao', ('specs/features/*.md', 'specs/tests/*.md', 'specs/tasks/*.md')),
     ('Decisões', 'decisoes', ('decisions/*.md',)),
     ('Ilustrações', 'ilustracoes', ('docs/input/assets/*', ARCH_DIR + '/render/*')),
-    ('Histórico', 'historico', ('docs/history/*.md',)),
 )
 TECHS = (('.net', 'dotnet'), ('c#', 'dotnet'), ('spring', 'spring-boot'), ('java', 'spring-boot'),
          ('typescript', 'typescript'), ('node', 'typescript'), ('php', 'php'), ('laravel', 'php'),
@@ -135,7 +135,7 @@ def project_name(repo):
 
 def render_index(repo):
     lines = ['# Biblioteca — %s' % project_name(repo), '',
-             '> Catálogo gerado por `library.py index`; não se edita à mão. O dashboard é `site/index.html`.', '']
+             '> Catálogo gerado por `library.py index`; não se edita à mão. O dashboard é `index.html`.', '']
     for name, entries in catalog(repo):
         lines += ['## %s' % name, '']
         if not entries:
@@ -290,7 +290,7 @@ def render_site(repo):
     add('visao', 'Visão', '<div class="lead">%s</div><p class="src">Artefato mais recente: %s</p>'
         % (_md(lead) if lead else 'Sem frase de estado no STATUS.md.', max(dates) if dates else '—'))
     for label, sid in (('Canônicos', 'canonicos'), ('Arquitetura', 'arquitetura'), ('Contratos', 'contratos'),
-                       ('Decisões', 'decisoes'), ('Histórico', 'historico')):
+                       ('Decisões', 'decisoes')):
         es = by[label]
         body = ''.join(_doc_block(e, open_=(sid == 'arquitetura')) for e in es) or '<p>Nenhum.</p>'
         add(sid, label, body, len(es))
@@ -309,7 +309,7 @@ def render_site(repo):
                 len(events))
     figs = []
     for e in by['Ilustrações']:
-        src = '../../../' + e['path']
+        src = '../../' + e['path']
         if e['path'].lower().endswith(IMAGES):
             figs.append('<figure><img src="%s" alt="%s"><figcaption>%s</figcaption></figure>'
                         % (html.escape(src), html.escape(e['title']), html.escape(e['path'])))
@@ -360,6 +360,9 @@ def export(repo, vault, date=None):
     if not target:
         return {'problems': ['exportação não configurada: falta `library.export` no .bks-profile.json'],
                 'code': 2, 'written': []}
+    why = harvest.project_gate(repo, vault)
+    if why:
+        return {'problems': ['exportação recusada: %s' % why], 'code': 1, 'written': []}
     name = project_name(repo)
     dest = os.path.join(vault, target.replace('{projeto}', name))
     techs = '[%s]' % ', '.join(_techs(profile))

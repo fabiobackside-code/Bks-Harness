@@ -117,10 +117,11 @@ Cada perfil declara sua sequência. As comuns:
 | Fase | O que faz | Comando |
 |---|---|---|
 | entrada | material bruto entra | `/bkhar:note` |
-| consolidação | vira contexto canônico | `/bkhar:canonize` |
-| produto | vira PRD | `/bkhar:prd` |
-| arquitetura | vira ARCH, modelos e README; aprovada, é portão da especificação | `/bkhar:arch` |
-| especificação | vira FEAT e TEST; as TASKs vêm do agente `architect` ou da skill `bks-sdd` | `/bkhar:refine`, `/bkhar:spec` |
+| consolidação | vira contexto canônico; só com material grande, contraditório ou legado | `/bkhar:canonize` |
+| partida | vira o `docs/BRIEF.md`: escopo, fases, arquitetura, suposições e perguntas, aprovado uma vez | `/bkhar:shape` |
+| produto | vira PRD; opcional com BRIEF | `/bkhar:prd` |
+| arquitetura | vira ARCH, modelos e README; sem BRIEF, aprovada, é portão da especificação | `/bkhar:arch` |
+| especificação | com BRIEF, vira `specs/features/<nome>.md` (FEAT, cenários e tasks), aprovado uma vez; sem BRIEF, FEAT, TEST e TASK separados | `/bkhar:feature`; sem BRIEF, `/bkhar:refine`, `/bkhar:spec`, `/bkhar:tasks` |
 | implementação | vira código | `/bkhar:loop` |
 | revisão | revisão independente | `/bkhar:review` |
 | fechamento | STATUS e JOURNAL | `/bkhar:save` |

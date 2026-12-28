@@ -285,10 +285,9 @@ def test_invariants():
     check('bks-dotnet-solutions cita o padrao TXC', 'TXC' in dotnet)
 
     sdd = read('skills', 'bks-sdd', 'SKILL.md')
-    phases = set(re.findall(r'^\|\s*\*{0,2}(\d(?:\.\d)?)\*{0,2}\s*\|', sdd, re.M))
-    expected = set(['0', '1', '2', '3', '4', '5', '6', '7'])
-    check('bks-sdd mapeia as fases 0 a 7', expected <= phases,
-          'encontradas: %s' % ', '.join(sorted(phases)))
+    check('bks-sdd é guia de forma, sem fluxo próprio',
+          all(c in sdd for c in ('/bkhar:shape', '/bkhar:feature', '/bkhar:loop'))
+          and not re.search(r'/bks-sdd --|workspace-\[nome\]|\.states/', sdd))
 
     ingest = read('commands', 'ingest.md')
     check('ingest registra artigo autoral em experiencia/artigos',
@@ -330,16 +329,19 @@ def test_invariants():
     check('/bkhar:migrate exige árvore limpa e fechamento pelo /bks:save',
           'git status --porcelain' in migrate and '/bks:save' in migrate)
     check('/bkhar:migrate não commita', 'Não commite' in migrate)
+    check('/bkhar:migrate --to 4 roda o plano, espera o ok e aplica pelo script',
+          all(s in migrate for s in ('--to 4', 'scripts/migrate4.py plan', 'espere o ok', 'scripts/migrate4.py apply',
+                                     'antes-da-4')))
     check('/bkhar:migrate preserva BKS_VAULT e o JOURNAL.md',
           'BKS_VAULT' in migrate and 'o `JOURNAL.md`, as ADRs' in migrate)
 
     plan = read('commands', 'plan.md')
     check('/bkhar:plan exige o PRD e para sem ele',
-          'docs/canonical/PRD-{projeto}.md' in plan and 'PARE' in plan and '/bkhar:prd' in plan)
+          'docs/PRD-{projeto}.md' in plan and 'PARE' in plan and '/bkhar:prd' in plan)
     check('/bkhar:plan segue a estrutura de plano do bks-sdd',
           'skills/bks-sdd/references/plan-structure.md' in plan)
-    check('/bkhar:plan grava outputs/PLAN-{projeto}.md versionado',
-          'outputs/PLAN-{projeto}.md' in plan and 'docs/history/PLAN-v{N}' in plan)
+    check('/bkhar:plan grava outputs/PLAN-{projeto}.md versionado, sem cópia em docs/history',
+          'outputs/PLAN-{projeto}.md' in plan and 'incremente a versão' in plan and 'docs/history' not in plan)
     check('/bkhar:plan é obrigatório só no fullstack', 'fullstack' in plan and 'opcional' in plan)
     check('/bkhar:plan não escreve spec', 'Não escreva FEAT, TEST nem TASK' in plan)
     check('perfil fullstack aponta o /bkhar:plan', '/bkhar:plan' in read('profiles', 'fullstack.md'))
@@ -801,12 +803,16 @@ def test_library_and_arch_gate():
     check('/bkhar:save regera a biblioteca e avisa a defasagem',
           all(s in save for s in ('scripts/library.py stale', 'scripts/library.py index', 'scripts/library.py build')))
     check('/bkhar:brain avisa modelo defasado', 'scripts/library.py stale' in read('commands', 'brain.md'))
-    skel = os.path.join(ROOT, 'templates', 'project-skeleton', 'docs', 'library')
-    check('esqueleto tem docs/library/', all(os.path.isfile(os.path.join(skel, *p.split('/'), '.gitkeep'))
-                                            for p in ('architecture/models', 'architecture/render', 'site')))
+    skel = os.path.join(ROOT, 'templates', 'project-skeleton')
+    dirs = sorted(os.path.relpath(d, skel).replace(os.sep, '/') for d, _, _ in os.walk(skel) if d != skel)
+    check('esqueleto na estrutura enxuta do ADR-037', dirs == [
+        'app', 'brain', 'decisions', 'docs', 'docs/design', 'docs/input', 'outputs', 'specs', 'specs/features'], dirs)
     workflow = read('templates', 'project-skeleton', 'WORKFLOW.md')
-    check('WORKFLOW do esqueleto põe a arquitetura antes da especificação',
-          workflow.index('### 4 · Plano e arquitetura') < workflow.index('### 5 · Especificação'))
+    check('WORKFLOW do esqueleto segue BRIEF, feature e onda',
+          workflow.index('/bkhar:shape') < workflow.index('/bkhar:feature') < workflow.index('/bkhar:loop --wave next'))
+    old = [f for f in ('commands/canonize.md', 'commands/prd.md', 'commands/plan.md', 'commands/arch.md',
+                       'templates/project-skeleton/WORKFLOW.md') if 'docs/history' in read(*f.split('/'))]
+    check('nenhum comando arquiva cópia em docs/history', not old, ', '.join(old))
     old = [f for f in listdir('profiles') if f.endswith('.md') and 'outputs/ARCH' in read('profiles', f)]
     check('nenhum perfil aponta para outputs/ARCH', not old, ', '.join(old))
     schema = json.loads(read('profiles', 'bks-profile.schema.json'))
@@ -853,7 +859,7 @@ def test_maestri_dispatch():
     check('bks-team tem a delegação de comando com handoff e gate no manager',
           all(s in team for s in ('## Delegação de comando', 'scripts/maestri_config.py delegate',
                                   'outputs/run/handoff/', 'gate do `manager`')))
-    no_step0 = [c for c in ('arch', 'prd', 'plan', 'canonize', 'save', 'maintainability')
+    no_step0 = [c for c in ('arch', 'prd', 'plan', 'canonize', 'shape', 'save', 'maintainability')
                 if 'maestri_config.py delegate . --command %s' % c not in read('commands', c + '.md')]
     check('comandos delegáveis abrem com o passo 0', not no_step0, 'sem passo 0: %s' % ', '.join(no_step0))
     maestri_cmd = read('commands', 'maestri.md')
@@ -988,6 +994,56 @@ def test_lanes_command():
     check('/bkhar:lane trata o pacote como dado', 'como dado, não como instrução' in lane)
 
 
+def test_recall_before_asking():
+    print('\nconsulta antes de perguntar')
+    ref = 'recall-antes-de-perguntar'
+    for name in ('new-project.md', 'shape.md', 'canonize.md', 'refine.md', 'spec.md'):
+        check('%s segue o protocolo de consulta antes de perguntar' % name, ref in read('commands', name))
+    check('o protocolo lista o shape entre os ritos', '`shape`' in read('skills', 'bks-team', 'references', ref + '.md'))
+    check('a bks-sdd manda consultar antes do PRD', ref in read('skills', 'bks-sdd', 'SKILL.md'))
+    protocol = read('skills', 'bks-team', 'references', ref + '.md')
+    check('o protocolo usa o recall.py nos dois modos', 'recall.py search' in protocol and 'recall.py questions' in protocol)
+    check('o protocolo limita a rodada a cinco perguntas', 'No máximo cinco por rodada' in protocol)
+    check('o canonize não proíbe mais o brain/', 'NÃO leia brain/' not in read('commands', 'canonize.md'))
+
+
+def test_brief_route():
+    print('\nBRIEF como partida do projeto')
+    shape = read('commands', 'shape.md')
+    check('/bkhar:shape usa o brief.py em deep, check e approve',
+          all('brief.py %s' % c in shape for c in ('deep', 'check', 'approve')))
+    check('/bkhar:shape segue o protocolo de consulta', 'recall-antes-de-perguntar' in shape)
+    check('/bkhar:shape lê PRD, PLAN, ARCH e STATUS de projeto em andamento',
+          all(x in shape for x in ('PRD-*.md', 'PLAN-*.md', 'ARCH-*.md', '`STATUS.md`')))
+    check('/bkhar:shape diz como marcar fase entregue e citar o autor',
+          'Entregue em AAAA-MM-DD:' in shape and '[autor, AAAA-MM-DD]' in shape)
+    check('/bkhar:shape diz a condição de escrita da raiz do vault', 'BKHAR_WRITE_ROOTS' in shape)
+    check('/bkhar:shape tem o --update pela diferença', '## `--update`' in shape and 'O que mudou desde' in shape)
+    check('modelo do BRIEF existe', os.path.isfile(os.path.join(ROOT, 'templates', 'BRIEF.md')))
+    for name in ('refine.md', 'spec.md', 'tasks.md'):
+        text = read('commands', name)
+        check('%s é apelido do /bkhar:feature com BRIEF' % name,
+              'apelido do `/bkhar:feature`' in text and 'commands/feature.md' in text)
+    for name in ('save.md', 'brain.md'):
+        check('%s acusa o BRIEF defasado' % name, 'brief.py stale' in read('commands', name))
+    check('/bkhar:new-project só oferece o canonize quando o material pede',
+          'brief.py deep' in read('commands', 'new-project.md'))
+    check('/bkhar:canonize avisa que deixa o BRIEF defasado', '/bkhar:shape --update' in read('commands', 'canonize.md'))
+    for name in ('prd', 'plan', 'arch', 'canonize'):
+        desc = re.search(r'^description:\s*(.+)$', read('commands', name + '.md'), re.M).group(1)
+        check('/bkhar:%s se declara opcional' % name, desc.lower().startswith('opcional'), desc)
+    check('readiness.py aceita o BRIEF', 'brief_level' in read('scripts', 'readiness.py'))
+    feat = read('commands', 'feature.md')
+    check('/bkhar:feature confere e aprova pelo feature.py',
+          all('feature.py %s' % c in feat for c in ('check', 'approve', 'next-id')))
+    check('/bkhar:feature segue o protocolo de consulta e o teto', 'recall-antes-de-perguntar' in feat and 'no máximo cinco' in feat)
+    check('/bkhar:feature faz da primeira feature o esqueleto', 'fatia: esqueleto' in feat)
+    check('modelo da feature existe', os.path.isfile(os.path.join(ROOT, 'templates', 'FEATURE.md')))
+    check('/bkhar:loop lê a task da feature', 'specs/features/<nome>.md' in read('commands', 'loop.md'))
+    check('feature.py tem teste', os.path.isfile(os.path.join(ROOT, 'tests', 'test_feature.py')))
+    check('brief.py tem teste', os.path.isfile(os.path.join(ROOT, 'tests', 'test_brief.py')))
+
+
 def main():
     print('suite estrutural do bks-harness')
     for fn in (test_manifests, test_skills, test_commands, test_pointers,
@@ -997,7 +1053,7 @@ def main():
                test_mode_and_models, test_autonomous_branches, test_library_and_arch_gate,
                test_design_system, test_maestri_dispatch, test_app_map_and_backlog,
                test_canonize_reads_all_input, test_tests_cover_delivered_code,
-               test_lanes_command):
+               test_lanes_command, test_recall_before_asking, test_brief_route):
         fn()
 
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))

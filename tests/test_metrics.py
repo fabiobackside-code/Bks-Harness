@@ -150,8 +150,10 @@ def test_build():
     check('mensagem fora de janela não entra', all(r['tokens'] < 999999 for r in rows))
     check('custo da janela pela tabela', abs(by[('T-001', 'impl-2')]['cost_usd'] - 4.0) < 1e-6,
           by[('T-001', 'impl-2')]['cost_usd'])
-    check('papel pelos subagentes', by[('T-001', 'red')]['roles'] == {'tester': 20000}, by[('T-001', 'red')])
-    check('developer na impl-2', by[('T-001', 'impl-2')]['roles'] == {'developer': 90000})
+    check('papel pelos subagentes, e a sessão principal como manager',
+          by[('T-001', 'red')]['roles'] == {'tester': 20000, 'manager': 1000}, by[('T-001', 'red')]['roles'])
+    check('developer na impl-2', by[('T-001', 'impl-2')]['roles'] == {'developer': 90000, 'manager': 400000},
+          by[('T-001', 'impl-2')]['roles'])
     check('pergunta ao usuário contada', by[('T-001', 'red')]['questions'] == 1)
     check('resultado da tentativa', 'testes verdes 6/6' in by[('T-001', 'impl-2')]['outcome'],
           by[('T-001', 'impl-2')]['outcome'])
@@ -192,9 +194,76 @@ def test_empty():
     shutil.rmtree(repo, onerror=_rm_readonly)
 
 
+def _task(tid, start, end):
+    return {'task': tid, 'status': 'done', 'cycle': 1, 'attempt': 1, 'snapshots': {}, 'history': [],
+            'events': [ev(start, 'begin', 'impl'), ev(start, 'tentativa 1', 'impl-1', attempt=1),
+                       ev(end, 'integrada em feat/x', 'done', status='done', attempt=1)]}
+
+
+def notif_full(at, aid, uid, tokens, kind='user'):
+    body = '<task-notification>\n<task-id>%s</task-id>\n%s<subagent_tokens>%d</subagent_tokens>\n</task-notification>' % (
+        aid, '<tool-use-id>%s</tool-use-id>\n' % uid if uid else '', tokens)
+    return {'timestamp': '2026-11-20T%s.000Z' % at, 'type': kind, 'message': {'content': body}}
+
+
+def test_parallel():
+    print('\nonda com duas tasks, notificação repetida e agente retomado')
+    repo = tempfile.mkdtemp(prefix='bkhar-par-')
+    try:
+        subprocess.run(['git', '-C', repo, 'init', '-q'], capture_output=True)
+        rec_dir = os.path.join(repo, '.git', 'bkhar', 'recovery')
+        os.makedirs(rec_dir)
+        for st in (_task('T-010', '10:00:00', '10:30:00'), _task('T-011', '10:05:00', '10:40:00'),
+                   _task('T-012', '11:00:00', '11:10:00')):
+            with io.open(os.path.join(rec_dir, '%s.json' % st['task']), 'w', encoding='utf-8') as fh:
+                json.dump(st, fh)
+        tdir = os.path.join(repo, 'transcripts')
+        os.makedirs(os.path.join(tdir, 's0', 'subagents'))
+        with io.open(os.path.join(tdir, 's0', 'subagents', 'agent-agB.meta.json'), 'w', encoding='utf-8') as fh:
+            json.dump({'agentType': 'bkhar:tester', 'toolUseId': 'call-lost', 'model': 'claude-sonnet-5-5'}, fh)
+        recs = [tool_use('10:01:00', 'callA', 'Agent', {'subagent_type': 'bkhar:developer',
+                                                         'description': 'T-010 tentativa 1'}),
+                notif_full('10:20:00', 'agA', 'callA', 50000, 'queue-operation'),
+                notif_full('10:20:00', 'agA', 'callA', 50000, 'attachment'),
+                notif_full('10:20:00', 'agA', 'callA', 50000, 'user'),
+                notif_full('10:25:00', 'agA', None, 58000),
+                tool_use('10:21:00', 'callC', 'Agent', {'subagent_type': 'bkhar:quality', 'description': 'revisar'}),
+                notif_full('10:22:00', 'agC', 'callC', 10000),
+                notif_full('10:35:00', 'agB', 'resumed-id', 30000),
+                notif_full('10:38:00', 'agB', 'other-id', 32000)]
+        with io.open(os.path.join(tdir, 's1.jsonl'), 'w', encoding='utf-8') as fh:
+            for rec in recs:
+                fh.write(json.dumps(rec) + '\n')
+        rows = metrics.build(repo, tdir, now='2026-11-20T12:00:00Z')
+        roles = {}
+        for r in rows:
+            for k, v in r['roles'].items():
+                roles[k] = roles.get(k, 0) + v
+        check('notificação repetida conta uma vez e a acumulada vale a diferença', roles.get('developer') == 58000,
+              roles)
+        check('agente retomado ganha o papel pelo meta.json da sessão irmã', roles.get('tester') == 32000, roles)
+        check('nenhum consumo sem papel', 'desconhecido' not in roles, roles)
+        by = {r['task']: r['roles'] for r in rows}
+        check('subagente da T-010 fica na janela dela, não na da T-011 aberta junto',
+              by['T-010'].get('developer') == 58000 and 'developer' not in by['T-011'], by)
+        check('sem task na descrição, o consumo se divide entre as janelas abertas',
+              by['T-010'].get('quality') == 5000 and by['T-011'].get('quality') == 5000, by)
+        check('agente retomado sem outra janela aberta fica na T-011', by['T-011'].get('tester') == 32000, by)
+        par = metrics.overlap(rows, metrics._ts('2026-11-20T12:00:00Z'))
+        check('duas tasks com janela sobreposta', par['tasks'] == ['T-010', 'T-011'], par)
+        check('pico de duas tasks ao mesmo tempo', par['peak'] == 2, par)
+        with io.open(os.path.join(repo, 'outputs', 'run', 'metrics', 'METRICAS.md'), encoding='utf-8') as fh:
+            text = fh.read()
+        check('METRICAS.md com a seção Paralelo',
+              'Tasks com janela sobreposta a outra: 2 (T-010, T-011). Maior número de tasks ao mesmo tempo: 2.'
+              in text)
+    finally:
+        shutil.rmtree(repo, onerror=_rm_readonly)
+
+
 def main():
     print('testes do metrics.py')
-    for fn in (test_build, test_report, test_empty):
+    for fn in (test_build, test_report, test_empty, test_parallel):
         try:
             fn()
         except Exception as exc:

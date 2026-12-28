@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guia do bks-harness — O harness explicado para quem chega · v0.2.1</title>
+<title>Guia do bks-harness — O harness explicado para quem chega · v0.4.0</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:#FBF9F4;--paper:#FFFFFF;--ink:#1C2733;--soft:#3E4A57;--quiet:#6B7480;--line:#DDD6C8;--accent:#A84E18;--accent2:#D9682B;--codebg:#F2EEE5;--axis:#8A8F94;--grid:#CFCAC0;--tint:#F1ECE2}
@@ -39,7 +39,7 @@ ul li::marker,ol li::marker{color:var(--accent)}
 </style></head><body><main>
 <section class="cover"><div class="eyebrow">BKS HARNESS · GUIA</div>
 <div><h1>Guia do bks-harness</h1><p class="sub">O harness explicado para quem chega: o que orienta o agente, o que confere o trabalho, o que é proibido, o que fica guardado e como se mede.</p></div>
-<div class="meta">Versão 0.2.1 · para quem chega</div></section>
+<div class="meta">Versão 0.4.0 · para quem chega</div></section>
 <nav class="toc"><div class="eyebrow">SUMÁRIO</div><ol><li><a href="#para-que-serve-este-guia">Para que serve este guia</a></li><li><a href="#0-como-comeco">0. Como começo?</a></li><li><a href="#1-o-que-e-um-harness">1. O que é um harness?</a></li><li><a href="#2-guias-o-que-orienta-o-agente-antes-de-agir">2. Guias: o que orienta o agente antes de agir?</a></li><li><a href="#3-sensores-o-que-confere-o-que-o-agente-fez">3. Sensores: o que confere o que o agente fez?</a></li><li><a href="#4-a-equipe-quem-faz-o-que">4. A equipe: quem faz o quê?</a></li><li><a href="#5-travas-o-que-o-agente-nao-pode-fazer">5. Travas: o que o agente não pode fazer?</a></li><li><a href="#6-memoria-como-o-trabalho-sobrevive-ao-fim-da-sessao">6. Memória: como o trabalho sobrevive ao fim da sessão?</a></li><li><a href="#7-medicao-como-se-sabe-que-funciona">7. Medição: como se sabe que funciona?</a></li><li><a href="#10-glossario">10. Glossário</a></li></ol></nav>
 <h2 id="para-que-serve-este-guia">Para que serve este guia</h2>
 <p>Este guia explica o que o BKS (Backside) Harness faz e por que cada peça existe. Cada capítulo
@@ -95,7 +95,7 @@ responde com onde o projeto parou, o harness está de pé.</p>
 <tr>
 <td>3</td>
 <td>7 · O primeiro projeto</td>
-<td>criar uma pasta com <code>repos/</code> dentro, abrir a sessão nela e rodar <code>/bkhar:new-project</code> com o perfil <code>docs</code></td>
+<td>criar uma pasta com <code>repos/</code> dentro, abrir a sessão nela e rodar <code>/bkhar:new-project --from</code> com uma pasta de dois <code>.md</code> e o perfil <code>docs</code></td>
 </tr>
 <tr>
 <td>4</td>
@@ -110,7 +110,7 @@ no caminho mínimo.</p>
 o esqueleto criou:</p>
 <pre><code>Onde parou: fase de levantamento, projeto recém-criado.
 O que trava: nada trava.
-Próximo passo: /bkhar:note com o primeiro material de entrada.
+Próximo passo: /bkhar:shape para montar o BRIEF a partir do material.
 </code></pre>
 <p>O texto exato depende do perfil escolhido; os três itens aparecem sempre.</p>
 <p>Se em vez disso ele pergunta onde você quer trabalhar, a sessão foi aberta fora do projeto: não
@@ -191,7 +191,7 @@ para que o erro não aconteça.</p>
 <tr>
 <td>template</td>
 <td><code>templates/</code></td>
-<td>quando um comando gera a feature (FEAT), o roteiro de teste (TEST), as tasks (TASK) ou o esqueleto do projeto</td>
+<td>quando um comando gera o BRIEF, a feature (com cenários e tasks) ou o esqueleto do projeto</td>
 </tr>
 <tr>
 <td><code>CLAUDE.md</code> do projeto</td>
@@ -316,12 +316,12 @@ especifica não implementa.</p>
 </tr>
 <tr>
 <td><code>architect</code></td>
-<td>escreve FEAT, TASK e ADR (registro de decisão)</td>
+<td>escreve o BRIEF, a feature (regras, critérios e tasks) e o ADR (registro de decisão)</td>
 <td>não escreve código de produção</td>
 </tr>
 <tr>
 <td><code>tester</code></td>
-<td>escreve o TEST e o RED (o teste que falha antes do código)</td>
+<td>escreve os cenários da feature e o RED (o teste que falha antes do código)</td>
 <td>não revisa os próprios testes</td>
 </tr>
 <tr>
@@ -350,14 +350,19 @@ especifica não implementa.</p>
 ela conversa com o usuário no meio do trabalho. Os outros seis são subagentes em <code>agents/</code>.</p>
 <p>O fluxo do método SDD (desenvolvimento guiado por especificação) passa por portões. Cada portão é um
 arquivo aprovado, e o comando seguinte não roda sem ele:</p>
-<pre><code>note → canonize → prd → plan → arch (portão) → refine/spec (FEAT e TEST aprovados)
-     → tasks → loop (RED confirmado, revisão) → review
+<pre><code>new-project --from → shape (BRIEF aprovado) → feature (feature aprovada)
+     → loop --wave next (início, RED e fim da onda) → review → save
 </code></pre>
+<p>São três aprovações: o BRIEF, uma vez por projeto, cada feature e o fim de cada onda. A onda
+dispara juntas as tasks que não dependem de nenhuma pendente e, no <code>collaborative</code>, para no início,
+no RED de todas as tasks sensíveis de uma vez e no fim, em vez de parar a cada task. O <code>canonize</code> e o <code>arch</code> entram
+quando o material é grande ou a arquitetura pede mais que uma página. Projeto sem BRIEF segue a
+cadeia antiga, em que PRD, plano, arquitetura, FEAT, TEST e tasks são aprovados um a um.</p>
 <p>Há dois modos de condução, gravados no <code>.bks-profile.json</code>:</p>
 <ul>
-<li><strong><code>collaborative</code></strong>, o padrão: cada portão espera o ok do usuário.</li>
+<li><strong><code>collaborative</code></strong>, o padrão: cada portão espera o ok do usuário, inclusive os três de cada onda.</li>
 <li><strong><code>autonomous</code></strong>: os portões seguem sem esperar. O modo só é concedido pelo <code>scripts/readiness.py</code>,
-  que confere canônico, PRD (documento de requisitos do produto), plano e grafo aprovados. O que o
+  que confere o BRIEF aprovado, em dia e sem pergunta aberta; sem BRIEF, canônico, PRD (documento de requisitos do produto), plano e grafo aprovados. O que o
   agente precisou presumir vai para <code>decisions/SUPOSICOES.md</code>. Dado pessoal, autorização e segredo
   não se presumem: param em <code>outputs/BLOQUEIO-*.md</code>.</li>
 </ul>
@@ -407,7 +412,7 @@ só combinada.</p>
 <p><strong>Exemplo: o teto de 4 tentativas.</strong> O <code>/bkhar:loop</code> dá ao <code>developer</code> no máximo quatro tentativas
 por task. O contador só sobe. Na quarta falha, o loop grava <code>outputs/BLOQUEIO-T-NNN.md</code> com o
 diagnóstico e as opções. Só o usuário destrava, com <code>/bkhar:loop T-NNN --resume</code> e o que mudou. O
-terceiro bloqueio da mesma task a devolve ao <code>/bkhar:refine</code>: aí o defeito está na especificação.</p>
+terceiro bloqueio da mesma task a devolve à especificação (<code>/bkhar:feature</code>, ou <code>/bkhar:refine</code> sem BRIEF): aí o defeito está nela.</p>
 <p>Nem toda trava é hook. Os portões do capítulo 4 e o <code>/bkhar:brain</code> sem <code>STATUS.md</code> seguem o mesmo
 princípio: sem a entrada escrita, o comando para e pergunta em vez de inventar.</p>
 <p>O limite é declarado. A regra de escrita fora do projeto vigia o Write e o Edit, não o Bash, que
@@ -446,13 +451,19 @@ projeto.</p>
 </tr>
 <tr>
 <td><code>inbox/proposals/</code></td>
-<td>correção do usuário candidata a regra</td>
+<td>correção do usuário e experiência candidatas a regra</td>
 <td><code>scripts/learning.py</code></td>
+</tr>
+<tr>
+<td><code>outputs/run/run.json</code></td>
+<td>a versão do harness que a onda em curso usa</td>
+<td><code>scripts/run_state.py</code></td>
 </tr>
 </tbody>
 </table>
-<p>Na abertura da sessão, o hook <code>session_memory</code> carrega o <code>STATUS.md</code> e avisa se ele ficou atrás do
-<code>JOURNAL.md</code> ou do git. O <code>/bkhar:brain</code> lê o mesmo arquivo e responde com o estado.</p>
+<p>Na abertura da sessão, o hook <code>session_memory</code> carrega o <code>STATUS.md</code> e o perfil do usuário inteiro, e
+avisa se o <code>STATUS.md</code> ficou atrás do <code>JOURNAL.md</code> ou do git. O <code>/bkhar:save</code> mexe só nas seções do
+<code>STATUS.md</code> que a sessão mudou. O <code>/bkhar:brain</code> lê o mesmo arquivo e responde com o estado.</p>
 <p>O aprendizado segue um caminho com o usuário no meio:</p>
 <ol>
 <li>a correção vira proposta em <code>inbox/proposals/</code>;</li>
@@ -461,6 +472,15 @@ projeto.</p>
 </ol>
 <p>O agente nunca grava regra direto. Suspeita gravada como regra vira fato, e o agente passa a
 citá-la. No vault, o <code>/bkhar:harvest</code> consolida as decisões de todos os projetos por tema.</p>
+<p>A experiência que serve a outros projetos faz o mesmo caminho e volta ao vault. São quatro tipos,
+cada um com a prova: o padrão que funcionou (commit e teste), o caso de falha (causa e correção), a
+ideia que se firmou (o arquivo onde vale) e o ADR que caiu. Promovida, ela entra na página do tema
+pelo harvest, e o projeto seguinte a encontra na consulta que a equipe faz antes de perguntar. O
+caso que desmente uma linha vira ressalva nela, e a consulta mostra a linha <code>com ressalva</code>.</p>
+<p><strong>Exemplo: o harness congelado.</strong> O plugin é lido direto do disco do repositório do harness. Se ele
+mudar no meio de uma onda, as tasks do fim rodariam regras diferentes das do começo. O
+<code>run_state.py init</code> grava a versão do harness, e o <code>start</code> recusa task nova quando ela mudou; a
+versão nova entra no <code>init</code> da onda seguinte.</p>
 <p>A task em execução tem memória própria. O <code>scripts/recovery.py</code> guarda o estado em
 <code>.git/bkhar/recovery/T-NNN.json</code> e cada tentativa como foto em <code>refs/bkhar/T-NNN/impl-K</code>, fora do
 histórico. Se a sessão cai no meio, <code>/bkhar:loop T-NNN --resume</code> volta ao último ponto seguro, e a
@@ -567,6 +587,14 @@ entre guias, todas corrigidas.</p>
 <td>arquivo aprovado sem o qual o comando seguinte não roda</td>
 </tr>
 <tr>
+<td>BRIEF</td>
+<td><code>docs/BRIEF.md</code>: o documento de partida do projeto, com escopo, fases, arquitetura em uma página, suposições com fonte e até cinco perguntas</td>
+</tr>
+<tr>
+<td>feature</td>
+<td><code>specs/features/&lt;nome&gt;.md</code>: regras, critérios, cenários e tasks de uma fatia, aprovados uma vez</td>
+</tr>
+<tr>
 <td>RED</td>
 <td>o teste escrito antes do código, ainda falhando</td>
 </tr>
@@ -581,6 +609,10 @@ entre guias, todas corrigidas.</p>
 <tr>
 <td>bloqueio</td>
 <td><code>outputs/BLOQUEIO-*.md</code>: o ponto em que o agente para e só o usuário destrava</td>
+</tr>
+<tr>
+<td>onda</td>
+<td>as tasks que não dependem de nenhuma pendente, disparadas juntas pelo <code>/bkhar:loop --wave next</code></td>
 </tr>
 </tbody>
 </table>

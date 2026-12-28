@@ -55,6 +55,9 @@ cases = [
  ('região ignorada passa', write('README.md', IGNORED), None, None),
  ('código cercado passa', write('README.md', '```\nSem cache [ADR-012].\n```\n'), None, None),
  ('Edit confere só o trecho novo', edit('ARCHITECTURE.md', LEGACY + 'Trecho novo e limpo.\n', 'Trecho novo e limpo.'), None, None),
+ ('BRIEF aceita S1, P1 e fonte com ADR', write(os.path.join('docs', 'BRIEF.md'),
+   '# BRIEF — loja\n\n| S1 | Login pelo Keycloak | decisions/ADR-002.md:3 | sim |\n\n### P1 — Onde roda\n'), None, None),
+ ('BRIEF ainda cobra sigla de fora', write(os.path.join('docs', 'BRIEF.md'), 'O TXC carrega o contexto.\n'), 'block', 'TXC'),
  ('Edit com achado bloqueia', edit('ARCHITECTURE.md', LEGACY + 'Novo com ADR-002.\n', 'Novo com ADR-002.'), 'block', 'ADR fora'),
 ]
 

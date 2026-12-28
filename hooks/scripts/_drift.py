@@ -2,6 +2,10 @@
 import os
 import re
 import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _gitexe as gitexe  # noqa: E402
 
 STATUS_DATE = re.compile(r'[ÚU]ltima atualiza[çc][ãa]o:\s*(\d{4}-\d{2}-\d{2})')
 JOURNAL_DATE = re.compile(r'^## (\d{4}-\d{2}-\d{2})', re.M)
@@ -28,7 +32,7 @@ def journal_date(cwd):
 def commit_dates(cwd):
     """Datas dos commits que tocam esta pasta, do mais recente ao mais antigo."""
     try:
-        r = subprocess.run(['git', 'log', '--format=%cs', '-n', '500', '--', '.'],
+        r = subprocess.run([gitexe.git(cwd), 'log', '--format=%cs', '-n', '500', '--', '.'],
                            cwd=cwd, capture_output=True, text=True, timeout=5)
     except Exception:
         return []

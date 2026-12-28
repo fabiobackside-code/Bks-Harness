@@ -11,6 +11,13 @@ criar qualquer coisa.
 Com `--from <pasta>`, o projeto nasce do material de contexto que já existe: siga antes a seção
 "Origem: pasta de contexto", que substitui o passo 1 e encurta o passo 2.
 
+## Antes de qualquer pergunta
+
+Siga `${CLAUDE_PLUGIN_ROOT}/skills/bks-team/references/recall-antes-de-perguntar.md`. O que o
+vault já responde entra como sugestão com a fonte, e o usuário só confirma. Vale para a stack, o
+IAM (identidade e acesso), a observabilidade e o banco que o `profile.md` declara, e para a decisão
+de um projeto irmão sobre o mesmo assunto. Nome e categoria não se tiram do vault.
+
 ## Passo 1 — o que perguntar
 
 Colete, numa única rodada de perguntas:
@@ -56,6 +63,8 @@ Pergunte apenas os eixos que o perfil usa:
 | `git_host` | `github`, `gitlab`, `none` | `github` — vale para todo perfil; decide o CI dos guardas, e `none` instala só o pre-commit |
 
 Mais as perguntas específicas que o arquivo do perfil lista em "O que perguntar na criação".
+Antes de fazê-las, procure cada uma pelo protocolo de consulta: a que tiver fonte vira sugestão
+com a fonte, para confirmar.
 
 **Não pergunte o que o perfil não usa.** Um projeto `docs` não ouve pergunta sobre banco de dados,
 e um `component` não ouve pergunta sobre alvo de frontend.
@@ -95,8 +104,8 @@ Acrescente `stack` e `architecture_template` quando a conversa os tiver definido
 só entra se o usuário quiser outro modelo que o padrão de algum papel.
 
 **`STATUS.md`** — o estado inicial. Fase: levantamento. Próximo passo: a primeira ação concreta do
-perfil escolhido, que costuma ser `/bkhar:note` ou reunir o material de entrada. Não escreva "definir o
-projeto" — isso não é ação.
+perfil escolhido, que costuma ser reunir o material em `docs/input/` e rodar o `/bkhar:shape`. Não
+escreva "definir o projeto" — isso não é ação.
 
 **`WORKFLOW.md`** — a partir das fases do perfil. Remova as seções de fases que o perfil não usa.
 
@@ -107,7 +116,7 @@ linhas.
 `${BKS_VAULT}/workbench/templates/`, senão `${CLAUDE_PLUGIN_ROOT}/templates/`.
 
 **`CLAUDE.md`** — do template `REPO-CLAUDE.md`, mesma precedência. Declare as skills que o perfil
-carrega e aponte `brain/domain/` e `brain/engineering/`.
+carrega e aponte `brain/`.
 
 **`git init`** — todo projeto nasce versionado.
 
@@ -125,8 +134,10 @@ Em até cinco linhas: onde foi criado, qual perfil, e o primeiro comando a rodar
 Diga que o trabalho acontece com a sessão aberta **na pasta do projeto**, não aqui. Os comandos de
 projeto escrevem onde a sessão está; rodar da raiz gravaria no lugar errado.
 
-Não ofereça continuar o trabalho do projeto a partir do vault. A única exceção é o
-`/bkhar:canonize` do item 7 do `--from`, que foi feito para rodar da raiz do vault.
+Não ofereça continuar o trabalho do projeto a partir do vault. As exceções são o
+`/bkhar:canonize` do item 7 e o `/bkhar:shape` do item 8 do `--from`, que aceitam o caminho do
+projeto e rodam da raiz do vault. Sem `--from`, o primeiro comando é o `/bkhar:shape`, na pasta do
+projeto.
 
 ## Origem: pasta de contexto — `/bkhar:new-project --from <pasta>`
 
@@ -159,7 +170,9 @@ subpasta. Nada é copiado, movido ou criado antes do passo 3 do fluxo normal.
 
    **Definição do projeto**: o que o `.bks-profile.json` precisa. Tipo (o perfil), categoria,
    stack, rigor e os eixos e perguntas de criação do perfil sugerido. O que o material responde
-   já entra como sugestão; o resto vira pergunta no item 5.
+   já entra como sugestão. O que ele não responde, procure pelo protocolo de consulta antes de
+   marcar `ausente`: com fonte no vault ou num irmão, vira sugestão com essa fonte. O resto vira
+   pergunta no item 5.
 
    | Item | Situação | Fonte | Sugestão ou pergunta |
    |---|---|---|---|
@@ -189,13 +202,18 @@ subpasta. Nada é copiado, movido ou criado antes do passo 3 do fluxo normal.
      origem fica intacta; arquivo que já existe no destino é recusado, nunca sobrescrito.
    - Grave os dois blocos do item 4, já com as respostas do item 5, em `docs/input/LACUNAS.md`,
      com a data e a pasta de origem.
-   - O próximo passo do `STATUS.md` é o `/bkhar:canonize`, e depois a pauta que ele deixar aberta.
+   - O próximo passo do `STATUS.md` é o `/bkhar:shape`, com a sessão aberta na pasta do projeto.
 
-7. **O contexto.** Depois do primeiro commit, ofereça rodar o `/bkhar:canonize` sobre o projeto
-   recém-criado, daqui mesmo da raiz do vault. Recusado, o passo fica no `STATUS.md`. Aceito, ele
-   grava o `docs/canonical/CONTEXT.md` versão 1. Em seguida, reescreva o próximo passo do
-   `STATUS.md` para a pauta que o canonize deixou aberta (ou o `/bkhar:prd`, sem pauta) e faça um
-   segundo commit com o `CONTEXT.md`, o registro em `docs/prompts/` e o `STATUS.md`.
+7. **O canonize, só se o material pedir.** Depois do primeiro commit, rode
+   `python ${CLAUDE_PLUGIN_ROOT}/scripts/brief.py deep <projeto>`. Saída 0: o `/bkhar:shape` lê o
+   material direto; não ofereça o canonize. Saída 1 (material grande ou legado): mostre o motivo e
+   ofereça rodar o `/bkhar:canonize` sobre o projeto, daqui mesmo da raiz do vault. Recusado, o
+   `STATUS.md` fica com o `/bkhar:shape`. Aceito, ele grava o `docs/CONTEXT.md` versão 1;
+   faça um segundo commit com o `CONTEXT.md`, o registro do canonize e o `STATUS.md`, que
+   segue apontando o `/bkhar:shape`.
+
+8. **O BRIEF.** Ofereça emendar o `/bkhar:shape <projeto>` nesta mesma sessão, da raiz do vault.
+   Recusado, o passo fica no `STATUS.md`, para uma sessão aberta na pasta do projeto.
 
 ## Regras
 

@@ -8,7 +8,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRECOMMIT = os.path.join(ROOT, 'scripts', 'precommit.py')
 GUARDS = os.path.join(ROOT, 'hooks', 'scripts')
-COPY = ('precommit.py', 'secret_guard.py', 'no_dispatcher.py', 'comment_budget.py', 'dotnet_project.py', '_common.py')
+COPY = ('precommit.py', 'secret_guard.py', 'no_dispatcher.py', 'comment_budget.py', 'dotnet_project.py', '_common.py', '_gitexe.py')
 
 AWS = 'AKIA' + 'ABCDEFGHIJKLMNOP'
 ALLOW_MARK = 'bkhar-allow-' + 'secret'

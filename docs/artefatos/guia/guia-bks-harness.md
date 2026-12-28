@@ -1,6 +1,6 @@
 # Guia do bks-harness — O harness explicado para quem chega
 
-Versão 0.2.1, escrito sobre o plugin `bkhar` 3.1.1.
+Versão 0.4.0, escrito sobre o plugin `bkhar` 4.0.0.
 
 ## Para que serve este guia
 
@@ -29,7 +29,7 @@ O caminho mínimo usa quatro capítulos do treinamento, nesta ordem:
 |---|---|---|
 | 1 | 2 · Antes de começar | conferir Python 3 no `PATH` e o Claude Code instalado |
 | 2 | 3 · Instalar o plugin | `claude plugin marketplace add fabiobackside-code/Bks-Harness` e `claude plugin install bkhar@bks-harness`; abrir uma sessão nova |
-| 3 | 7 · O primeiro projeto | criar uma pasta com `repos/` dentro, abrir a sessão nela e rodar `/bkhar:new-project` com o perfil `docs` |
+| 3 | 7 · O primeiro projeto | criar uma pasta com `repos/` dentro, abrir a sessão nela e rodar `/bkhar:new-project --from` com uma pasta de dois `.md` e o perfil `docs` |
 | 4 | 5 · Conferir que está de pé | abrir a sessão na pasta do projeto criado e rodar `/bkhar:brain` |
 
 O vault (o repositório de conhecimento pessoal, capítulo 4 do treinamento) é opcional e não entra
@@ -41,7 +41,7 @@ o esqueleto criou:
 ```
 Onde parou: fase de levantamento, projeto recém-criado.
 O que trava: nada trava.
-Próximo passo: /bkhar:note com o primeiro material de entrada.
+Próximo passo: /bkhar:shape para montar o BRIEF a partir do material.
 ```
 
 O texto exato depende do perfil escolhido; os três itens aparecem sempre.
@@ -93,7 +93,7 @@ para que o erro não aconteça.
 | skill | `skills/<nome>/SKILL.md` e `references/` | quando o pedido casa com a descrição da skill |
 | comando | `commands/<nome>.md` | quando o usuário digita `/bkhar:<nome>` |
 | agente | `agents/<papel>.md` | quando a sessão principal chama aquele papel |
-| template | `templates/` | quando um comando gera a feature (FEAT), o roteiro de teste (TEST), as tasks (TASK) ou o esqueleto do projeto |
+| template | `templates/` | quando um comando gera o BRIEF, a feature (com cenários e tasks) ou o esqueleto do projeto |
 | `CLAUDE.md` do projeto | raiz do repositório | em toda sessão aberta ali |
 
 A skill carrega em camadas. O corpo do `SKILL.md` é curto e entra inteiro; o detalhe fica em
@@ -164,8 +164,8 @@ especifica não implementa.
 | Papel | Faz | Não faz |
 |---|---|---|
 | `manager` (Gerente) | conduz o rito, chama os outros, expõe o conflito | não opina sobre técnica |
-| `architect` | escreve FEAT, TASK e ADR (registro de decisão) | não escreve código de produção |
-| `tester` | escreve o TEST e o RED (o teste que falha antes do código) | não revisa os próprios testes |
+| `architect` | escreve o BRIEF, a feature (regras, critérios e tasks) e o ADR (registro de decisão) | não escreve código de produção |
+| `tester` | escreve os cenários da feature e o RED (o teste que falha antes do código) | não revisa os próprios testes |
 | `developer` | implementa uma tentativa por vez | não commita nem revisa o próprio código |
 | `security` | lê FEAT e diff pelo ângulo de dado sensível, segredo e injeção | não escreve |
 | `quality` | revisa legibilidade, testes e resultados | não escreve |
@@ -178,15 +178,21 @@ O fluxo do método SDD (desenvolvimento guiado por especificação) passa por po
 arquivo aprovado, e o comando seguinte não roda sem ele:
 
 ```
-note → canonize → prd → plan → arch (portão) → refine/spec (FEAT e TEST aprovados)
-     → tasks → loop (RED confirmado, revisão) → review
+new-project --from → shape (BRIEF aprovado) → feature (feature aprovada)
+     → loop --wave next (início, RED e fim da onda) → review → save
 ```
+
+São três aprovações: o BRIEF, uma vez por projeto, cada feature e o fim de cada onda. A onda
+dispara juntas as tasks que não dependem de nenhuma pendente e, no `collaborative`, para no início,
+no RED de todas as tasks sensíveis de uma vez e no fim, em vez de parar a cada task. O `canonize` e o `arch` entram
+quando o material é grande ou a arquitetura pede mais que uma página. Projeto sem BRIEF segue a
+cadeia antiga, em que PRD, plano, arquitetura, FEAT, TEST e tasks são aprovados um a um.
 
 Há dois modos de condução, gravados no `.bks-profile.json`:
 
-- **`collaborative`**, o padrão: cada portão espera o ok do usuário.
+- **`collaborative`**, o padrão: cada portão espera o ok do usuário, inclusive os três de cada onda.
 - **`autonomous`**: os portões seguem sem esperar. O modo só é concedido pelo `scripts/readiness.py`,
-  que confere canônico, PRD (documento de requisitos do produto), plano e grafo aprovados. O que o
+  que confere o BRIEF aprovado, em dia e sem pergunta aberta; sem BRIEF, canônico, PRD (documento de requisitos do produto), plano e grafo aprovados. O que o
   agente precisou presumir vai para `decisions/SUPOSICOES.md`. Dado pessoal, autorização e segredo
   não se presumem: param em `outputs/BLOQUEIO-*.md`.
 
@@ -222,7 +228,7 @@ só combinada.
 **Exemplo: o teto de 4 tentativas.** O `/bkhar:loop` dá ao `developer` no máximo quatro tentativas
 por task. O contador só sobe. Na quarta falha, o loop grava `outputs/BLOQUEIO-T-NNN.md` com o
 diagnóstico e as opções. Só o usuário destrava, com `/bkhar:loop T-NNN --resume` e o que mudou. O
-terceiro bloqueio da mesma task a devolve ao `/bkhar:refine`: aí o defeito está na especificação.
+terceiro bloqueio da mesma task a devolve à especificação (`/bkhar:feature`, ou `/bkhar:refine` sem BRIEF): aí o defeito está nela.
 
 Nem toda trava é hook. Os portões do capítulo 4 e o `/bkhar:brain` sem `STATUS.md` seguem o mesmo
 princípio: sem a entrada escrita, o comando para e pergunta em vez de inventar.
@@ -241,10 +247,12 @@ projeto.
 | `JOURNAL.md` | um marco por sessão, em ordem | `/bkhar:save` |
 | `decisions/ADR-*.md` | decisão com as opções descartadas | `scribe`, `/bkhar:save` |
 | `LEARNINGS.md` | defeito resolvido, com evidência, como caso | `/bkhar:save`, com o caso que o `quality` devolveu |
-| `inbox/proposals/` | correção do usuário candidata a regra | `scripts/learning.py` |
+| `inbox/proposals/` | correção do usuário e experiência candidatas a regra | `scripts/learning.py` |
+| `outputs/run/run.json` | a versão do harness que a onda em curso usa | `scripts/run_state.py` |
 
-Na abertura da sessão, o hook `session_memory` carrega o `STATUS.md` e avisa se ele ficou atrás do
-`JOURNAL.md` ou do git. O `/bkhar:brain` lê o mesmo arquivo e responde com o estado.
+Na abertura da sessão, o hook `session_memory` carrega o `STATUS.md` e o perfil do usuário inteiro, e
+avisa se o `STATUS.md` ficou atrás do `JOURNAL.md` ou do git. O `/bkhar:save` mexe só nas seções do
+`STATUS.md` que a sessão mudou. O `/bkhar:brain` lê o mesmo arquivo e responde com o estado.
 
 O aprendizado segue um caminho com o usuário no meio:
 
@@ -254,6 +262,17 @@ O aprendizado segue um caminho com o usuário no meio:
 
 O agente nunca grava regra direto. Suspeita gravada como regra vira fato, e o agente passa a
 citá-la. No vault, o `/bkhar:harvest` consolida as decisões de todos os projetos por tema.
+
+A experiência que serve a outros projetos faz o mesmo caminho e volta ao vault. São quatro tipos,
+cada um com a prova: o padrão que funcionou (commit e teste), o caso de falha (causa e correção), a
+ideia que se firmou (o arquivo onde vale) e o ADR que caiu. Promovida, ela entra na página do tema
+pelo harvest, e o projeto seguinte a encontra na consulta que a equipe faz antes de perguntar. O
+caso que desmente uma linha vira ressalva nela, e a consulta mostra a linha `com ressalva`.
+
+**Exemplo: o harness congelado.** O plugin é lido direto do disco do repositório do harness. Se ele
+mudar no meio de uma onda, as tasks do fim rodariam regras diferentes das do começo. O
+`run_state.py init` grava a versão do harness, e o `start` recusa task nova quando ela mudou; a
+versão nova entra no `init` da onda seguinte.
 
 A task em execução tem memória própria. O `scripts/recovery.py` guarda o estado em
 `.git/bkhar/recovery/T-NNN.json` e cada tentativa como foto em `refs/bkhar/T-NNN/impl-K`, fora do
@@ -307,7 +326,10 @@ entre guias, todas corrigidas.
 | harness do usuário | o que o plugin `bkhar` acrescenta: o método, os papéis e os guardas |
 | trava determinística | sensor computacional que recusa a ação em vez de avisar |
 | portão | arquivo aprovado sem o qual o comando seguinte não roda |
+| BRIEF | `docs/BRIEF.md`: o documento de partida do projeto, com escopo, fases, arquitetura em uma página, suposições com fonte e até cinco perguntas |
+| feature | `specs/features/<nome>.md`: regras, critérios, cenários e tasks de uma fatia, aprovados uma vez |
 | RED | o teste escrito antes do código, ainda falhando |
 | eval | caso que roda o modelo com e sem o plugin e compara os dois |
 | delta | a diferença de nota entre o braço com plugin e o sem plugin |
 | bloqueio | `outputs/BLOQUEIO-*.md`: o ponto em que o agente para e só o usuário destrava |
+| onda | as tasks que não dependem de nenhuma pendente, disparadas juntas pelo `/bkhar:loop --wave next` |

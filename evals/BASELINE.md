@@ -18,8 +18,6 @@ Veredito:
 | api-design-contrato | 1,00 | 0,80 | +0,20 | $0,23 | mede |
 | arch-fallback-renderer | 0,75 | 0,25 | +0,50 | $0,24 | parcial |
 | arch-notacao-bks | 1,00 | 0,40 | +0,60 | $0,23 | mede |
-| bks-sdd-fase-0 | 1,00 | 0,33 | +0,67 | $0,49 | mede |
-| bks-sdd-fase-1 | 0,67 | 0,00 | +0,67 | $0,54 | parcial |
 | debug-reproduz-antes | 0,75 | 0,75 | 0,00 | $0,18 | achado |
 | doc-writer-teto-comentario | 1,00 | 0,00 | +1,00 | $0,25 | mede (rodada 2) |
 | dotnet-portas-worker | 0,67 | 0,67 | 0,00 | $0,39 | achado |

@@ -92,8 +92,8 @@ def test_on_off():
         except mc.ConfigError:
             check('recusa delegação inválida %s' % bad, True)
     check('delegação recusada não muda o perfil', mc.load(root)['delegate'].get('arch') == 'architect')
-    check('padrão: arch, prd e plan ao architect; o resto ao ops',
-          mc.DEFAULT['delegate'] == {'arch': 'architect', 'prd': 'architect', 'plan': 'architect',
+    check('padrão: arch, prd, plan e shape ao architect; o resto ao ops',
+          mc.DEFAULT['delegate'] == {'arch': 'architect', 'prd': 'architect', 'plan': 'architect', 'shape': 'architect',
                                       'canonize': 'ops', 'save': 'ops', 'maintainability': 'ops'})
     try:
         mc.turn_on(root, {'developer': ' '})

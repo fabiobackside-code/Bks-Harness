@@ -220,7 +220,7 @@ Leia `references/fundamentacao.md` antes de começar. Resumo do fluxo:
 1. **Delimitar o projeto.** Um único documento cobre todas as aplicações de `app/`.
 2. **Ler o catálogo existente** em `outputs/references/<projeto>_fundamentacao.catalogo.json`, se
    houver.
-3. **Levantar evidências** em documentos de intenção (`CLAUDE.md`, `docs/canonical/`, PRD,
+3. **Levantar evidências** em documentos de intenção (`CLAUDE.md`, `docs/BRIEF.md`, `docs/CONTEXT.md`, PRD,
    `specs/`, `decisions/`, prompts registrados), estrutura, código, testes, infra e histórico do
    Git.
 4. **Identificar conceitos e decisões**: princípios, estilo arquitetural, DDD, estruturação do
