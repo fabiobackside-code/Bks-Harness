@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atlas do BKS Harness — Manual da Equipe de Agentes · v3.0.0</title>
+<title>Atlas do BKS Harness — Manual da Equipe de Agentes · v3.0.1</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:#FBF9F4;--paper:#FFFFFF;--ink:#1C2733;--soft:#3E4A57;--quiet:#6B7480;--line:#DDD6C8;--accent:#A84E18;--accent2:#D9682B;--codebg:#F2EEE5;--axis:#8A8F94;--grid:#CFCAC0;--tint:#F1ECE2}
@@ -39,7 +39,7 @@ ul li::marker,ol li::marker{color:var(--accent)}
 </style></head><body><main>
 <section class="cover"><div class="eyebrow">FABIO · BKS · BKS HARNESS</div>
 <div><h1>Atlas do BKS Harness</h1><p class="sub">Manual da Equipe de Agentes: conceitos, arquitetura, equipe, ritos, aprendizado, comandos com manual de uso, skills e um case de ponta a ponta.</p></div>
-<div class="meta">Versão 3.0.0 · Claude primeiro, plugável a DeepSeek, Ollama e outros</div></section>
+<div class="meta">Versão 3.0.1 · Claude primeiro, plugável a DeepSeek, Ollama e outros</div></section>
 <nav class="toc"><div class="eyebrow">SUMÁRIO</div><ol><li><a href="#prefacio">Prefácio</a></li><li><a href="#parte-i-fundamentos">Parte I — Fundamentos</a></li><li><a href="#parte-ii-arquitetura">Parte II — Arquitetura</a></li><li><a href="#parte-iii-a-equipe">Parte III — A Equipe</a></li><li><a href="#parte-iv-ritos-e-dialogo">Parte IV — Ritos e diálogo</a></li><li><a href="#parte-v-o-ciclo-de-aprendizado">Parte V — O ciclo de aprendizado</a></li><li><a href="#parte-vi-fluxo-e-comandos">Parte VI — Fluxo e comandos</a></li><li><a href="#parte-vii-case-comprovante-pix">Parte VII — Case: comprovante PIX</a></li><li><a href="#parte-viii-implantacao">Parte VIII — Implantação</a></li><li><a href="#parte-ix-evolucao-skills-plugaveis">Parte IX — Evolução: skills plugáveis</a></li><li><a href="#parte-x-manual-de-comandos">Parte X — Manual de comandos</a></li><li><a href="#apendices">Apêndices</a></li></ol></nav>
 <h2 id="prefacio">Prefácio</h2>
 <p>Este manual descreve o BKS (Backside) Harness: uma equipe de sete papéis, seis agentes e o Gerente, que trabalha com você, conversa com você e faz o seu padrão de desenvolvimento crescer a cada projeto. Ele não é uma ferramenta de vibe coding. O código é consequência de conversas, decisões registradas e verificações executadas.</p>
@@ -540,7 +540,7 @@ ul li::marker,ol li::marker{color:var(--accent)}
 <p>O único passo que exige você é a curadoria; os outros três a equipe faz sozinha. Captura gravada direto como regra está recusada: suspeita viraria fato, e o agente passaria a citá-la.</p>
 <p><strong>A contradição também é proposta.</strong> O <code>/bkhar:audit --deep</code> junta os trechos de um tema e o Qualidade procura só contradição de sentido, com os dois <code>arquivo:linha</code>. Cada achado vira proposta <code>tipo: contradicao</code>, e só você a fecha: <code>resolve</code> quando o guia foi corrigido, <code>reject</code> com motivo. Entre 2026-11-14 e 2026-11-17, a rodada nos oito temas achou 36 contradições, todas corrigidas.</p>
 <p><strong>A experiência de todos os projetos.</strong> Na raiz do vault, o <code>/bkhar:harvest</code> indexa por script os ADRs e o <code>LEARNINGS.md</code> de <code>repos/</code> e do próprio kit, e consolida por tema em <code>knowledge/wiki/experiencia/</code>, com ponteiro para a origem.</p>
-<p><strong>A experiência volta e é citada.</strong> O projeto propõe quatro tipos de experiência, cada um com a prova: <code>sucesso</code>, com commit e teste; <code>caso</code>, com causa e correção; <code>conceito</code>, com o arquivo onde a ideia vale; <code>revertida</code>, com o ADR que caiu. O <code>/bkhar:save</code> levanta pelo <code>learning.py suggest</code> o que o projeto já registrou. Promovida no <code>/bkhar:retro</code>, a experiência vai para <code>experiencia/_promovidas/</code>, e o harvest a escreve na página do tema, nas seções Funcionou, Casos, Conceitos e Evitar. O <code>recall.py</code> lê essas páginas antes do resto do conhecimento, e o caso que desmente uma linha vira ressalva nela: a consulta seguinte marca o trecho <code>com ressalva</code>. Só promovem ao vault os projetos das categorias que entram inteiras (<code>backside</code>, <code>private</code>, <code>old</code>) e o kit, e a proposta passa pela lista de bloqueio do harvest.</p>
+<p><strong>A experiência volta e é citada.</strong> O projeto propõe quatro tipos de experiência, cada um com a prova: <code>sucesso</code>, com commit e teste; <code>caso</code>, com causa e correção; <code>conceito</code>, com o arquivo onde a ideia vale; <code>revertida</code>, com o ADR que caiu. O <code>/bkhar:save</code> levanta pelo <code>learning.py suggest</code> o que o projeto já registrou. Promovida no <code>/bkhar:retro</code>, a experiência vai para <code>experiencia/_promovidas/</code>, e o harvest a escreve na página do tema, nas seções Funcionou, Casos, Conceitos e Evitar. O <code>recall.py</code> lê essas páginas antes do resto do conhecimento, e o caso que desmente uma linha vira ressalva nela: a consulta seguinte marca o trecho <code>com ressalva</code>. Só promovem ao vault ou ao kit os projetos das categorias que entram inteiras (<code>backside</code>, <code>private</code>) e o próprio kit; o <code>old</code> é arquivo morto e não conta, e a proposta passa pela lista de bloqueio do harvest.</p>
 <p><strong>O <code>collaborative</code> treina o <code>autonomous</code>.</strong> Cada correção que você faz no modo colaborativo vira candidata; promovida e medida, passa a valer quando o projeto roda sozinho.</p>
 <h3>21. Tipos de proposta</h3>
 <table>
@@ -3159,7 +3159,7 @@ Cobertura (tester): os 4 cenários do TEST estão cobertos.
 <li>Só você promove. Regra promovida passa a valer no modo <code>autonomous</code>.</li>
 <li>Regra do kit só fica se o <code>claude plugin eval</code> mostrar delta entre os braços <code>with</code> e <code>without</code>.</li>
 <li>Vault e kit recusam proposta com dado pessoal ou segredo.</li>
-<li>A promoção ao vault só aceita proposta de <code>inbox/proposals/</code> do próprio projeto, com o projeto do frontmatter igual ao do caminho, e só de projeto das categorias que entram inteiras no vault (<code>backside</code>, <code>private</code>, <code>old</code>) ou do kit. A proposta passa ainda pela lista de bloqueio do harvest.</li>
+<li>A promoção ao vault só aceita proposta de <code>inbox/proposals/</code> do próprio projeto, com o projeto do frontmatter igual ao do caminho, e só de projeto das categorias que entram inteiras no vault (<code>backside</code>, <code>private</code>) ou do kit. A mesma regra vale para a promoção ao kit, e o <code>apply</code> confere de novo a lista de bloqueio antes de gravar no <code>SKILL.md</code>. O <code>old</code> é arquivo morto e não conta. Vault e kit pedem o <code>BKS_VAULT</code>.</li>
 </ul>
 <p>A experiência tem quatro tipos, cada um com a evidência que o prova:</p>
 <table>
@@ -3921,6 +3921,18 @@ Ver evals/: cada caso traz um diff e os achados esperados.
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Atlas do BKS Harness</td>
+<td>3.0.1</td>
+<td>2026-12-28</td>
+<td>4.0.1: promoção ao vault e ao kit só das categorias <code>backside</code> e <code>private</code> e do kit; <code>old</code> fora</td>
+</tr>
+<tr>
+<td>Apresentação BKS Harness</td>
+<td>3.1.1</td>
+<td>2026-12-28</td>
+<td>Slide do aprendizado sem o <code>old</code> entre as categorias que sobem</td>
+</tr>
 <tr>
 <td>Atlas do BKS Harness</td>
 <td>3.0.0</td>

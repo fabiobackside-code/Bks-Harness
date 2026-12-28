@@ -225,8 +225,9 @@ def promote(repo, path, scope, vault=None, kit=None):
         raise LearningError('escopo %r; use %s' % (scope, ', '.join(SCOPES)))
     if not os.path.isfile(path):
         raise LearningError('proposta %s não existe' % path)
-    if scope == 'vault' and not vault:
-        raise LearningError('promover ao vault pede BKS_VAULT ou --vault')
+    if scope in ('vault', 'kit') and not vault:
+        raise LearningError('promover ao %s pede BKS_VAULT ou --vault, para conferir a categoria e a lista '
+                            'de bloqueio' % scope)
     inbox = os.path.join(repo, 'inbox', 'proposals')
     if os.path.normcase(os.path.realpath(os.path.dirname(path))) != os.path.normcase(os.path.realpath(inbox)):
         raise LearningError('proposta fora de inbox/proposals/ do projeto: %s' % path)
@@ -239,7 +240,7 @@ def promote(repo, path, scope, vault=None, kit=None):
     project = _slug(os.path.basename(os.path.realpath(repo)))
     if m.get('projeto') and _slug(m['projeto']) != project:
         raise LearningError('a proposta diz projeto %r, mas está em %s' % (_display(m['projeto']), project))
-    if scope == 'vault':
+    if scope in ('vault', 'kit'):
         _vault_gate(repo, vault, path)
     if scope == 'vault' and m.get('tipo') in EXPERIENCE:
         folder = os.path.join(vault, 'knowledge', 'wiki', 'experiencia', '_promovidas')
@@ -255,6 +256,10 @@ def promote(repo, path, scope, vault=None, kit=None):
         dest, status = os.path.join(folder, '%s--%s' % (project, name)), 'para-eval'
     _contained(dest, folder)
     m.update(projeto=project, status=status, promovida_em=date.today().isoformat(), escopo=scope)
+    if scope == 'kit':
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import harvest
+        m['categoria_origem'] = harvest.source_category(repo, vault)
     dest = _write(_free(dest), m, _body(path))
     os.remove(path)
     return dest
@@ -268,24 +273,18 @@ def _contained(dest, folder):
 
 
 def _vault_gate(repo, vault, path):
-    """Experiência só vai ao vault de projeto que entra por inteiro e sem termo bloqueado."""
+    """Proposta só sai do projeto para o vault ou o kit se a categoria permite e o texto passa no filtro."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import harvest
-    repo_real = os.path.normcase(os.path.realpath(repo))
-    if repo_real != os.path.normcase(os.path.realpath(KIT_ROOT)):
-        repos_real = os.path.normcase(os.path.realpath(os.path.join(vault, 'repos')))
-        try:
-            rel = os.path.relpath(repo_real, repos_real).replace(os.sep, '/').split('/')
-        except ValueError:
-            rel = []
-        if len(rel) != 2 or rel[0] in ('', '.', '..'):
-            raise LearningError('projeto fora de repos/<categoria>/ do vault: a política não se confere, '
-                                'promoção recusada')
-        cat, proj = rel[0].lower(), rel[1].lower()
-        if proj in (p.lower() for p in harvest.CONCEPT_ONLY.get(cat, ())):
-            raise LearningError('%s entra no vault só como conceito, pelo harvest: experiência não se promove' % rel[1])
-        if cat not in harvest.FULL + harvest.HISTORY:
-            raise LearningError('a categoria %s não entra no vault por inteiro: promoção recusada' % rel[0])
+    why = harvest.project_gate(repo, vault)
+    if why:
+        raise LearningError('%s: promoção recusada' % why)
+    _text_gate(vault, path)
+
+
+def _text_gate(vault, path):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import harvest
     with io.open(path, encoding='utf-8') as fh:
         hits = harvest.check_page(vault, fh.read())
     if hits:
@@ -316,11 +315,27 @@ def resolve(repo, path, correction):
 HISTORY = '## Histórico de regras'
 
 
-def apply(kit, path, skill):
+def apply(kit, path, skill, vault=None):
     """Leva a proposta promovida ao kit para o histórico da skill e a arquiva como aplicada."""
     if not os.path.isfile(path):
         raise LearningError('proposta %s não existe' % path)
+    if not vault:
+        raise LearningError('aplicar no kit pede BKS_VAULT ou --vault, para conferir a lista de bloqueio')
+    inbox = os.path.join(kit, 'inbox', 'proposals')
+    if os.path.normcase(os.path.realpath(os.path.dirname(path))) != os.path.normcase(os.path.realpath(inbox)):
+        raise LearningError('proposta fora de inbox/proposals/ do kit: %s' % path)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import harvest
     m = meta(path)
+    declared, project = m.get('categoria_origem') or '', _slug(m.get('projeto') or '')
+    if declared == 'kit':
+        ok = project == _slug(os.path.basename(os.path.realpath(kit)))
+    else:
+        ok = harvest.category_ok(declared) and harvest.project_categories(vault, project) == {declared}
+    if not project or not ok:
+        raise LearningError('a origem da proposta não se confere no vault (projeto %r, categoria_origem %r): '
+                            'promova de novo pelo /bkhar:retro' % (_display(project), _display(declared)))
+    _text_gate(vault, path)
     if m.get('status') != 'para-eval':
         raise LearningError('só proposta promovida ao kit (status para-eval) se aplica; esta está %s'
                             % m.get('status'))
@@ -402,7 +417,8 @@ def main(argv=None):
         elif a.cmd == 'resolve':
             print(resolve(repo, a.file, a.fix))
         elif a.cmd == 'apply':
-            print(apply(os.path.abspath(a.kit) if a.kit else KIT_ROOT, a.file, a.skill))
+            print(apply(os.path.abspath(a.kit) if a.kit else KIT_ROOT, a.file, a.skill,
+                        a.vault or os.environ.get('BKS_VAULT')))
         elif a.cmd == 'scrub':
             hits = scrub(a.text)
             print('\n'.join(hits) or 'limpo')

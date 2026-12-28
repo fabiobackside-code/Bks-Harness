@@ -106,6 +106,28 @@ def main():
         check('projeto da categoria de cliente vê os irmãos dela',
               any('repos/w3/cliente' in rc._label(p, w3repo, vault, kit) for _, p in rc.sources(w3repo, vault, kit)))
 
+        print('páginas exportadas pela biblioteca')
+        wp = os.path.join(vault, 'knowledge', 'wiki', 'projetos')
+        page = '---\ntitle: "Arquitetura"\ndomain: "projetos"\nsources: ["%s/docs/ARCH.md"]\n---\n\n# Arquitetura\n\nGateway Pix exportado.\n'
+        write(os.path.join(wp, 'cliente', 'arquitetura', 'ARCH.md'), page % 'repos/w3/cliente')
+        write(os.path.join(wp, 'poc', 'arquitetura', 'ARCH.md'), page % 'repos/private/poc')
+        write(os.path.join(wp, 'antigo', 'arquitetura', 'ARCH.md'), page % 'repos/old/antigo')
+        write(os.path.join(wp, 'nquantic', 'arquitetura', 'ARCH.md'), page % 'repos/w3/nquantic')
+        write(os.path.join(wp, 'solto', '_export.json'), '{"projeto": "solto"}\n')
+        write(os.path.join(wp, 'solto', 'saidas', 'nota.md'), '# Nota\n\nGateway Pix sem frontmatter.\n')
+        mine = [rc._label(p, repo, vault, kit) for _, p in rc.sources(repo, vault, kit)]
+        check('página exportada de categoria inteira entra', 'knowledge/wiki/projetos/poc/arquitetura/ARCH.md' in mine, mine)
+        check('página exportada de projeto de cliente fica fora para outra categoria',
+              not any('projetos/cliente/' in l for l in mine), mine)
+        check('página exportada do arquivo morto fica fora', not any('projetos/antigo/' in l for l in mine), mine)
+        check('página exportada do projeto só de conceito fica fora', not any('projetos/nquantic/' in l for l in mine), mine)
+        check('página de pasta exportada sem origem fica fora', not any('projetos/solto/' in l for l in mine), mine)
+        theirs = [rc._label(p, w3repo, vault, kit) for _, p in rc.sources(w3repo, vault, kit)]
+        check('projeto da categoria de cliente vê a página exportada dela',
+              'knowledge/wiki/projetos/cliente/arquitetura/ARCH.md' in theirs, theirs)
+        check('nem o projeto da categoria vê a do projeto só de conceito',
+              not any('projetos/nquantic/' in l for l in theirs), theirs)
+
         print('busca')
         docs = rc.corpus(repo, vault, kit)
         bl = rc.blocklist(vault)

@@ -2,7 +2,7 @@
 
 Oct 18, 2026 · @Fabio Magalhaes
 
-Versão 3.0.0, revisada contra o `bkhar` 4.0.0. A 3.0.0 traz o processo enxuto da 4.0.0: o BRIEF no lugar de PRD, plano e arquitetura separados, a feature de uma vez, a onda nos dois modos com três portões, a experiência que volta ao vault, a estrutura de nove pastas e o harness congelado durante a onda. A 2.1.1 registrou o modo TXC `motor` da skill .NET. A 2.1.0 acrescenta a segurança da aplicação gerada, com sensor. A 2.0.0 reescreve o Atlas sobre o que existe no repositório: guias e sensores, o plugin como arquitetura, a equipe em terminais do Maestri, o `/bkhar:tasks`, a recuperação da task, o registro de regras, a deriva, a medição e o caminho real das versões. O que não existe sai marcado como *proposto*. O histórico de versões está no Apêndice F.
+Versão 3.0.1, revisada contra o `bkhar` 4.0.1. A 3.0.1 corrige quem promove ao vault e ao kit: só as categorias inteiras e o kit, sem o `old`. A 3.0.0 traz o processo enxuto da 4.0.0: o BRIEF no lugar de PRD, plano e arquitetura separados, a feature de uma vez, a onda nos dois modos com três portões, a experiência que volta ao vault, a estrutura de nove pastas e o harness congelado durante a onda. A 2.1.1 registrou o modo TXC `motor` da skill .NET. A 2.1.0 acrescenta a segurança da aplicação gerada, com sensor. A 2.0.0 reescreve o Atlas sobre o que existe no repositório: guias e sensores, o plugin como arquitetura, a equipe em terminais do Maestri, o `/bkhar:tasks`, a recuperação da task, o registro de regras, a deriva, a medição e o caminho real das versões. O que não existe sai marcado como *proposto*. O histórico de versões está no Apêndice F.
 
 ## Prefácio
 
@@ -330,7 +330,7 @@ O único passo que exige você é a curadoria; os outros três a equipe faz sozi
 
 **A experiência de todos os projetos.** Na raiz do vault, o `/bkhar:harvest` indexa por script os ADRs e o `LEARNINGS.md` de `repos/` e do próprio kit, e consolida por tema em `knowledge/wiki/experiencia/`, com ponteiro para a origem.
 
-**A experiência volta e é citada.** O projeto propõe quatro tipos de experiência, cada um com a prova: `sucesso`, com commit e teste; `caso`, com causa e correção; `conceito`, com o arquivo onde a ideia vale; `revertida`, com o ADR que caiu. O `/bkhar:save` levanta pelo `learning.py suggest` o que o projeto já registrou. Promovida no `/bkhar:retro`, a experiência vai para `experiencia/_promovidas/`, e o harvest a escreve na página do tema, nas seções Funcionou, Casos, Conceitos e Evitar. O `recall.py` lê essas páginas antes do resto do conhecimento, e o caso que desmente uma linha vira ressalva nela: a consulta seguinte marca o trecho `com ressalva`. Só promovem ao vault os projetos das categorias que entram inteiras (`backside`, `private`, `old`) e o kit, e a proposta passa pela lista de bloqueio do harvest.
+**A experiência volta e é citada.** O projeto propõe quatro tipos de experiência, cada um com a prova: `sucesso`, com commit e teste; `caso`, com causa e correção; `conceito`, com o arquivo onde a ideia vale; `revertida`, com o ADR que caiu. O `/bkhar:save` levanta pelo `learning.py suggest` o que o projeto já registrou. Promovida no `/bkhar:retro`, a experiência vai para `experiencia/_promovidas/`, e o harvest a escreve na página do tema, nas seções Funcionou, Casos, Conceitos e Evitar. O `recall.py` lê essas páginas antes do resto do conhecimento, e o caso que desmente uma linha vira ressalva nela: a consulta seguinte marca o trecho `com ressalva`. Só promovem ao vault ou ao kit os projetos das categorias que entram inteiras (`backside`, `private`) e o próprio kit; o `old` é arquivo morto e não conta, e a proposta passa pela lista de bloqueio do harvest.
 
 **O `collaborative` treina o `autonomous`.** Cada correção que você faz no modo colaborativo vira candidata; promovida e medida, passa a valer quando o projeto roda sozinho.
 
@@ -930,6 +930,8 @@ Ver evals/: cada caso traz um diff e os achados esperados.
 
 | Artefato | Versão | Data | O que mudou |
 | --- | --- | --- | --- |
+| Atlas do BKS Harness | 3.0.1 | 2026-12-28 | 4.0.1: promoção ao vault e ao kit só das categorias `backside` e `private` e do kit; `old` fora |
+| Apresentação BKS Harness | 3.1.1 | 2026-12-28 | Slide do aprendizado sem o `old` entre as categorias que sobem |
 | Atlas do BKS Harness | 3.0.0 | 2026-12-28 | Revisão contra a 4.0.0: fluxo pelo BRIEF e pela feature de uma vez; fluxo da feature em dez etapas; modos com os três portões da onda; ondas nos dois modos, grafo pelas features, harness congelado e consumo por papel; experiência que volta ao vault; `shape`, `feature` e `migrate --to 4` nos comandos; versões 3.2.0 a 5.0.0 no caminho; estrutura de nove pastas no projeto |
 | Apresentação BKS Harness | 3.1.0 | 2026-12-28 | Revista contra a 4.0.0: fluxo pelo BRIEF e pela feature, com as três aprovações; ondas com os três portões, grafo pelas features e harness congelado; modos nos dois lados da onda; experiência que volta ao vault; 28 comandos e 24 no repo; caminho até a 5.0.0; versões em dia |
 | Apresentação BKS Harness | 3.0.2 | 2026-12-01 | Versão referida à 3.1.1; versões dos artefatos em dia |

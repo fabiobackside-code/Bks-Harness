@@ -52,7 +52,7 @@ ARCH_DIR = 'docs/library/architecture'
 
 
 def project():
-    root = os.path.join(tempfile.mkdtemp(), 'proj')
+    root = os.path.join(tempfile.mkdtemp(), 'repos', 'private', 'proj')
     write(root, '.bks-profile.json', json.dumps({
         'profile': 'backend', 'category': 'private', 'axes': {'rigor': 'poc'},
         'stack': {'backend': '.NET 10'}, 'library': {'export': 'knowledge/wiki/projetos/{projeto}'}}))
@@ -76,8 +76,12 @@ def project():
     return root
 
 
+def base(root):
+    return os.path.dirname(os.path.dirname(os.path.dirname(root)))
+
+
 def vault_for(root):
-    vault = os.path.dirname(root)
+    vault = base(root)
     write(vault, 'knowledge/wiki/index.md', '# Wiki Index\n\n## Foundations\n| Page | Summary | Tags | Status |\n'
                                             '|------|---------|------|--------|\n')
     write(vault, 'knowledge/wiki/log.md', '# Log\n')
@@ -114,7 +118,7 @@ def test_catalog():
         write(root, 'specs/contracts/api.md', doc('rascunho', '2026-11-04', 'Contrato da API'))
         check('index --check falha com artefato novo', library.index(root, check=True) == 1)
     finally:
-        shutil.rmtree(os.path.dirname(root))
+        shutil.rmtree(base(root))
 
 
 def test_stale():
@@ -147,7 +151,7 @@ def test_stale():
         shutil.rmtree(os.path.dirname(root3))
         check('stale sai 0 sem defasagem', library.main(['stale', project()]) == 0)
     finally:
-        shutil.rmtree(os.path.dirname(root))
+        shutil.rmtree(base(root))
 
 
 def test_build():
@@ -167,7 +171,7 @@ def test_build():
         write(root, 'decisions/ADR-002-cache.md', '# ADR-002 — Cache\n\n> Status: aceito · 2026-11-05\n')
         check('build --check falha com decisão nova', library.build(root, check=True) == 1)
     finally:
-        shutil.rmtree(os.path.dirname(root))
+        shutil.rmtree(base(root))
 
 
 def test_export():
@@ -203,6 +207,13 @@ def test_export():
         check('dado sensível recusa a exportação', bool(r['problems']), r)
         check('recusa não escreve a página',
               not os.path.isfile(os.path.join(vault, dest, 'contratos', 'banco.md')))
+
+        client = os.path.join(vault, 'repos', 'w3', 'cliente')
+        shutil.copytree(root, client)
+        r = library.export(client, vault, '2026-11-07')
+        check('projeto de categoria que não sai do projeto não exporta',
+              r['code'] == 1 and 'recusada' in r['problems'][0]
+              and not os.path.isdir(os.path.join(vault, 'knowledge', 'wiki', 'projetos', 'cliente')), r)
 
         write(root, '.bks-profile.json', json.dumps({'profile': 'backend', 'stack': {}}))
         check('sem library.export sai 2', library.main(['export', root, '--vault', vault]) == 2)

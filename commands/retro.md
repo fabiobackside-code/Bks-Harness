@@ -35,7 +35,10 @@ python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py promote . --file <proposta> --s
 python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py reject . --file <proposta> --reason "<motivo>"
 ```
 
-O script recusa levar ao vault ou ao kit proposta com dado pessoal ou segredo.
+O script recusa levar ao vault ou ao kit proposta com dado pessoal ou segredo, com termo da lista
+de bloqueio do harvest, ou de projeto fora das categorias inteiras (`backside`, `private`): o que
+nasce em `w3` ou em `old` não sai do projeto. Vault e kit pedem o `BKS_VAULT`, para a política se
+conferir.
 
 Rodando no próprio kit, as propostas com `status: para-eval` em `inbox/proposals/` esperam a última
 decisão: a qual skill a regra vai. Pergunte, e com a resposta:
@@ -43,6 +46,10 @@ decisão: a qual skill a regra vai. Pergunte, e com a resposta:
 ```
 python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py apply --file <proposta> --skill <nome>
 ```
+
+O `apply` só aceita proposta de `inbox/proposals/` do kit com a `categoria_origem` que a promoção
+gravou (`kit`, `backside` ou `private`) e que o vault confirma pelo projeto, e confere de novo a lista de bloqueio antes de gravar no
+`SKILL.md`, que é publicado.
 
 Ele acrescenta a regra à seção `## Histórico de regras` do `SKILL.md`, com a proposta de origem e a
 evidência, e arquiva a proposta como `aplicada`, com `eval: pendente`. Escrever a regra no ponto

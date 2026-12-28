@@ -1,6 +1,6 @@
 ---
 tipo: manual
-versao: 2.1.0
+versao: 2.1.1
 atualizado: 2026-12-28
 ---
 
@@ -1550,7 +1550,7 @@ Depois do commit, `git show antes-da-4:<caminho>` devolve qualquer arquivo que s
 - Só você promove. Regra promovida passa a valer no modo `autonomous`.
 - Regra do kit só fica se o `claude plugin eval` mostrar delta entre os braços `with` e `without`.
 - Vault e kit recusam proposta com dado pessoal ou segredo.
-- A promoção ao vault só aceita proposta de `inbox/proposals/` do próprio projeto, com o projeto do frontmatter igual ao do caminho, e só de projeto das categorias que entram inteiras no vault (`backside`, `private`, `old`) ou do kit. A proposta passa ainda pela lista de bloqueio do harvest.
+- A promoção ao vault só aceita proposta de `inbox/proposals/` do próprio projeto, com o projeto do frontmatter igual ao do caminho, e só de projeto das categorias que entram inteiras no vault (`backside`, `private`) ou do kit. A mesma regra vale para a promoção ao kit, e o `apply` confere de novo a lista de bloqueio antes de gravar no `SKILL.md`. O `old` é arquivo morto e não conta. Vault e kit pedem o `BKS_VAULT`.
 
 A experiência tem quatro tipos, cada um com a evidência que o prova:
 

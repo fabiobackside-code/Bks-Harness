@@ -10,9 +10,9 @@ Documentação e apresentações de apoio, por onde começar:
 |---|---|---|
 | `docs/artefatos/guia/guia-bks-harness.html` | 0.4.0 | Guia para quem chega: o que orienta o agente, o que confere, o que proíbe, o que fica guardado e como se mede |
 | `docs/artefatos/treinamento/treinamento-bks-harness.html` | 2.1.0 | Treinamento: instalar, criar o primeiro projeto e rodar o ciclo |
-| `docs/artefatos/apresentacao/apresentacao-bks-harness.html` | 3.1.0 | Apresentação: a visão geral em 34 slides |
-| `docs/artefatos/atlas/atlas-bks-harness.html` | 3.0.0 | Atlas: a referência completa, com o manual de comandos como Parte X |
-| `docs/artefatos/manual/manual-comandos.md` | 2.1.0 | Manual de comandos: cada `/bkhar:*` com passo a passo e exemplo |
+| `docs/artefatos/apresentacao/apresentacao-bks-harness.html` | 3.1.1 | Apresentação: a visão geral em 34 slides |
+| `docs/artefatos/atlas/atlas-bks-harness.html` | 3.0.1 | Atlas: a referência completa, com o manual de comandos como Parte X |
+| `docs/artefatos/manual/manual-comandos.md` | 2.1.1 | Manual de comandos: cada `/bkhar:*` com passo a passo e exemplo |
 | `docs/artefatos/maestri/guia-maestri.html` | 1.1.0 | Guia do Maestri: a equipe em terminais de agente |
 | `docs/ARCHITECTURE.md` | — | As decisões estruturais do kit e o porquê de cada uma |
 | `docs/regras.md` | gerado | As 59 regras e o sensor que confere cada uma |
@@ -21,7 +21,7 @@ Documentação e apresentações de apoio, por onde começar:
 
 Comandos em inglês, prefixo `bkhar`. Documentação em português do Brasil.
 
-## O kit (base 0.7.0, agora `bkhar` 4.0.0)
+## O kit (base 0.7.0, agora `bkhar` 4.0.1)
 
 Plugin do Claude Code com o kit BKS de **Spec-Driven Development** — o processo que leva uma ideia
 de produto até código implementado, passando por PRD, planos, especificações de feature, cenários
@@ -29,6 +29,11 @@ de teste e tasks executáveis.
 
 Não e um framework de código. É o processo de trabalho: skills que conduzem o ciclo, comandos que
 operam o workbench e agentes com papéis separados.
+
+> **4.0.1.** Correção de segurança: só o kit e as categorias inteiras (`backside`, `private`)
+> promovem ao vault ou ao kit e exportam a biblioteca; o `old` não conta em lugar nenhum; a lista de
+> bloqueio tem um leitor só, normalizado, que recusa quando não se lê; a consulta não lê página
+> exportada de projeto que a regra dos irmãos deixa de fora.
 
 > **4.0.0.** Processo enxuto e segundo cérebro. O projeto anda por `new-project --from` →
 > `/bkhar:shape` (o `docs/BRIEF.md`, aprovado uma vez no lugar de PRD, PLAN e ARCH) →
@@ -178,7 +183,7 @@ campo, as skills geram o padrão direto (entrada → serviço → porta de saíd
 | `/bkhar:maintainability` | Inventaria `app/`, gera um parecer de manutenibilidade por aplicação em `outputs/maintainability/` e a fundamentação do projeto em `outputs/references/` |
 | `/bkhar:ask` | Pergunta direta a um agente da equipe, com resposta que cita a fonte |
 | `/bkhar:panel` | Painel: 2 ou 3 agentes respondem sem ver os outros; você escolhe e o `scribe` registra a decisão |
-| `/bkhar:retro` | Retrospectiva do aprendizado: você promove cada proposta candidata a regra do projeto, do vault ou do kit, ou a rejeita; a experiência (sucesso, caso, conceito, revertida) sobe ao vault só das categorias `backside`, `private` e `old` ou do kit |
+| `/bkhar:retro` | Retrospectiva do aprendizado: você promove cada proposta candidata a regra do projeto, do vault ou do kit, ou a rejeita; a experiência (sucesso, caso, conceito, revertida) sobe ao vault ou ao kit só das categorias `backside` e `private` ou do próprio kit |
 | `/bkhar:harvest` | Na raiz do vault: indexa por script os ADRs e o `LEARNINGS.md` de `repos/` e consolida por tema em `knowledge/wiki/experiencia/` |
 | `/bkhar:save` | Roteia o resultado da sessão pela regra dos dois lugares e atualiza o `STATUS.md` por seção, só no que a sessão mudou; numa linha paralela, o que iria a compartilhado vai para o `DELIVERY.md` da linha |
 | `/bkhar:lane` | Linhas paralelas: na raiz, abre a linha em worktree, reserva números, recebe uma entrega por vez e fecha; na linha, atualiza, trava recurso, entrega o pacote e confirma |

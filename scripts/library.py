@@ -360,6 +360,9 @@ def export(repo, vault, date=None):
     if not target:
         return {'problems': ['exportação não configurada: falta `library.export` no .bks-profile.json'],
                 'code': 2, 'written': []}
+    why = harvest.project_gate(repo, vault)
+    if why:
+        return {'problems': ['exportação recusada: %s' % why], 'code': 1, 'written': []}
     name = project_name(repo)
     dest = os.path.join(vault, target.replace('{projeto}', name))
     techs = '[%s]' % ', '.join(_techs(profile))

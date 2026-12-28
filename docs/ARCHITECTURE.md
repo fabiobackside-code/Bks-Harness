@@ -871,7 +871,9 @@ Três escolhas protegem o que sai de um projeto para outro:
 - **Irmãos só da mesma categoria e das categorias completas** (`backside`, `private`), as mesmas que
   o `harvest.py` indexa por inteiro. A categoria de cliente (`w3`) só aparece para projeto dela, o
   arquivo morto (`old`) não aparece, e o projeto que o harvest indexa só como conceito (o
-  nquantic) não é irmão de ninguém, nem dentro da categoria dele.
+  nquantic) não é irmão de ninguém, nem dentro da categoria dele. A página que o `/bkhar:library`
+  exportou para a `knowledge/` segue a mesma regra, pela origem `repos/<categoria>/<projeto>` do
+  frontmatter; página exportada sem origem que se confira fica fora.
 - **Trecho de irmão ou do vault com termo da lista de bloqueio do harvest, ou com dado sensível, é
   suprimido.** O termo é procurado no caminho e no texto, com caixa e espaço normalizados dos dois lados, e o
   script conta quantos suprimiu. A categoria e o nome do projeto também se comparam sem caixa. Lista
@@ -1087,6 +1089,17 @@ fecha em cinco passos (`decisions/ADR-036`):
    resto do conhecimento;
 5. **o caso que desmente vira ressalva** na linha que ele contradiz, e a consulta seguinte marca o
    trecho `com ressalva`. A linha não some, porque o caso novo quase sempre desmente uma parte.
+
+Só sai do projeto, para o vault ou para o kit, o que vem do próprio kit ou das categorias inteiras
+(`backside`, `private`). O `harvest.project_gate` é a regra única, usada pela promoção ao vault e ao
+kit, pela exportação de propostas e pelo `library.export`. O kit pede o mesmo portão que o vault
+porque o `apply` grava a regra no `SKILL.md`, que é publicado: termo de projeto de cliente chegaria
+ao repositório público. Por isso a promoção ao kit grava a `categoria_origem`, e o `apply` só
+aceita proposta da caixa de entrada do kit com categoria que sai do projeto. O campo só confere: a
+categoria vem do vault, pela pasta do projeto em `repos/`, e nome ambíguo entre categorias recusa. O `old` é arquivo morto e não conta em lugar nenhum, nem no índice do
+harvest. A lista de bloqueio também tem um leitor só, o `harvest.blocklist`, com caixa, forma
+Unicode e espaço normalizados, e lista que existe e não se lê recusa em vez de liberar. Pasta sem `repos/` não é vault: o filtro
+recusa em vez de seguir sem lista.
 
 ### O harness fica congelado enquanto uma onda roda
 

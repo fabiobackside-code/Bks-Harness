@@ -11,7 +11,7 @@ vault** (`${BKS_VAULT}`); dentro de um projeto, recuse e oriente.
 | Fonte | Como entra |
 |---|---|
 | `repos/backside/`, `repos/private/` | por inteiro |
-| `repos/old/` | por inteiro, marcado como histórico |
+| `repos/old/` | fora: arquivo morto não conta como experiência |
 | o próprio kit (`${CLAUDE_PLUGIN_ROOT}`) | por inteiro, na categoria `kit`, apontado como `kit/bks-harness/...` |
 | `repos/w3/nquantic` | só conceito: tema e data no índice; na página, sem cliente, contrato, endpoint, volume ou dado operacional |
 | `knowledge/wiki/experiencia/_promovidas/` | sucesso, caso, conceito e decisão revertida promovidos pelo `/bkhar:retro`, com a origem |

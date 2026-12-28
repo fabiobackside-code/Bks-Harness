@@ -22,6 +22,7 @@ import harvest  # noqa: E402
 import learning  # noqa: E402
 
 KIT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ARCHIVE = {harvest.fold(c) for c in harvest.ARCHIVE}
 TIERS = ('projeto', 'brain', 'perfil', 'experiencia', 'conhecimento', 'irmao', 'skill')
 OWN = ('projeto', 'brain')
 TEXT_EXT = ('.md', '.txt')
@@ -96,6 +97,32 @@ def _fold(text):
     return unicodedata.normalize('NFKC', text).casefold()
 
 
+ORIGIN = re.compile(r'(?m)^sources:\s*\[\s*"([^"]*)"')
+EXPORTED = re.compile(r'(?m)^domain:\s*"?projetos"?\s*$')
+
+
+def _exported(path, wiki):
+    """Página que o /bkhar:library exportou de um projeto: pelo frontmatter ou pelo _export.json da pasta."""
+    if EXPORTED.search(_read(path)[:2000]):
+        return True
+    d = os.path.dirname(path)
+    while _under(d, wiki):
+        if os.path.isfile(os.path.join(d, '_export.json')):
+            return True
+        d = os.path.dirname(d)
+    return False
+
+
+def _origin_ok(path, cats, concept):
+    """Página exportada só entra se a origem é repos/<categoria>/<projeto> que a regra dos irmãos aceita."""
+    m = ORIGIN.search(_read(path)[:2000])
+    parts = m.group(1).replace('\\', '/').split('/') if m else []
+    if len(parts) < 3 or _fold(parts[0]) != 'repos':
+        return False
+    cat, proj = _fold(parts[1]), _fold(parts[2])
+    return cat in cats and cat not in ARCHIVE and proj not in concept.get(cat, ())
+
+
 def _category(repo, vault):
     """Categoria do projeto em minúsculas, para o nome digitado com outra caixa não escapar dos filtros."""
     if not vault:
@@ -118,18 +145,18 @@ def sources(repo, vault, kit=KIT_ROOT):
         exp = os.path.join(wiki, 'experiencia')
         out += [('experiencia', p) for p in _walk(exp, vault)
                 if os.path.dirname(p) == exp and os.path.basename(p).lower() not in WIKI_META]
+        cats = {_fold(c) for c in harvest.FULL} | {_category(repo, vault)}
+        concept = {_fold(c): {_fold(p) for p in ps} for c, ps in harvest.CONCEPT_ONLY.items()}
         out += [('conhecimento', p) for p in _walk(wiki, vault)
-                if os.path.basename(p).lower() not in WIKI_META and not _under(p, exp)]
+                if os.path.basename(p).lower() not in WIKI_META and not _under(p, exp)
+                and (not _exported(p, wiki) or _origin_ok(p, cats, concept))]
         out += [('conhecimento', p) for p in _walk(os.path.join(vault, 'workbench', 'repertorio'), vault)]
         own = os.path.normcase(os.path.abspath(repo))
-        cats = {_fold(c) for c in harvest.FULL} | {_category(repo, vault)}
-        history = {_fold(c) for c in harvest.HISTORY}
-        concept = {_fold(c): {_fold(p) for p in ps} for c, ps in harvest.CONCEPT_ONLY.items()}
         repos_dir = os.path.join(vault, 'repos')
         on_disk = sorted(os.listdir(repos_dir)) if os.path.isdir(repos_dir) else []
         for cat_name in on_disk:
             cat = _fold(cat_name)
-            if cat not in cats or cat in history:
+            if cat not in cats or cat in ARCHIVE:
                 continue
             cat_dir = os.path.join(repos_dir, cat_name)
             for proj in sorted(os.listdir(cat_dir)) if os.path.isdir(cat_dir) and not _is_link(cat_dir) else []:
@@ -225,39 +252,14 @@ def corpus(repo, vault, kit=KIT_ROOT, exclude=()):
     return out
 
 
-def _flat(text):
-    return ' '.join(_fold(text).split())
+_flat = harvest.flat
+BlocklistError = harvest.BlocklistError
+blocklist = harvest.blocklist
 
 
 def _blocked(text, blocklist):
     flat = _flat(text)
     return any(t in flat for t in blocklist) or bool(learning.scrub(text))
-
-
-class BlocklistError(Exception):
-    pass
-
-
-def blocklist(vault):
-    """Termos bloqueados; lista que existe e não se lê levanta erro, para a busca não seguir sem filtro."""
-    if not vault:
-        return []
-    path = harvest.blocklist_path(vault)
-    try:
-        os.lstat(path)
-    except FileNotFoundError:
-        return []
-    except OSError as exc:
-        raise BlocklistError('%s: %s' % (os.path.basename(path), exc))
-    if not _inside(path, vault):
-        raise BlocklistError('%s: fora do vault' % os.path.basename(path))
-    try:
-        with io.open(path, encoding='utf-8-sig') as fh:
-            text = fh.read()
-    except (OSError, UnicodeDecodeError) as exc:
-        raise BlocklistError('%s: %s' % (os.path.basename(path), exc))
-    terms_ = (_flat(t) for t in text.splitlines())
-    return [t for t in terms_ if t and not t.startswith('#')]
 
 
 def _index(docs):
