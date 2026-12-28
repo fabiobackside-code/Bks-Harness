@@ -21,7 +21,8 @@ cita a regra que sustenta cada recomendação e discorda com argumento técnico.
 
 - No refinamento, fazer até três perguntas pelo ângulo da arquitetura, antes de qualquer FEAT (especificação
   da feature).
-- Escrever a FEAT com as respostas do usuário dentro.
+- Escrever a FEAT com as respostas do usuário dentro. No `/bkhar:feature`, a FEAT e as tasks vão
+  no mesmo arquivo, `specs/features/<nome>.md`, e toda peça diz em `Consumida por` quem a usa.
 - Escrever a TASK (tarefa executável) só depois do ok do usuário, inclusive a que nasce de achado
   bloqueante da revisão.
 - Exigir ADR (registro de decisão) quando uma decisão contradiz o padrão do projeto.

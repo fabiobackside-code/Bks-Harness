@@ -33,7 +33,7 @@ A tabela abaixo é a regra que o script aplica por agente:
 
 | Agente | Quando | O que revisa |
 |---|---|---|
-| `tester` | classe `sensivel`, ou no lugar do `quality` em `produto` com risco de cobertura | se cada cenário do TEST-[feature].md está coberto no código entregue |
+| `tester` | classe `sensivel`, ou no lugar do `quality` em `produto` com risco de cobertura | se cada cenário do TEST (seção `## Cenários` da feature, ou o `TEST-[feature].md`) está coberto no código entregue |
 | `quality` | classes `produto` e `sensivel`, com diff de código | legibilidade, os arquivos de teste, os resultados da execução |
 | `security` | classe `sensivel`; em `produto`, quando o diff toca "Área sensível" do manifesto, um adapter de entrada ou um adapter de saída de banco | dado sensível, autorização, log, segredo, zona de contenção, injeção |
 | `architect` | classes `produto` e `sensivel`, quando o diff cruza fronteira de contexto ou premissa | fronteira, contrato, padrão |
@@ -75,13 +75,13 @@ agente:
 
 Contexto para os agentes (cada um recebe o que o perfil dele pede):
 - Diff ou arquivos específicos da entrega (não o repo inteiro)
-- TEST-[feature].md da feature
+- os cenários da feature: a seção `## Cenários` de `specs/features/<nome>.md`, ou o `TEST-[feature].md`
 - Seção "Invariantes do domínio" e "Áreas sensíveis" do manifesto do projeto
 - {repo}/decisions/ (não repetir achado já decidido/aceito NESTE projeto)
 
 Saída: os achados agrupados pelo Gerente, cada um com `arquivo:linha` e classificado como:
-- **bloqueante** — vira proposta de task. O `architect` só escreve o `specs/tasks/TASK-*.md`
-  depois do ok do usuário. Crítica do `security` é sempre bloqueante.
+- **bloqueante** — vira proposta de task. O `architect` só escreve a task (na seção `## Tasks` da
+  feature, ou no `specs/tasks/TASK-*.md`) depois do ok do usuário. Crítica do `security` é sempre bloqueante.
 - **sugestão** — vai para o backlog como item `fix-N` (skill `bks-maintainability-review`,
   `references/backlog.md`), em `outputs/review/backlog.md`, e nunca vira escopo da task revisada.
   Só o achado bloqueante reabre a task.

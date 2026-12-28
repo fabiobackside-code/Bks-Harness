@@ -20,7 +20,7 @@ Aplicação. Este perfil entrega a plataforma onde outra coisa roda.
 | Fase | Produz |
 |---|---|
 | entrada | `docs/input/` — requisitos de plataforma, restrições, custo |
-| consolidação | `docs/canonical/CONTEXT.md` |
+| consolidação | `docs/CONTEXT.md` |
 | topologia | `docs/library/architecture/ARCH-{projeto}.md` + `models/` — ambientes, rede, fronteiras |
 | especificação | `specs/features/`, `specs/tests/` |
 | implementação | `app/` — IaC e pipeline |

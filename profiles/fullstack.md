@@ -18,9 +18,10 @@ escopo. Fase que não está no plano não entra sozinha.
 | Fase | Produz |
 |---|---|
 | entrada | `docs/input/` |
-| consolidação | `docs/canonical/CONTEXT.md` |
-| produto | `docs/canonical/PRD-{projeto}.md` |
-| plano macro | `outputs/PLAN-{projeto}.md` — o faseamento, pelo `/bkhar:plan` |
+| consolidação | `docs/CONTEXT.md` |
+| produto | `docs/PRD-{projeto}.md` |
+| partida | `docs/BRIEF.md` — fases, arquitetura e suposições, pelo `/bkhar:shape` |
+| plano macro | `outputs/PLAN-{projeto}.md` — o faseamento, pelo `/bkhar:plan`, só sem BRIEF |
 | arquitetura | `docs/library/architecture/ARCH-{projeto}.md` + `models/` |
 | modelagem | domínio, dados, DDL |
 | design | telas, fluxos, sistema visual |
@@ -30,7 +31,8 @@ escopo. Fase que não está no plano não entra sozinha.
 | revisão | independente, por fase |
 | fechamento | `STATUS.md`, `JOURNAL.md` |
 
-O plano macro é obrigatório aqui e sai do `/bkhar:plan`, depois do `/bkhar:prd`. Sem ele, um projeto deste tamanho vira lista de tarefas sem
+Com `docs/BRIEF.md`, o faseamento é a seção `## Fases` do BRIEF. Sem BRIEF, o plano macro é
+obrigatório aqui e sai do `/bkhar:plan`, depois do `/bkhar:prd`. Sem ele, um projeto deste tamanho vira lista de tarefas sem
 ordem, e a primeira fase nunca fecha.
 
 ## Eixos

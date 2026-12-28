@@ -6,6 +6,8 @@ Uso:
   harvest.py themes [VAULT] [--json]       contagem por tema, para a consolidação
   harvest.py check --page ARQUIVO [VAULT]  recusa página com termo da lista de bloqueio ou dado sensível
   harvest.py stale REPO [VAULT]            sai 1 quando o projeto tem ADR ou caso mais novo que o índice
+  harvest.py pending [VAULT] [--json]      experiência promovida que ainda não entrou numa página
+  harvest.py consolidated --file F --page P [VAULT]   marca a promovida como consolidada na página
 VAULT padrão: BKS_VAULT.
 """
 import glob
@@ -60,6 +62,59 @@ THEMES = (
 
 def index_path(vault):
     return os.path.join(vault, 'knowledge', 'wiki', 'experiencia', '_index.json')
+
+
+def promoted_dir(vault):
+    return os.path.join(vault, 'knowledge', 'wiki', 'experiencia', '_promovidas')
+
+
+def _full_projects(vault):
+    """Projetos cuja experiência entra no vault: os de categoria inteira, o histórico e o kit."""
+    out = {learning._slug(KIT_NAME)}
+    for cat in FULL + HISTORY:
+        for d in glob.glob(os.path.join(vault, 'repos', cat, '*')):
+            if os.path.isdir(d):
+                out.add(learning._slug(os.path.basename(d)))
+    return out
+
+
+def _promoted(vault):
+    """Entradas da experiência que o /bkhar:retro promoveu ao vault, uma por arquivo."""
+    out = {}
+    allowed = _full_projects(vault)
+    for f in sorted(glob.glob(os.path.join(promoted_dir(vault), '*.md'))):
+        m = learning.meta(f)
+        if learning._slug(m.get('projeto') or '') not in allowed:
+            continue
+        rule = ' '.join(learning._body(f).replace('#', ' ').split())
+        rule = re.sub(r'^Experiência proposta\s*', '', rule)
+        if check_page(vault, rule + '\n' + ' '.join(m.values())):
+            continue
+        key = os.path.relpath(f, vault).replace(os.sep, '/')
+        out[key] = {'projeto': m.get('projeto'), 'categoria': 'experiencia', 'tipo': m.get('tipo'),
+                    'tema': theme(rule), 'data': m.get('data'), 'titulo': rule[:160],
+                    'estado': m.get('status'), 'arquivo': key, 'origem': m.get('origem'),
+                    'contradiz': m.get('contradiz'), 'pagina': m.get('pagina'), 'mtime': os.path.getmtime(f)}
+    return out
+
+
+def pending(vault):
+    return [e for e in _promoted(vault).values() if e['estado'] != 'consolidada']
+
+
+def consolidated(vault, path, page):
+    """Marca a experiência promovida como consolidada na página do tema; recusa caminho fora do lugar."""
+    folder = os.path.normcase(os.path.abspath(promoted_dir(vault)))
+    target = os.path.abspath(path if os.path.isabs(path) else os.path.join(vault, path))
+    if os.path.normcase(os.path.dirname(target)) != folder or not os.path.isfile(target):
+        raise ValueError('%s não é experiência promovida em knowledge/wiki/experiencia/_promovidas/' % path)
+    rel = page.replace('\\', '/')
+    if not learning.PAGE.match(rel) or not os.path.isfile(os.path.join(vault, 'knowledge', 'wiki', *rel.split('/'))):
+        raise ValueError('página %r não existe em knowledge/wiki/experiencia/' % page)
+    m = learning.meta(target)
+    m.update(status='consolidada', pagina=rel, consolidada_em=time.strftime('%Y-%m-%d'))
+    learning._write(target, m, learning._body(target))
+    return target
 
 
 def blocklist_path(vault):
@@ -164,6 +219,7 @@ def index(vault, kit=None):
             entries[k] = e
             keys.append(k)
         files[fkey] = {'mtime': mtime, 'entradas': keys}
+    entries.update(_promoted(vault))
     data = {'atualizado_ts': time.time(), 'arquivos': files, 'entradas': entries}
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with io.open(path, 'w', encoding='utf-8', newline='\n') as fh:
@@ -212,12 +268,19 @@ def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     as_json = '--json' in args
     args = [a for a in args if a != '--json']
-    page = None
-    if '--page' in args:
-        i = args.index('--page')
-        page = args[i + 1]
-        del args[i:i + 2]
-    if not args or args[0] not in ('index', 'themes', 'check', 'stale'):
+    page = path = None
+    for flag in ('--page', '--file'):
+        if flag in args:
+            i = args.index(flag)
+            if i + 1 >= len(args):
+                print(__doc__)
+                return 2
+            if flag == '--page':
+                page = args[i + 1]
+            else:
+                path = args[i + 1]
+            del args[i:i + 2]
+    if not args or args[0] not in ('index', 'themes', 'check', 'stale', 'pending', 'consolidated'):
         print(__doc__)
         return 2
     cmd, rest = args[0], args[1:]
@@ -237,6 +300,24 @@ def main(argv=None):
     elif cmd == 'themes':
         t = themes(vault)
         print(json.dumps(t, ensure_ascii=False) if as_json else '\n'.join('%-16s %d' % kv for kv in t.items()))
+    elif cmd == 'pending':
+        found = pending(vault)
+        if as_json:
+            print(json.dumps(found, ensure_ascii=False, indent=1))
+        else:
+            for e in found:
+                print('%-10s %-16s %s  (%s)' % (e['tipo'], e['tema'], e.get('arquivo') or 'conceito',
+                                                 e.get('origem') or '—'))
+            print('%d experiência(s) promovida(s) sem página' % len(found))
+    elif cmd == 'consolidated':
+        if not path or not page:
+            print('consolidated pede --file e --page')
+            return 2
+        try:
+            print(consolidated(vault, path, page))
+        except ValueError as exc:
+            print('recusado: %s' % exc)
+            return 1
     elif cmd == 'check':
         hits = check_page(vault, _read(page))
         print('\n'.join(hits) or 'página limpa')

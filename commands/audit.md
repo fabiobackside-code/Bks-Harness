@@ -34,12 +34,13 @@ Para cada tema:
    `python ${CLAUDE_PLUGIN_ROOT}/scripts/audit.py . --dossier <tema> > <temp>/dossie-<tema>.md`
 2. Invoque o `quality` com o caminho do dossiê. Ele procura só contradição de sentido entre guias e
    devolve, para cada uma, a regra que deveria valer e os dois `arquivo:linha` com a citação.
-3. Grave cada contradição como proposta, sem corrigir o guia:
+3. Grave cada contradição como proposta, sem corrigir o guia. O texto do `quality` não passa pela
+   linha de comando: grave com a ferramenta de escrita `outputs/run/proposta.json` com `type`
+   `contradiction`, `rule` (a regra que deveria valer), `evidence` (`<arquivo:linha> x
+   <arquivo:linha>`) e `origin` (`audit --deep <tema> · quality`), e rode:
 
 ```
-python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py propose . --type contradiction \
-  --rule "<a regra que deveria valer>" --evidence "<arquivo:linha> x <arquivo:linha>" \
-  --origin "audit --deep <tema> · quality"
+python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py propose . --input outputs/run/proposta.json
 ```
 
 O usuário decide cada uma. Se ele corrigir o guia, rode `learning.py resolve . --file <proposta>

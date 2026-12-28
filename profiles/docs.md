@@ -19,7 +19,7 @@ questão aberta e siga — mudar de perfil é decisão do usuário, não do agen
 | Fase | Produz |
 |---|---|
 | entrada | `docs/input/` — notas, entrevistas, pesquisa |
-| consolidação | `docs/canonical/CONTEXT.md` |
+| consolidação | `docs/CONTEXT.md` |
 | escopo | `outputs/ESCOPO-{projeto}.md` |
 | arquitetura | `docs/library/architecture/ARCH-{projeto}.md` + `models/` no template escolhido |
 | apresentação | `outputs/APRESENTACAO-{projeto}.{md,html}` — se pedida |

@@ -33,7 +33,7 @@ diga o que o usuário faz no canvas (seção "Montar o que falta") e pare.
    | Vaga | Terminal padrão | Comando do terminal | Para quê |
    |---|---|---|---|
    | `manager` | `manager` | `claude` (ou `bkhar`) | este terminal: conduz e recebe todos os gates |
-   | `architect` | `architect` | `claude --agent bkhar:architect` | FEAT, TASK, ADR, perguntas de contexto; roda os delegados `arch`, `prd` e `plan` |
+   | `architect` | `architect` | `claude --agent bkhar:architect` | FEAT, TASK, ADR, perguntas de contexto; roda os delegados `arch`, `prd`, `plan` e `shape` |
    | `developer` | `developer` | `claude --agent bkhar:developer` | tentativas do LOOP-4 |
    | `tester` | `tester` | `claude --agent bkhar:tester` | TEST e RED |
    | `quality` | `quality` | `claude --agent bkhar:quality` | revisão |

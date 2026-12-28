@@ -19,12 +19,11 @@ Interface, design, mock de tela. Consumidor da API é outro projeto ou outro per
 | Fase | Produz |
 |---|---|
 | entrada | `docs/input/` |
-| consolidação | `docs/canonical/CONTEXT.md` |
-| produto | `docs/canonical/PRD-{projeto}.md` |
-| modelagem | modelo de domínio e de dados; DDL em `app/db/` |
-| especificação | `specs/features/`, `specs/tests/`, `specs/tasks/` |
-| arquitetura | `docs/library/architecture/ARCH-{projeto}.md` + `models/` |
-| implementação | `app/` — domínio, portas, adapters |
+| consolidação | `docs/CONTEXT.md` — opcional, só com material grande, contraditório ou legado |
+| partida | `docs/BRIEF.md` — escopo, fases, arquitetura e modelo de dados, pelo `/bkhar:shape` |
+| arquitetura | `docs/library/architecture/` — opcional, modelos que não cabem no BRIEF |
+| especificação | `specs/features/<nome>.md` — FEAT, cenários e tasks, pelo `/bkhar:feature`; a primeira é o esqueleto |
+| implementação | `app/` — domínio, portas, adapters e DDL em `app/db/`, pelo `/bkhar:loop --wave next` |
 | revisão | independente |
 | fechamento | `STATUS.md`, `JOURNAL.md` |
 

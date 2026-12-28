@@ -19,6 +19,7 @@ Saida humana em PT-BR; --json para consumo programatico.
 """
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -210,18 +211,91 @@ AGENT_MODEL_DEFAULT = {
     "builder": "sonnet",
     "reviewer": "opus",
     "scribe": "haiku",
+    "architect": "opus",
+    "security": "opus",
+    "developer": "sonnet",
+    "tester": "sonnet",
+    "quality": "sonnet",
 }
+
+
+def subagent_meta(path):
+    """{id do agente: {tipo, modelo}} de <sessao>/subagents/agent-<id>.meta.json, em todas as sessões irmãs.
+
+    Agente retomado numa sessão nova notifica nela, mas o meta.json fica na sessão que o lançou.
+    """
+    root = os.path.dirname(os.path.abspath(str(path)))
+    out = {}
+    for folder in glob.glob(os.path.join(root, "*", "subagents")):
+        for name in os.listdir(folder):
+            if not (name.startswith("agent-") and name.endswith(".meta.json")):
+                continue
+            try:
+                with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                    meta = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            if isinstance(meta, dict) and meta.get("agentType"):
+                out[name[len("agent-"):-len(".meta.json")]] = {
+                    "tipo": meta["agentType"], "modelo": meta.get("model"), "chamada": meta.get("toolUseId"),
+                "descricao": meta.get("description")}
+    return out
+
+
+def notifications(line):
+    """[(id do agente, tool-use-id, tokens)] das notificações de subagente numa linha do transcript."""
+    out = []
+    for chunk in line.split("<task-notification>")[1:]:
+        tok = re.search(r"<subagent_tokens>(\d+)</subagent_tokens>", chunk)
+        if not tok:
+            continue
+        aid = re.search(r"<task-id>([^<]+)</task-id>", chunk)
+        uid = re.search(r"<tool-use-id>([^<]+)</tool-use-id>", chunk)
+        out.append((aid.group(1) if aid else None, uid.group(1) if uid else None, int(tok.group(1))))
+    return out
+
+
+class SubagentLedger:
+    """Consumo por agente: o valor da notificação é acumulado, e cada uma vale a diferença da anterior."""
+
+    def __init__(self):
+        self.calls, self.meta, self.top, self.agent_of = {}, {}, {}, {}
+
+    def call(self, uid, tipo, model=None, description=""):
+        self.calls[uid] = {"tipo": tipo or "geral", "model_override": model, "descricao": description or ""}
+
+    def notify(self, aid, uid, tokens):
+        key = aid or uid
+        if key is None:
+            return 0
+        if aid and uid:
+            self.agent_of.setdefault(aid, uid)
+        delta = max(0, tokens - self.top.get(key, 0))
+        self.top[key] = max(tokens, self.top.get(key, 0))
+        return delta
+
+    def role(self, aid, uid):
+        for u in (uid, self.agent_of.get(aid)):
+            if u in self.calls:
+                return self.calls[u]
+        meta = self.meta.get(aid)
+        if meta:
+            if meta.get("chamada") in self.calls:
+                return self.calls[meta["chamada"]]
+            return {"tipo": meta["tipo"], "model_override": meta.get("modelo"),
+                    "descricao": meta.get("descricao") or ""}
+        return {"tipo": "desconhecido", "model_override": None, "descricao": ""}
 
 
 def parse_subagents(path):
     """Uso por invocacao de subagente, que nao aparece no bloco usage do transcript.
 
     O consumo do subagente vive na notificacao de conclusao (<subagent_tokens>),
-    e o tipo dele na chamada da tool Agent. Os dois se ligam pelo tool-use-id.
-    Ver docs/ARCHITECTURE.md.
+    e o tipo dele na chamada da tool Agent ou no meta.json do agente retomado.
     """
-    chamadas = {}
-    notif = {}
+    ledger = SubagentLedger()
+    ledger.meta = subagent_meta(path)
+    pending = []
 
     with open(path, encoding="utf-8", errors="replace") as fh:
         for line in fh:
@@ -242,28 +316,27 @@ def parse_subagents(path):
                         continue
                     if blk.get("type") == "tool_use" and blk.get("name") == "Agent":
                         inp = blk.get("input") or {}
-                        chamadas[blk.get("id")] = {
-                            "tipo": inp.get("subagent_type") or "geral",
-                            "descricao": inp.get("description") or "",
-                            "model_override": inp.get("model"),
-                        }
+                        ledger.call(blk.get("id"), inp.get("subagent_type"), inp.get("model"),
+                                    inp.get("description"))
 
-            if "subagent_tokens" not in line:
-                continue
-            tid = re.search(r"<tool-use-id>([^<]+)</tool-use-id>", line)
-            tok = re.search(r"<subagent_tokens>(\d+)</subagent_tokens>", line)
-            if tid and tok:
-                notif[tid.group(1)] = int(tok.group(1))
+            if "subagent_tokens" in line:
+                for aid, uid, tokens in notifications(line):
+                    delta = ledger.notify(aid, uid, tokens)
+                    if delta:
+                        pending.append((aid, uid, delta))
 
     por_agente = {}
-    for tool_id, tokens in notif.items():
-        info = chamadas.get(tool_id, {"tipo": "desconhecido", "model_override": None})
+    for aid, uid, tokens in pending:
+        info = ledger.role(aid, uid)
         tipo = info["tipo"]
-        modelo = info.get("model_override") or AGENT_MODEL_DEFAULT.get(tipo, "?")
+        modelo = info.get("model_override") or AGENT_MODEL_DEFAULT.get(tipo.split(":")[-1], "?")
         chave = (tipo, modelo)
-        acc = por_agente.setdefault(chave, {"invocacoes": 0, "tokens": 0})
-        acc["invocacoes"] += 1
+        acc = por_agente.setdefault(chave, {"invocacoes": 0, "tokens": 0, "agentes": set()})
+        acc["agentes"].add(aid or uid)
+        acc["invocacoes"] = len(acc["agentes"])
         acc["tokens"] += tokens
+    for acc in por_agente.values():
+        del acc["agentes"]
     return por_agente
 
 

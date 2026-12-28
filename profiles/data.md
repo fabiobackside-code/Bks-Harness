@@ -20,7 +20,7 @@ Aplicação transacional, interface de usuário. O consumo dos dados e de outro 
 | Fase | Produz |
 |---|---|
 | entrada | `docs/input/` — fontes, volumes, frequência, donos |
-| consolidação | `docs/canonical/CONTEXT.md` |
+| consolidação | `docs/CONTEXT.md` |
 | inventario de fontes | `outputs/FONTES-{projeto}.md` — o que existe e em que estado |
 | modelagem | modelo analitico e contratos de dados |
 | arquitetura | `docs/library/architecture/ARCH-{projeto}.md` + `models/` — linhagem e fronteiras de dado sensivel |

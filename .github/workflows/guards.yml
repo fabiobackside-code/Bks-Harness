@@ -45,6 +45,19 @@ jobs:
           python tests/test_rigor.py
           python tests/test_lanes.py
           python tests/test_context_intake.py
+          python tests/test_recall.py
+          python tests/test_brief.py
+          python tests/test_readiness.py
+          python tests/test_feature.py
+          python tests/test_wave_graph.py
+          python tests/test_run_state.py
+          python tests/test_session_cost.py
+          python tests/test_experience.py
+          python tests/test_migrate4.py
+          python tests/test_gitexe.py
+          python tests/test_dashboard.py
+          python tests/test_harvest.py
+          python tests/test_library.py
       - name: Testes da auditoria de deriva e das propostas
         run: |
           python tests/test_audit.py

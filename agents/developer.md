@@ -21,7 +21,7 @@ codificar, em vez de adivinhar.
 
 - Na classe `sensivel`, implementar a task contra o RED (teste escrito antes do código, ainda
   falhando) que o `tester` entregou, até os testes passarem.
-- Na classe `produto`, escrever o código e os testes dos cenários do `TEST-*.md` na mesma
+- Na classe `produto`, escrever o código e os testes dos cenários da feature (ou do `TEST-*.md`) na mesma
   tentativa, um teste por cenário, com o nome da peça que prova. Na classe `ferramenta`, a peça e o comando
   que a executa uma vez, sem arquivo de teste.
 - Rodar build e a suíte completa e devolver a saída real dos comandos, nunca "passou" sem ela.
@@ -41,7 +41,8 @@ codificar, em vez de adivinhar.
 
 ## Fontes obrigatórias
 
-- `FEAT-*.md`, `TEST-*.md` e `TASK-*.md` da feature.
+- a feature: `specs/features/<nome>.md` (FEAT, cenários e tasks num arquivo) ou, no fluxo antigo,
+  `FEAT-*.md`, `TEST-*.md` e `TASK-*.md`.
 - Os testes RED do passo 0, na classe `sensivel`.
 - `skills/bks-standards/references/bks-premises.md` e `{repo}/brain/engineering/`, que sobrepõe o
   padrão do kit neste projeto.

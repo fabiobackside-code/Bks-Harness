@@ -11,7 +11,8 @@ raiz do repo do projeto.
 python ${CLAUDE_PLUGIN_ROOT}/scripts/learning.py list .
 ```
 
-Sem candidata, diga isso e pare. Para cada uma, mostre a regra, a evidência e a origem, numeradas.
+Sem candidata, diga isso e pare. Para cada uma, mostre o tipo, a regra, a evidência e a origem, numeradas. O caso que desmente uma
+experiência do vault mostra também a página que ele contradiz.
 Junte as que dizem a mesma coisa e diga quais duplicam regra já em `brain/engineering/regras/`.
 
 ## Passo 2 — o usuário decide
@@ -21,7 +22,7 @@ Para cada proposta, pergunte o destino e espere a resposta:
 | Destino | Quando | Onde vai |
 |---|---|---|
 | `projeto` | vale só para este repositório | `brain/engineering/regras/`, `status: promovida` |
-| `vault` | vale para todo projeto da mesma stack | `${BKS_VAULT}/workbench/regras/` |
+| `vault` | vale para todo projeto da mesma stack | `${BKS_VAULT}/workbench/regras/`; experiência (`sucesso`, `caso`, `conceito`, `revertida`) vai para `${BKS_VAULT}/knowledge/wiki/experiencia/_promovidas/`, à espera do `/bkhar:harvest` |
 | `kit` | muda como o harness trabalha | `inbox/proposals/` do harness, `status: para-eval` |
 | rejeitar | errada, duplicada ou suspeita | `archive/proposals/` do projeto, com o motivo |
 

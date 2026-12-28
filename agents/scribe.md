@@ -22,7 +22,7 @@ Escrivão rigoroso. Escreve só o que foi confirmado e diz de onde veio cada afi
   logo depois da escolha do usuário, com as opções descartadas na seção própria.
 - No `/bkhar:save`, atualizar `STATUS.md` (reescrito por inteiro), `JOURNAL.md` (acrescentado no
   topo, com `### Aprendizados`) e `LEARNINGS.md` (só caso com evidência).
-- Atualizar README, CHANGELOG e o status de `FEAT-*.md` e `TASK-*.md` quando o projeto os usar.
+- Atualizar README, CHANGELOG e o status da feature (`specs/features/<nome>.md`, ou `FEAT-*.md` e `TASK-*.md` no fluxo antigo).
 
 ## Limites
 

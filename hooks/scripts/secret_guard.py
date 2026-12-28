@@ -13,6 +13,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import guard, deny, tool_input, written_content
+import _gitexe as gitexe  # noqa: E402
 
 PATH_TOOLS = ('Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Commit')
 WRITE_TOOLS = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Commit')
@@ -190,8 +191,10 @@ def dangerous_target(target, cwd, where=None):
 
 
 def git_branch(path):
+    """Branch atual, ou None fora de repositório; OSError quando não há git confiável no PATH."""
+    exe = gitexe.git(path)
     try:
-        r = subprocess.run(['git', '-C', path, 'branch', '--show-current'], capture_output=True,
+        r = subprocess.run([exe, '-C', path, 'branch', '--show-current'], capture_output=True,
                            text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return None
@@ -207,7 +210,10 @@ def hard_reset_branch(command, cwd):
         where = where or os.getcwd()
         if '-C' in tokens[:-1]:
             where = resolve(tokens[tokens.index('-C') + 1], where)
-        branch = git_branch(where)
+        try:
+            branch = git_branch(where)
+        except OSError:
+            return 'desconhecida (sem git confiável no PATH para conferir)'
         if branch is not None and not TASK_BRANCH.match(branch):
             return branch or 'HEAD solto'
     return None

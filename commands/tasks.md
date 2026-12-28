@@ -1,5 +1,5 @@
 ---
-description: Decompõe uma feature aprovada em tasks — /bkhar:tasks <feature>. O architect lê FEAT, TEST e ARCH e escreve specs/tasks/TASK-[feature].md, uma task por peça, no formato que o /bkhar:loop executa.
+description: Apelido do /bkhar:feature em projeto com BRIEF, salvo o --backlog. Sem BRIEF, decompõe uma feature aprovada em tasks — /bkhar:tasks <feature>. O architect lê FEAT, TEST e ARCH e escreve specs/tasks/TASK-[feature].md, uma task por peça, no formato que o /bkhar:loop executa.
 ---
 
 Ponte entre a especificação e a implementação: do FEAT e do TEST aprovados sai a lista de tasks que
@@ -9,7 +9,10 @@ o `/bkhar:loop` executa uma a uma. Rode na raiz do repositório do projeto, uma 
 
 Antes de tudo, confira, nesta ordem, e pare no primeiro que faltar, dizendo o comando que destrava:
 
-1. `docs/library/architecture/ARCH-{projeto}.md` e os modelos em `docs/library/architecture/models/`
+1. Com `docs/BRIEF.md`, este comando é apelido do `/bkhar:feature`: siga
+   `${CLAUDE_PLUGIN_ROOT}/commands/feature.md` com o argumento como nome e pare aqui. A feature do
+   `/bkhar:feature` já traz as tasks; a origem `--backlog`, abaixo, segue valendo com ou sem BRIEF.
+   Sem BRIEF: `docs/library/architecture/ARCH-{projeto}.md` e os modelos em `docs/library/architecture/models/`
    com `status: aprovado` → senão, `/bkhar:arch`.
 2. `specs/features/FEAT-[feature].md` com `**Status:** Aprovada` → senão, `/bkhar:refine` ou
    `/bkhar:spec`.
@@ -23,7 +26,8 @@ Vale nos dois modos.
 
 1. **Numerar.** O primeiro ID é o maior `T-NNN` encontrado em `specs/tasks/*.md` e em
    `outputs/GRAPH-{projeto}.json`, mais um. O ID vira a branch `task/T-NNN` do `/bkhar:loop`.
-2. **Decompor.** Chame o `architect` com o FEAT, o TEST, o ARCH e os modelos que a FEAT cita. Ele
+2. **Decompor.** Chame o `architect` com o FEAT, o TEST e, conforme a rota, o BRIEF ou o ARCH com
+   os modelos que a FEAT cita. Ele
    escreve `specs/tasks/TASK-[feature].md` pelo template `TASK.md` (precedência:
    `{repo}/.bks/templates/`, senao `${BKS_VAULT}/workbench/templates/`, senao
    `${CLAUDE_PLUGIN_ROOT}/templates/`), com estas regras:

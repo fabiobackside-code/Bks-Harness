@@ -15,32 +15,25 @@ propósito — sem escopo real, sem stack definida, sem specs preenchidas.
 ├── CLAUDE.md              contexto que o agente carrega
 ├── .bks-profile.json      perfil, renderer, eixos
 │
-├── brain/
-│   ├── domain/            o que o produto E — regra de negócio, método, normativo
-│   └── engineering/       como se constrói AQUI — padrão técnico, skill local
-│
 ├── docs/
-│   ├── input/             material bruto: notas, entrevistas, pesquisa, escopo
-│   ├── design/            bancada de trabalho
-│   ├── canonical/         contexto consolidado — a fonte após o /bkhar:canonize
-│   ├── history/           o que foi superado
-│   └── prompts/           registro de auditoria do próprio processo
-│
-├── specs/
-│   ├── features/          FEAT-*.md
-│   ├── tests/             TEST-*.md
-│   └── tasks/             TASK-*.md
+│   ├── BRIEF.md           a verdade do projeto, pelo /bkhar:shape
+│   ├── ARCHITECTURE.md    decisões estruturais
+│   ├── CONTEXT.md         só quando o /bkhar:canonize rodar
+│   ├── input/             material bruto; subpasta só quando o material pedir
+│   └── design/            telas e marca
 │
 ├── decisions/             ADR-NNN deste projeto
-├── outputs/               entregáveis gerados
-└── app/                   código
+├── specs/features/        uma feature por arquivo, com cenários e tasks dentro
+├── brain/                 conhecimento do projeto, sem subpasta obrigatória
+├── app/                   código
+└── outputs/               só o que é gerado: biblioteca, métricas, handoff
 ```
 
 ## Os três arquivos de estado
 
 | Arquivo | Responde | Escrito por | Reescrito? |
 |---|---|---|---|
-| `STATUS.md` | onde o projeto está **agora** | `/bkhar:save` | sim, por inteiro |
+| `STATUS.md` | onde o projeto está **agora** | `/bkhar:save` | por seção, só o que mudou |
 | `JOURNAL.md` | como chegou até aqui | `/bkhar:save` | não, só acrescenta |
 | `WORKFLOW.md` | como se trabalha aqui | `/bkhar:new-project` | só quando o fluxo muda |
 
@@ -50,9 +43,9 @@ propósito — sem escopo real, sem stack definida, sem specs preenchidas.
 
 Rode `/bkhar:new-project {{nome}} {{categoria}}` com a sessão aberta na **raiz do vault** para gerar a
 sua versão preenchida. Depois traga material para `docs/input/` e siga o ciclo descrito no
-`WORKFLOW.md` gerado: `/bkhar:note` → `/bkhar:canonize` → `/bkhar:prd` → `/bkhar:plan` → `/bkhar:arch` → `/bkhar:refine` → `/bkhar:loop` →
-`/bkhar:review` → `/bkhar:save`. A arquitetura aprovada é portão antes da especificação; a biblioteca
-do projeto fica em `docs/library/`.
+`WORKFLOW.md` gerado: `/bkhar:shape` → `/bkhar:feature` → `/bkhar:loop --wave next` → `/bkhar:review` →
+`/bkhar:save`. São três aprovações: o BRIEF, cada feature e o fim de cada onda. Versão antiga não
+fica na árvore: o git guarda o histórico.
 
 Todos os comandos de projeto rodam com a sessão aberta na raiz do repositório do projeto — não no
 vault.

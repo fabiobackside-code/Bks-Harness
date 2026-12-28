@@ -94,6 +94,13 @@ def test_catalog():
               {'docs/canonical/CONTEXT.md', 'docs/canonical/PRD-p.md', 'outputs/PLAN-p.md'},
               sections.get('Canônicos'))
         check('arquitetura traz índice e modelo', len(sections['Arquitetura']) == 2)
+        check('sem seção de histórico: o git guarda as versões', 'Histórico' not in sections)
+        write(root, 'docs/CONTEXT.md', doc('revisado', '2026-11-05', 'Contexto novo'))
+        write(root, 'docs/BRIEF.md', doc('aprovado', '2026-11-05', 'BRIEF do p'))
+        names = {e['path'] for e in dict(library.catalog(root))['Canônicos']}
+        check('canônicos trazem o BRIEF e o CONTEXT de docs/', {'docs/BRIEF.md', 'docs/CONTEXT.md'} <= names, names)
+        os.remove(os.path.join(root, 'docs', 'CONTEXT.md'))
+        os.remove(os.path.join(root, 'docs', 'BRIEF.md'))
         check('título vem do primeiro cabeçalho',
               any(e['title'] == 'C4 contexto' for e in sections['Arquitetura']))
         check('decisão sem frontmatter tem data do corpo',
@@ -101,7 +108,7 @@ def test_catalog():
         check('ilustração entra no catálogo',
               any(e['path'] == 'docs/input/assets/logo.png' for e in sections['Ilustrações']))
         library.index(root)
-        text = read(root, 'docs/library/LIBRARY.md')
+        text = read(root, 'outputs/library/LIBRARY.md')
         check('LIBRARY.md lista o PRD com status', 'PRD-p.md' in text and 'aprovado' in text)
         check('index --check passa logo depois de gerar', library.index(root, check=True) == 0)
         write(root, 'specs/contracts/api.md', doc('rascunho', '2026-11-04', 'Contrato da API'))
@@ -148,13 +155,13 @@ def test_build():
     root = project()
     try:
         library.build(root)
-        html = read(root, 'docs/library/site/index.html')
+        html = read(root, 'outputs/library/index.html')
         check('mostra a frase de estado', 'O projeto está no desenho.' in html)
         check('Mermaid vira bloco renderizável', '<pre class="mermaid">' in html)
         check('Mermaid com versão fixa', library.MERMAID in html and library.MERMAID_VERSION.count('.') == 2)
         check('linha do tempo traz o JOURNAL', 'PRD aprovado' in html)
         check('síntese da FEAT traz o primeiro parágrafo', 'senha forte' in html)
-        check('ilustração aponta para o arquivo do repositório', '../../../docs/input/assets/logo.png' in html)
+        check('ilustração aponta para o arquivo do repositório', '../../docs/input/assets/logo.png' in html and '../../../docs' not in html)
         check('frontmatter não vaza no HTML', 'atualizado: 2026' not in html)
         check('build --check passa logo depois de gerar', library.build(root, check=True) == 0)
         write(root, 'decisions/ADR-002-cache.md', '# ADR-002 — Cache\n\n> Status: aceito · 2026-11-05\n')

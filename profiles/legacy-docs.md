@@ -31,7 +31,7 @@ perfil e `reengineering`.
 | dados | `outputs/DADOS-{projeto}.md` — modelo como está |
 | riscos | `outputs/RISCOS-{projeto}.md` |
 | histórias | `docs/input/legado/HISTORIAS-{projeto}.md` + `docs/input/legado/FEAT-{area}-ATUAL.md` |
-| consolidação | `docs/canonical/CONTEXT.md` |
+| consolidação | `docs/CONTEXT.md` |
 | fechamento | `STATUS.md`, `JOURNAL.md` |
 
 ## Regras

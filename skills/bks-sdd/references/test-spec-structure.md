@@ -190,7 +190,7 @@ FEAT-[nome].md (Fase 5)
     ↓ §3 Comportamentos de Borda → alimenta §3 Cenários de Borda
 
 TEST-[nome].md (Fase 5.2) ← este documento
-    ↓ aprovação → desbloqueia /bks-sdd --feature-task
+    ↓ aprovação → desbloqueia as tasks
     ↓ §2 e §3   → referenciados nos critérios de aceite das TASKs
 
 TASK-[id]-[descrição].md (Fase 5, gerada após aprovação do TEST)

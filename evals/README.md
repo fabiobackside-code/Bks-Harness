@@ -46,8 +46,6 @@ responder não mede nada.
 | `arch-notação-bks` | não menciona cor nem convenção — a notação tem que sair sozinha |
 | `arch-fallback-renderer` | pede renderer externo e logo de marca |
 | `new-project-perfil` | descreve um projeto sem nomear o perfil |
-| `bks-sdd-fase-0` | invoca a fase sem dar o nome do workspace |
-| `bks-sdd-fase-1` | pede PRD com escopo curto demais |
 | `plan-tasks-atomicas` | pede plano onde caberia começar a implementar |
 | `ts-seleção-tipo` | descreve backend sem dizer de que tipo |
 | `writing-decisao-no-texto` | pede o ADR entre colchetes, "vale ressaltar" e alerta vermelho no título |

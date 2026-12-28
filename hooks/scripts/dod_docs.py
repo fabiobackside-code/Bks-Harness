@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import guard, deny, is_csharp, is_test_path, target_path, written_content
+import _gitexe as gitexe  # noqa: E402
 
 PUBLIC_TYPE = re.compile(
     r'^\s*public\s+(?:sealed\s+|abstract\s+|static\s+|partial\s+|readonly\s+)*'
@@ -29,7 +30,7 @@ REQUIRED = ('README.md', 'ARCHITECTURE.md')
 
 
 def git(args, cwd):
-    return subprocess.run(['git'] + args, cwd=cwd, capture_output=True,
+    return subprocess.run([gitexe.git(cwd)] + args, cwd=cwd, capture_output=True,
                           text=True, timeout=10)
 
 

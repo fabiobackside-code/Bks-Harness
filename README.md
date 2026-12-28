@@ -8,20 +8,20 @@ Documentação e apresentações de apoio, por onde começar:
 
 | Documento | Versão | Para que |
 |---|---|---|
-| `docs/artefatos/guia/guia-bks-harness.html` | 0.2.0 | Guia para quem chega: o que orienta o agente, o que confere, o que proíbe, o que fica guardado e como se mede |
-| `docs/artefatos/treinamento/treinamento-bks-harness.html` | 1.6.0 | Treinamento: instalar, criar o primeiro projeto e rodar o ciclo |
-| `docs/artefatos/apresentacao/apresentacao-bks-harness.html` | 3.0.1 | Apresentação: a visão geral em 34 slides |
-| `docs/artefatos/atlas/atlas-bks-harness.html` | 2.1.0 | Atlas: a referência completa, com o manual de comandos como Parte X |
-| `docs/artefatos/manual/manual-comandos.md` | 1.8.0 | Manual de comandos: cada `/bkhar:*` com passo a passo e exemplo |
+| `docs/artefatos/guia/guia-bks-harness.html` | 0.4.0 | Guia para quem chega: o que orienta o agente, o que confere, o que proíbe, o que fica guardado e como se mede |
+| `docs/artefatos/treinamento/treinamento-bks-harness.html` | 2.1.0 | Treinamento: instalar, criar o primeiro projeto e rodar o ciclo |
+| `docs/artefatos/apresentacao/apresentacao-bks-harness.html` | 3.1.0 | Apresentação: a visão geral em 34 slides |
+| `docs/artefatos/atlas/atlas-bks-harness.html` | 3.0.0 | Atlas: a referência completa, com o manual de comandos como Parte X |
+| `docs/artefatos/manual/manual-comandos.md` | 2.1.0 | Manual de comandos: cada `/bkhar:*` com passo a passo e exemplo |
 | `docs/artefatos/maestri/guia-maestri.html` | 1.1.0 | Guia do Maestri: a equipe em terminais de agente |
 | `docs/ARCHITECTURE.md` | — | As decisões estruturais do kit e o porquê de cada uma |
-| `docs/regras.md` | gerado | As 51 regras e o sensor que confere cada uma |
+| `docs/regras.md` | gerado | As 59 regras e o sensor que confere cada uma |
 | `evals/BASELINE.md` | 2026-11-19 | A linha de base dos evals: o delta de cada skill |
 | `CONTRIBUTING.md` | — | Como contribuir com skill, agente, comando ou guarda |
 
 Comandos em inglês, prefixo `bkhar`. Documentação em português do Brasil.
 
-## O kit (base 0.7.0, agora `bkhar` 3.7.0)
+## O kit (base 0.7.0, agora `bkhar` 4.0.0)
 
 Plugin do Claude Code com o kit BKS de **Spec-Driven Development** — o processo que leva uma ideia
 de produto até código implementado, passando por PRD, planos, especificações de feature, cenários
@@ -29,6 +29,14 @@ de teste e tasks executáveis.
 
 Não e um framework de código. É o processo de trabalho: skills que conduzem o ciclo, comandos que
 operam o workbench e agentes com papéis separados.
+
+> **4.0.0.** Processo enxuto e segundo cérebro. O projeto anda por `new-project --from` →
+> `/bkhar:shape` (o `docs/BRIEF.md`, aprovado uma vez no lugar de PRD, PLAN e ARCH) →
+> `/bkhar:feature` (cenários e peças num arquivo) → `/bkhar:loop --wave next`, com três aprovações:
+> o BRIEF, cada feature e o fim de cada onda. A equipe consulta projeto, vault, irmãos e skills
+> antes de perguntar; a onda roda nos dois modos, com o harness congelado; a experiência volta ao
+> vault pelo `retro` e pelo `harvest`. O projeto tem nove pastas, e o `/bkhar:migrate --to 4` leva o
+> existente até lá, com a tag `antes-da-4` como volta. A portabilidade fica para a 5.0.0.
 
 > **3.7.0.** Linhas paralelas: várias sessões no mesmo projeto, uma por frente, cada uma num
 > worktree. Só a raiz escreve nos compartilhados, e a linha entrega um pacote
@@ -155,28 +163,30 @@ campo, as skills geram o padrão direto (entrada → serviço → porta de saíd
 | `/bkhar:new-project` | Cria projeto novo com a estrutura canônica — único ponto de entrada; com `--from <pasta>`, parte do material de contexto, organiza o `docs/input/`, sugere o nome quando falta e aponta lacunas |
 | `/bkhar:note` | Escreve nota viva em `docs/input/notas/` do projeto |
 | `/bkhar:ingest` | Ingere conhecimento para a base transversal em `knowledge/` do vault, inclusive os seus artigos publicados, registrados como experiência em `knowledge/wiki/experiencia/artigos/` |
-| `/bkhar:canonize` | Consolida o `docs/input/` inteiro e o design num contexto canônico único |
-| `/bkhar:prd` | Gera o PRD a partir do contexto canônico |
-| `/bkhar:plan` | Gera o plano macro `outputs/PLAN-{projeto}.md` a partir do PRD — obrigatório no perfil `fullstack` |
-| `/bkhar:spec` | Caminho direto, sem rito: o `architect` escreve a especificação e o `tester`, os cenários |
-| `/bkhar:arch` | Portão de arquitetura: com o PLAN aprovado, escreve o índice ARCH e um modelo por arquivo em `docs/library/architecture/`, pela `bks-arch`, para você aprovar; `--update` refaz só o que está defasado |
-| `/bkhar:library` | Biblioteca do projeto: catálogo `docs/library/LIBRARY.md`, dashboard `docs/library/site/index.html`, aviso de arquitetura defasada e exportação para `knowledge/` do vault |
-| `/bkhar:refine` | Refinamento: a equipe pergunta antes; o `architect` escreve a especificação e o `tester`, os cenários |
-| `/bkhar:tasks` | Com FEAT e TEST aprovados, o `architect` decompõe a feature em `specs/tasks/TASK-[feature].md`, uma task por peça, cada uma com a classe de risco (`ferramenta`, `produto`, `sensivel`), no formato do `/bkhar:loop` |
-| `/bkhar:loop` | O rito segue a classe da task. Em `sensivel`, LOOP-4: o `tester` escreve o teste que falha, o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários na tentativa; máximo 4 tentativas. Em `ferramenta`, implementação direta sem arquivo de teste: linter e uma execução da peça, fechada pelo `recovery.py smoke`. Com `--wave N`, no modo `autonomous`, roda a onda do grafo com até 4 tasks em paralelo, cada uma em worktree |
+| `/bkhar:canonize` | Opcional: consolida o `docs/input/` inteiro e o design num contexto canônico único, quando o material é grande, contraditório ou legado |
+| `/bkhar:shape` | Monta e aprova o `docs/BRIEF.md`: escopo, fases, arquitetura em uma página, suposições com fonte e até cinco perguntas |
+| `/bkhar:prd` | Opcional com o BRIEF (documento de partida) aprovado: gera o PRD a partir do contexto canônico |
+| `/bkhar:plan` | Opcional com o BRIEF: gera o plano macro `outputs/PLAN-{projeto}.md` a partir do PRD — obrigatório no perfil `fullstack` só sem BRIEF |
+| `/bkhar:feature` | Feature de uma vez: a equipe consulta as fontes e pergunta com teto; FEAT, cenários e tasks saem em `specs/features/<nome>.md`, com um portão. A primeira é o esqueleto que anda de ponta a ponta |
+| `/bkhar:spec` | Apelido do `/bkhar:feature` com BRIEF. Sem ele, caminho direto, sem rito: o `architect` escreve a especificação e o `tester`, os cenários |
+| `/bkhar:arch` | Opcional com o BRIEF, que já traz a arquitetura em uma página. Sem ele, portão de arquitetura: com o PLAN aprovado, escreve o índice ARCH e um modelo por arquivo em `docs/library/architecture/`, pela `bks-arch`, para você aprovar; `--update` refaz só o que está defasado |
+| `/bkhar:library` | Biblioteca do projeto: catálogo `outputs/library/LIBRARY.md`, dashboard `outputs/library/index.html`, aviso de arquitetura defasada e exportação para `knowledge/` do vault |
+| `/bkhar:refine` | Apelido do `/bkhar:feature` com BRIEF. Sem ele, refinamento: a equipe pergunta antes; o `architect` escreve a especificação e o `tester`, os cenários |
+| `/bkhar:tasks` | Apelido do `/bkhar:feature` com BRIEF, salvo o `--backlog`. Sem ele, com FEAT e TEST aprovados, o `architect` decompõe a feature em `specs/tasks/TASK-[feature].md`, uma task por peça, cada uma com a classe de risco (`ferramenta`, `produto`, `sensivel`), no formato do `/bkhar:loop` |
+| `/bkhar:loop` | O rito segue a classe da task. Em `sensivel`, LOOP-4: o `tester` escreve o teste que falha, o `developer` implementa; em `produto`, o `developer` escreve código e teste dos cenários na tentativa; máximo 4 tentativas. Em `ferramenta`, implementação direta sem arquivo de teste: linter e uma execução da peça, fechada pelo `recovery.py smoke`. Com `--wave N`, nos dois modos, roda a onda do grafo das features aprovadas com até 4 tasks em paralelo, cada uma em worktree; no `collaborative`, para no início, no RED e no fim da onda; o harness fica congelado enquanto ela roda |
 | `/bkhar:review` | Revisão pelo painel da classe, cada revisor em invocação separada: nenhum em `ferramenta`; um revisor em `produto`, mais `security` em área sensível ou diff de adapter de entrada ou de banco; `tester`, `quality` e `security` em `sensivel`. Sugestão vai para o backlog `fix-N` |
 | `/bkhar:maintainability` | Inventaria `app/`, gera um parecer de manutenibilidade por aplicação em `outputs/maintainability/` e a fundamentação do projeto em `outputs/references/` |
 | `/bkhar:ask` | Pergunta direta a um agente da equipe, com resposta que cita a fonte |
 | `/bkhar:panel` | Painel: 2 ou 3 agentes respondem sem ver os outros; você escolhe e o `scribe` registra a decisão |
-| `/bkhar:retro` | Retrospectiva do aprendizado: você promove cada proposta candidata a regra do projeto, do vault ou do kit, ou a rejeita |
+| `/bkhar:retro` | Retrospectiva do aprendizado: você promove cada proposta candidata a regra do projeto, do vault ou do kit, ou a rejeita; a experiência (sucesso, caso, conceito, revertida) sobe ao vault só das categorias `backside`, `private` e `old` ou do kit |
 | `/bkhar:harvest` | Na raiz do vault: indexa por script os ADRs e o `LEARNINGS.md` de `repos/` e consolida por tema em `knowledge/wiki/experiencia/` |
-| `/bkhar:save` | Roteia o resultado da sessão pela regra dos dois lugares; numa linha paralela, o que iria a compartilhado vai para o `DELIVERY.md` da linha |
+| `/bkhar:save` | Roteia o resultado da sessão pela regra dos dois lugares e atualiza o `STATUS.md` por seção, só no que a sessão mudou; numa linha paralela, o que iria a compartilhado vai para o `DELIVERY.md` da linha |
 | `/bkhar:lane` | Linhas paralelas: na raiz, abre a linha em worktree, reserva números, recebe uma entrega por vez e fecha; na linha, atualiza, trava recurso, entrega o pacote e confirma |
 | `/bkhar:status` | Estado da execução em ondas: tasks por onda, o que está liberado, bloqueios, suposições abertas e as linhas paralelas com a fila e as travas; só lê |
 | `/bkhar:audit` | Deriva de coerência: no kit, registro de regras e parâmetros entre guia e sensor; no projeto, cópia dos guardas, CI e `STATUS.md`. Com `--deep [tema]`, o `quality` procura contradição de sentido entre guias e cada achado vira proposta para você decidir; só lê |
 | `/bkhar:mode` | Troca o modo de condução (`collaborative` ou `autonomous`): roda a checagem de prontidão, grava ADR e altera o `.bks-profile.json` |
 | `/bkhar:maestri` | Liga, desliga e confere a integração com o Maestri: grava o bloco `maestri` do `.bks-profile.json`, valida os terminais da equipe e do executor `ops` e diz o que criar quando falta |
-| `/bkhar:migrate` | Traz um projeto do `bks` para o `bkhar`: confere o layout, troca o prefixo no `WORKFLOW.md` e no `CLAUDE.md`, grava o `.bkhar.json`; não commita |
+| `/bkhar:migrate` | Traz um projeto do `bks` para o `bkhar`: confere o layout, troca o prefixo no `WORKFLOW.md` e no `CLAUDE.md`, grava o `.bkhar.json`; com `--to 4`, leva o projeto à estrutura de nove pastas, com a tag `antes-da-4`; não commita |
 
 #### Modos de condução, ondas e painel
 
@@ -184,15 +194,15 @@ O projeto escolhe o modo em `axes.mode` do `.bks-profile.json`:
 
 | Modo | Como anda |
 |---|---|
-| `collaborative` (padrão) | a equipe pergunta e espera você em cada FEAT (especificação da feature), TEST (cenários de teste) e tentativa |
-| `autonomous` | a pergunta vira suposição em `decisions/SUPOSICOES.md`; você aprova o PRD, o PLAN (plano macro) e o ARCH (arquitetura), os contratos da onda de desenho (em `rigor: poc`, a revisão sem bloqueante os aprova) e a entrega |
+| `collaborative` (padrão) | a equipe pergunta e espera você no BRIEF, em cada feature e em três portões por onda: início, RED das tasks sensíveis e fim |
+| `autonomous` | a pergunta vira suposição em `decisions/SUPOSICOES.md`; você aprova o BRIEF e as features (sem BRIEF, o PRD, o PLAN e o ARCH), os contratos da onda de desenho (em `rigor: poc`, a revisão sem bloqueante os aprova) e a entrega |
 
-O `/bkhar:mode autonomous` só troca o modo quando `scripts/readiness.py` concede: canônico, PRD,
-PLAN e grafo (`outputs/GRAPH-{projeto}.json`) aprovados, ARCH e modelos aprovados e em dia, sem
-questão em aberto, e a stack no perfil.
-Daí o `/bkhar:loop --wave N` roda as ondas do grafo: desenho, construção, front e integração. Cada
-onda tem até 4 tasks em paralelo, cada uma na sua worktree, e uma task só começa quando o que ela
-consome está aprovado.
+O `/bkhar:mode autonomous` só troca o modo quando `scripts/readiness.py` concede: BRIEF
+aprovado, em dia com o CONTEXT e os ADRs e sem pergunta aberta, e a stack no perfil. Sem BRIEF, vale a rota antiga:
+canônico, PRD, PLAN e grafo aprovados, ARCH e modelos em dia.
+Nos dois modos, o `/bkhar:loop --wave N` roda as ondas do grafo, que sai das features aprovadas
+quando não há `outputs/GRAPH-{projeto}.json`. Cada onda tem até 4 tasks em paralelo, cada uma na sua
+worktree, e uma task só começa quando o que ela consome está aprovado.
 
 Nenhum modo afrouxa os guardas, o teste escrito antes do código, as 4 tentativas, a proibição de
 push na `main` e o `security` em área sensível e em diff de adapter.
@@ -277,7 +287,7 @@ avisam, e o `/bkhar:arch --update` refaz só o que ficou para trás.
 
 A biblioteca cataloga por referência tudo o que o projeto produziu — canônicos, arquitetura,
 contratos, specs, decisões, ilustrações, histórico — e apresenta no dashboard estático
-`docs/library/site/index.html`, com os diagramas renderizados e a linha do tempo das specs e do
+`outputs/library/index.html`, com os diagramas renderizados e a linha do tempo das specs e do
 diário. O `/bkhar:library export` leva a biblioteca para `knowledge/wiki/projetos/{projeto}/` do
 vault, com o mesmo filtro de dado sensível do harvest:
 
@@ -427,18 +437,14 @@ trabalho atual.
 ### O ciclo, em uma passada
 
 ```
-/bkhar:new-project   cria a estrutura
-/bkhar:note          material bruto entra
-/bkhar:canonize      vira contexto canônico
-/bkhar:prd           vira PRD
-/bkhar:plan          vira plano macro e grafo de tasks
-/bkhar:arch          vira arquitetura: ARCH + modelos, para aprovar (portão)
-/bkhar:refine        vira FEAT + TEST apoiada nos modelos (ou /bkhar:spec, sem rito)
-                   (ou a skill bks-sdd, para o ciclo com workspace e plano macro)
-/bkhar:tasks         vira tasks, uma por peça, para o loop
-/bkhar:loop          implementa task sob goals, na branch task/T-NNN
+/bkhar:new-project   cria a estrutura (--from parte da pasta de contexto)
+/bkhar:note          material bruto entra em docs/input/
+/bkhar:canonize      opcional: vira docs/CONTEXT.md, quando o material pede
+/bkhar:shape         vira docs/BRIEF.md: escopo, fases e arquitetura (aprovação 1)
+/bkhar:feature       vira uma feature: cenários e peças num arquivo (aprovação 2)
+/bkhar:loop          --wave next roda a onda; cada task sob goals, na task/T-NNN
                    (--resume retoma do BLOQUEIO ou depois de uma queda)
-/bkhar:review        revisão independente
+/bkhar:review        revisão independente do diff da onda (aprovação 3, no fim)
 /bkhar:maintainability  parecer por aplicação e fundamentação
 /bkhar:library       catálogo, dashboard e exportação para o vault
 /bkhar:save          registra decisões e progresso, regera a biblioteca
@@ -475,30 +481,12 @@ O `/bkhar:save` mede as tasks por fase com `python scripts/metrics.py build .`. 
 `outputs/run/metrics/METRICAS.md`, que diz qual fase gasta mais e onde o fluxo travou, com a tabela
 por classe e fase para comparar o custo do rito de cada classe.
 
-### `/bkhar:spec` ou a skill `bks-sdd`?
+### A skill `bks-sdd`
 
-Os dois especificam, em escalas diferentes.
-
-**`/bkhar:spec`** vai direto ao FEAT e ao TEST, dentro do repositório. É o caminho padrão para uma
-feature que você já entende, num projeto que já existe.
-
-**A skill `bks-sdd`** é o ciclo completo, com PRD, plano macro e decomposição em tasks, mantendo
-estado entre sessões num `workspace-*/`. Vale quando o produto é novo e grande, ou quando o
-escopo é incerto e precisa de decomposição formal.
-
-| Flag | Para que |
-|---|---|
-| `/bks-sdd` | cria o `workspace-[nome]/` |
-| `--prd` | gera o PRD a partir do que está em `research/` |
-| `--project` / `--project-prd` / `--project-plan` | projeto interno, seu PRD e seu plano de fases |
-| `--feature` / `--feature-tests` / `--feature-task` | FEAT, depois TEST, depois as tasks |
-| `--feature-list` / `--task-list` / `--status` | o que existe e onde parou |
-| `--impl-init` / `--task-done` | executa e fecha task |
-| `--continue` / `--tan` / `--clear` | retoma, ou encerra salvando o estado |
-| `--cost` / `--cost-report` | consumo da sessão e do ciclo |
-
-As etapas não se pulam: `--feature-tests` só roda com FEAT aprovado, `--feature-task` só com TEST
-aprovado. É a mesma regra do `/bkhar:spec`, aplicada a um ciclo maior.
+A `bks-sdd` não tem fluxo próprio: é o guia de forma do BRIEF, da FEAT, dos cenários e das tasks,
+lido pelo `/bkhar:shape` e pelo `/bkhar:feature`. Ela traz a decomposição por peça no padrão TXC ou
+direto, as regras do Gherkin e a definição de pronto de toda task. O fluxo com workspace próprio
+(`/bks-sdd --prd`, `--feature`, `--task-run`) saiu do harness e segue só na `bks-sdd` do kit antigo.
 
 ### Arquitetura de agentes
 

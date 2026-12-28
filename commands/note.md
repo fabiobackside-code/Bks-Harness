@@ -28,13 +28,13 @@ Faça, nesta ordem:
    - Crie `docs/input/notas/LEIA-ME.md` com esta estrutura fixa (adaptando ao projeto):
      - **O que é esta pasta** — material bruto do autor para o `/bkhar:canonize`; diferente de
        `docs/input/research/`. Status: entrada crua, nada aqui é decisão fechada — a parte
-       definitiva mora em `docs/canonical/`.
+       definitiva mora em `docs/BRIEF.md` e, quando o canonize rodou, em `docs/CONTEXT.md`.
      - **Exceção à imutabilidade de `docs/input/`** — se o `CLAUDE.md` do repo trata
        `docs/input/` como imutável, registre que `notas/` é a exceção: material vivo, editado
        e ampliado ao longo das sessões; agentes podem e devem editá-la.
      - **Regras desta pasta** — as regras fixas: (1) uma nota por assunto, nome
        `SCREAMING-KEBAB.md` sem data; (2) marcar incerteza com `> [!uncertain]`, nunca como
-       afirmação; (3) não reabrir o que já está fechado em `docs/canonical/` — nota que
+       afirmação; (3) não reabrir o que já está fechado no BRIEF ou no CONTEXT — nota que
        contradiz uma decisão fixada deve dizer isso explicitamente, com o argumento, nunca
        sussurrar a mudança; (4) idioma: documentação em PT-BR, identificador de código em
        inglês.
@@ -49,17 +49,17 @@ Faça, nesta ordem:
        docs/input/notas/  +  docs/input/research/  +  docs/design/
                │
                ▼  /bkhar:canonize
-       docs/canonical/CONTEXT.md
+       docs/CONTEXT.md
                │
                ▼  /bkhar:prd
-       docs/canonical/PRD-{projeto}.md
+       docs/PRD-{projeto}.md
                │
                ▼  /bkhar:spec
        specs/features/ · specs/tasks/ · specs/tests/
        ```
    - Avise que a pasta foi criada e continue para o passo 1 com a primeira nota.
 
-1. Verifique se `docs/canonical/` já tem alguma decisão fechada que colida com o assunto da
+1. Verifique se o `docs/BRIEF.md` ou o `docs/CONTEXT.md` já tem alguma decisão fechada que colida com o assunto da
    nota. Se colidir, NÃO ignore — abra a nota (ou a seção nova) declarando o conflito
    explicitamente, com o argumento, em vez de sussurrar uma mudança (regra 3 acima).
 
@@ -78,7 +78,7 @@ Faça, nesta ordem:
    do arquivo | assunto em uma frase).
 
 5. Reporte: o que foi criado/alterado (arquivo e seção), se algum conflito com
-   `docs/canonical/` foi sinalizado, e o próximo passo ("quando tiver notas suficientes sobre
+   o BRIEF ou o CONTEXT foi sinalizado, e o próximo passo ("quando tiver notas suficientes sobre
    este assunto, rode `/bkhar:canonize`" — ou, se a hierarquia de fontes ainda estiver
    `[EM ABERTO]`, lembre disso).
 

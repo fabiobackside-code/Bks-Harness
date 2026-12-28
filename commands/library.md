@@ -18,7 +18,7 @@ python ${CLAUDE_PLUGIN_ROOT}/scripts/library.py build .
 python ${CLAUDE_PLUGIN_ROOT}/scripts/library.py stale .
 ```
 
-Diga onde abrir o dashboard (`docs/library/site/index.html`) e, se o `stale` saiu 1, quais modelos
+Diga onde abrir o dashboard (`outputs/library/index.html`) e, se o `stale` saiu 1, quais modelos
 estão defasados e que o `/bkhar:arch --update` os refaz. O catálogo e o dashboard são versionados:
 entram no commit junto com o que os mudou.
 

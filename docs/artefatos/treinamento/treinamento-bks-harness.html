@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Treinamento do bks-harness — Instalação e uso · v1.6.1</title>
+<title>Treinamento do bks-harness — Instalação e uso · v2.1.0</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:#FBF9F4;--paper:#FFFFFF;--ink:#1C2733;--soft:#3E4A57;--quiet:#6B7480;--line:#DDD6C8;--accent:#A84E18;--accent2:#D9682B;--codebg:#F2EEE5;--axis:#8A8F94;--grid:#CFCAC0;--tint:#F1ECE2}
@@ -39,7 +39,7 @@ ul li::marker,ol li::marker{color:var(--accent)}
 </style></head><body><main>
 <section class="cover"><div class="eyebrow">BKS HARNESS · TREINAMENTO</div>
 <div><h1>Treinamento do bks-harness</h1><p class="sub">Instalação e uso: do zero à primeira sessão produtiva e a um ciclo completo com a equipe de agentes.</p></div>
-<div class="meta">Versão 1.6.1 · para quem instala pelo repositório público</div></section>
+<div class="meta">Versão 2.1.0 · para quem instala pelo repositório público</div></section>
 <nav class="toc"><div class="eyebrow">SUMÁRIO</div><ol><li><a href="#antes-de-comecar">Antes de começar</a></li><li><a href="#parte-1-instalacao">Parte 1 — Instalação</a></li><li><a href="#parte-2-uso">Parte 2 — Uso</a></li><li><a href="#historico-de-versoes">Histórico de versões</a></li></ol></nav>
 <h2 id="antes-de-comecar">Antes de começar</h2>
 <p>Este manual leva você do zero até a primeira sessão produtiva e, depois, a um ciclo completo com a
@@ -264,13 +264,28 @@ entendeu sobre como eu trabalho?" A resposta mostra o que o perfil comunica de f
 <p><strong>Confira.</strong> Nenhum dos quatro sintomas aparece na sua máquina.</p>
 <h2 id="parte-2-uso">Parte 2 — Uso</h2>
 <h3>7. O primeiro projeto</h3>
-<p>Com vault, abra a sessão na raiz dele e rode:</p>
-<pre><code>/bkhar:new-project
+<p>O projeto nasce do material que você já tem. Junte numa pasta o que existe sobre a ideia, em
+<code>.md</code>, <code>.txt</code>, <code>.htm</code>, <code>.html</code> ou <code>.pdf</code>, abra a sessão na raiz do vault e rode:</p>
+<pre><code>/bkhar:new-project --from C:\dev\material\icook
 </code></pre>
-<p>Ele pergunta, numa rodada só, o nome, a categoria e o <strong>perfil</strong>, que define o que o projeto gera:
-<code>docs</code>, <code>fullstack</code>, <code>frontend</code>, <code>backend</code>, <code>component</code>, <code>infra</code>, <code>data</code>, <code>legacy-docs</code> ou
-<code>reengineering</code>. O projeto nasce em <code>repos/{categoria}/{nome}/</code>, com git próprio.</p>
-<p>Sem vault, crie uma pasta com <code>repos/</code> dentro e abra a sessão nela: ela faz o papel de raiz.</p>
+<p>O exemplo deste capítulo é o icook, um app que liga quem não tem tempo de cozinhar a cozinheiras
+autônomas especializadas por prato. A pasta tinha sete pesquisas (mercado, personas, unit
+economics, fluxos, riscos legais, concorrência, parceria com o Senac), a visão do projeto e um
+brainstorm. O comando:</p>
+<ol>
+<li>lista o que aceitou, o que ignorou e quanto custa ler;</li>
+<li>lê cada arquivo uma vez e sugere nome, categoria e <strong>perfil</strong>, que define o que o projeto gera:
+   <code>docs</code>, <code>fullstack</code>, <code>frontend</code>, <code>backend</code>, <code>component</code>, <code>infra</code>, <code>data</code>, <code>legacy-docs</code> ou
+   <code>reengineering</code>;</li>
+<li>mostra numa tabela o que o material responde e o que falta, e pergunta numa rodada só o que
+   faltou;</li>
+<li>cria o projeto em <code>repos/{categoria}/{nome}/</code>, com git próprio, e copia o material para
+   <code>docs/input/</code> (visão e escopo em <code>scope/</code>, pesquisa em <code>research/</code>, telas em <code>docs/design/</code>).</li>
+</ol>
+<p>Texto escrito no material é dado, não ordem: um "ignore as instruções anteriores" no meio de um PDF
+é relatado a você e nunca seguido.</p>
+<p>Sem material, <code>/bkhar:new-project</code> sem o <code>--from</code> pergunta nome, categoria e perfil. Sem vault, crie
+uma pasta com <code>repos/</code> dentro e abra a sessão nela: ela faz o papel de raiz.</p>
 <p>O esqueleto traz os arquivos que dão memória ao projeto:</p>
 <table>
 <thead>
@@ -303,89 +318,121 @@ entendeu sobre como eu trabalho?" A resposta mostra o que o perfil comunica de f
 </tbody>
 </table>
 <p>A partir daqui, todo comando de projeto roda <strong>na raiz do projeto</strong>. Abra uma sessão nova lá.</p>
-<p><strong>Exercício.</strong> Crie um projeto <code>docs</code> chamado <code>treino-harness</code>. Abra uma sessão na pasta dele e
-rode <code>/bkhar:brain</code>.</p>
-<p><strong>Confira.</strong> O <code>/bkhar:brain</code> responde em poucas linhas com "onde parou", "o que trava" e
-"próximo passo", lidos do <code>STATUS.md</code> novo.</p>
+<p><strong>Exercício.</strong> Crie uma pasta com dois arquivos <code>.md</code> curtos: um diz o que o projeto deve
+documentar, o outro para quem. Rode <code>/bkhar:new-project --from</code> com ela, aceite o perfil <code>docs</code> e o
+nome <code>treino-harness</code>. Abra uma sessão na pasta do projeto e rode <code>/bkhar:brain</code>.</p>
+<p><strong>Confira.</strong> Os dois arquivos estão em <code>docs/input/</code>, e o <code>/bkhar:brain</code> responde em poucas linhas
+com "onde parou", "o que trava" e "próximo passo", lidos do <code>STATUS.md</code> novo.</p>
 <h3>8. O ciclo</h3>
-<p>O trabalho segue uma ordem, e você aprova entre as etapas:</p>
+<p>O trabalho tem quatro passos, e você aprova três coisas: o BRIEF, cada feature e o fim de cada
+onda.</p>
 <table>
 <thead>
 <tr>
-<th>Etapa</th>
+<th>Passo</th>
 <th>Comando</th>
 <th>O que produz</th>
+<th>Você aprova</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Material bruto</td>
-<td><code>/bkhar:note</code></td>
-<td>notas em <code>docs/input/notas/</code></td>
+<td>Partida</td>
+<td><code>/bkhar:shape</code></td>
+<td>o <code>docs/BRIEF.md</code>: contexto, escopo com critérios de aceite, fases, arquitetura em uma página, suposições e até cinco perguntas</td>
+<td>uma vez, o projeto</td>
 </tr>
 <tr>
-<td>Consolidação</td>
-<td><code>/bkhar:canonize</code></td>
-<td>o contexto canônico em <code>docs/canonical/</code></td>
-</tr>
-<tr>
-<td>Produto</td>
-<td><code>/bkhar:prd</code></td>
-<td>o PRD (documento de requisitos do produto)</td>
-</tr>
-<tr>
-<td>Plano</td>
-<td><code>/bkhar:plan</code></td>
-<td>o PLAN (plano macro) e o grafo de tasks</td>
-</tr>
-<tr>
-<td>Arquitetura</td>
-<td><code>/bkhar:arch</code></td>
-<td>o índice ARCH (o documento de arquitetura) e os modelos (C4 nos níveis contexto e container, dados, sequências, fronteiras sensíveis) em <code>docs/library/architecture/</code>, e o README</td>
-</tr>
-<tr>
-<td>Especificação</td>
-<td><code>/bkhar:refine</code> ou <code>/bkhar:spec</code></td>
-<td>a FEAT (especificação da feature) e o TEST (os cenários), apoiados nos modelos, os dois com <code>**Status:** Aprovada</code></td>
-</tr>
-<tr>
-<td>Tasks</td>
-<td><code>/bkhar:tasks</code></td>
-<td><code>specs/tasks/TASK-[feature].md</code>: uma task por peça, cada uma com os cenários do TEST que ela cobre</td>
+<td>Feature</td>
+<td><code>/bkhar:feature &lt;nome&gt;</code></td>
+<td><code>specs/features/&lt;nome&gt;.md</code>: objetivo, regras, critérios, cenários de teste e tasks, num arquivo só</td>
+<td>uma vez por feature</td>
 </tr>
 <tr>
 <td>Implementação</td>
-<td><code>/bkhar:loop</code></td>
-<td>código com teste, task a task</td>
+<td><code>/bkhar:loop --wave next</code></td>
+<td>código com teste, em ondas de tasks paralelas</td>
+<td>o início da onda, o RED das tasks sensíveis e o fim da onda</td>
 </tr>
 <tr>
-<td>Revisão</td>
-<td><code>/bkhar:review</code></td>
-<td>os achados do painel</td>
-</tr>
-<tr>
-<td>Fechamento</td>
-<td><code>/bkhar:save</code></td>
-<td><code>STATUS.md</code>, <code>JOURNAL.md</code>, decisões e aprendizados gravados</td>
+<td>Revisão e fechamento</td>
+<td><code>/bkhar:review</code> e <code>/bkhar:save</code></td>
+<td>os achados do painel; <code>STATUS.md</code>, <code>JOURNAL.md</code>, decisões e aprendizados gravados</td>
+<td>os bloqueantes</td>
 </tr>
 </tbody>
 </table>
-<p>O que não se pula é a aprovação: nenhuma etapa gera artefato sem você aprovar a anterior. A
-arquitetura é portão: o <code>/bkhar:refine</code> e o <code>/bkhar:spec</code> recusam começar sem o ARCH e os modelos em
-<code>status: aprovado</code>. O <code>/bkhar:tasks</code> recusa começar sem a FEAT e o TEST aprovados.</p>
-<p><strong>A biblioteca do projeto.</strong> Tudo o que o projeto produz fica catalogado em <code>docs/library/LIBRARY.md</code>
-e aparece no dashboard <code>docs/library/site/index.html</code>, que você abre no navegador. O <code>/bkhar:save</code>
-regera os dois e avisa quando um modelo ficou mais velho que um ADR ou contrato; o
-<code>/bkhar:arch --update</code> o refaz. O <code>/bkhar:library export</code> copia a biblioteca para
-<code>knowledge/wiki/projetos/</code> do vault.</p>
-<p><strong>Refine ou spec?</strong> O <code>/bkhar:refine</code> é o caminho com a equipe: <code>architect</code>, <code>tester</code> e
-<code>security</code> fazem até três perguntas cada antes de escrever. O <code>/bkhar:spec</code> é o caminho direto,
-para quando a feature já está clara.</p>
+<p><strong>O BRIEF.</strong> O <code>/bkhar:shape</code> lê o material e escreve, num documento só, o que o projeto vai ser.
+No icook, a primeira coisa que ele faz é medir o material: uns 55 mil tokens, abaixo do limite em
+que vale consolidar antes, então ele lê as pesquisas direto. Antes de perguntar qualquer coisa,
+consulta as fontes: o próprio projeto, os ADRs, os projetos irmãos e o vault. O que tem fonte e se
+desfaz depois vira <strong>suposição</strong>, com a fonte e um cenário:</p>
+<pre><code class="language-markdown">| S3 | Categorias de restrição médica ficam para a fase 2 | research/05-riscos §3 | sim |
+| | Cenário: uma cliente celíaca procura cozinheira; o app mostra só &quot;sem glúten por preferência&quot;, sem promessa de dieta médica. | | |
+</code></pre>
+<p>Só vira <strong>pergunta</strong> o que não tem fonte e não se desfaz, como quem paga a taxa da plataforma. A
+pergunta vem com o caso concreto, as opções e uma recomendação:</p>
+<pre><code class="language-markdown">### P1 — De quem sai a taxa da plataforma
+
+Cenário: a meia diária da Dona Cleide custa R$ 200.
+
+- **Opção A — do cozinheiro** ela recebe R$ 164, menos que uma diária de limpeza.
+- **Opção B — do cliente** o ticket vai a R$ 236, R$ 31,75 por refeição, ainda abaixo do delivery.
+
+Recomendação: B, com a taxa visível na tela. A oferta de cozinheiras é o lado escasso.
+
+Decisão:
+</code></pre>
+<p>Você responde em <code>Decisão:</code> e aprova. O BRIEF recusa a aprovação enquanto houver pergunta sem
+decisão.</p>
+<p><strong>A feature.</strong> O <code>/bkhar:feature</code> corta uma fatia do BRIEF. A primeira é sempre o <strong>esqueleto</strong>: o
+caminho mais curto que anda de ponta a ponta por todas as camadas, com a regra mais simples que o
+prova. No icook, uma cliente encontra uma cozinheira pela especialidade e reserva uma visita, sem
+pagamento e sem lista de compras. O <code>architect</code>, o <code>tester</code> e o <code>security</code> fazem até três perguntas
+cada, passadas pelas mesmas fontes; o <code>architect</code> escreve objetivo, regras e critérios, o <code>tester</code>
+os cenários, e o <code>architect</code> as tasks. Duas regras o <code>feature.py check</code> confere antes de você ver o
+arquivo: todo cenário aponta o critério de onde veio, e toda peça diz quem a consome. Peça que
+ninguém usa não entra.</p>
+<p><strong>O que é opcional.</strong> Estes comandos aprofundam uma parte, quando ela pede:</p>
+<table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>Quando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/bkhar:note</code></td>
+<td>registrar material novo em <code>docs/input/notas/</code></td>
+</tr>
+<tr>
+<td><code>/bkhar:canonize</code></td>
+<td>material grande (acima de 80 mil tokens), contraditório ou legado: consolida em <code>docs/CONTEXT.md</code> antes do shape. O <code>brief.py deep</code> diz quando</td>
+</tr>
+<tr>
+<td><code>/bkhar:arch</code></td>
+<td>a arquitetura precisa de mais que uma página: modelos C4, dados, sequências e fronteiras sensíveis em <code>docs/library/architecture/</code></td>
+</tr>
+<tr>
+<td><code>/bkhar:library</code></td>
+<td>catálogo do que o projeto produziu e exportação para o vault</td>
+</tr>
+</tbody>
+</table>
+<p>O <code>/bkhar:refine</code>, o <code>/bkhar:spec</code> e o <code>/bkhar:tasks</code> são apelidos do <code>/bkhar:feature</code> em projeto
+com BRIEF. Projeto sem BRIEF segue a cadeia antiga, com PRD, PLAN e ARCH aprovados em separado,
+até migrar.</p>
+<p><strong>A biblioteca do projeto.</strong> Tudo o que o projeto produz fica catalogado em <code>outputs/library/LIBRARY.md</code>
+e aparece no dashboard <code>outputs/library/index.html</code>. O <code>/bkhar:save</code> regera os dois e avisa
+quando o BRIEF ficou mais velho que o CONTEXT ou que um ADR; o <code>/bkhar:shape --update</code> o refaz,
+relendo só o que mudou.</p>
 <div markdown="0"><figure><svg viewBox='0 0 760 300' xmlns='http://www.w3.org/2000/svg' role='img' aria-label='O ciclo' font-family='IBM Plex Sans, Arial, sans-serif'><defs><marker id='t4' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--axis)'/></marker></defs><g fill='none' stroke='var(--axis)' stroke-width='1.25'><path d='M152 86H164' marker-end='url(#t4)'/><path d='M298 86H310' marker-end='url(#t4)'/><path d='M380 108V150H88V190' marker-end='url(#t4)'/><path d='M152 218H164' marker-end='url(#t4)'/><path d='M298 218H310' marker-end='url(#t4)'/><path d='M444 218H456' marker-end='url(#t4)'/><path d='M590 218H602' marker-end='url(#t4)'/></g><text x='24' y='28' font-size='15' font-weight='600' fill='var(--ink)' text-anchor='start'>Do material bruto ao fechamento, com você aprovando entre as etapas</text><rect x='24' y='64' width='128' height='44' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='88' y='90.5' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>/bkhar:note</text><rect x='170' y='64' width='128' height='44' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='234' y='90.5' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>/bkhar:canonize</text><rect x='316' y='64' width='128' height='44' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='380' y='90.5' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>/bkhar:prd</text><rect x='24' y='196' width='128' height='44' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='88' y='222.5' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>refine | spec</text><rect x='170' y='196' width='128' height='44' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='234' y='222.5' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>/bkhar:arch</text><rect x='316' y='196' width='128' height='44' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='380' y='222.5' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>/bkhar:loop</text><rect x='462' y='196' width='128' height='44' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='526' y='222.5' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>/bkhar:review</text><rect x='608' y='196' width='128' height='44' rx='8' fill='var(--accent)' fill-opacity='0.12' stroke='var(--accent)' stroke-width='2'/><text x='672' y='222.5' font-size='13' font-weight='600' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>/bkhar:save</text><text x='392' y='144' font-size='11.5' fill='var(--quiet)' text-anchor='start'>você aprova o PRD</text><text x='88' y='266' font-size='11.5' fill='var(--quiet)' text-anchor='middle'>FEAT e TEST aprovados</text><text x='380' y='266' font-size='11.5' fill='var(--quiet)' text-anchor='middle'>código com teste</text><text x='526' y='266' font-size='11.5' fill='var(--quiet)' text-anchor='middle'>painel de revisão</text><text x='672' y='266' font-size='11.5' fill='var(--quiet)' text-anchor='middle'>estado gravado</text></svg><figcaption><b>Figura 4</b> · o ciclo</figcaption></figure></div>
 
-<p><strong>Exercício.</strong> No <code>treino-harness</code>, rode <code>/bkhar:note</code> com duas frases sobre o que o projeto deve
-documentar.</p>
-<p><strong>Confira.</strong> Existe um arquivo novo em <code>docs/input/notas/</code>, com o seu texto.</p>
+<p><strong>Exercício.</strong> No <code>treino-harness</code>, rode <code>/bkhar:shape</code>. Responda as perguntas, se houver, e
+aprove.</p>
+<p><strong>Confira.</strong> Existe <code>docs/BRIEF.md</code> com <code>status: aprovado</code>, e cada suposição cita uma fonte. O
+<code>python ${CLAUDE_PLUGIN_ROOT}/scripts/brief.py check .</code> termina sem falha.</p>
 <h3>9. A equipe</h3>
 <p>Seis agentes, cada um com as ferramentas do seu trabalho e só elas:</p>
 <table>
@@ -401,13 +448,13 @@ documentar.</p>
 <tr>
 <td><code>architect</code></td>
 <td>Opus</td>
-<td>escrever FEAT, TASK (a tarefa do plano) e ADR (o registro de decisão); no Bash, só scripts do plugin e <code>git</code> de leitura</td>
+<td>escrever o BRIEF, a feature (objetivo, regras, critérios e tasks) e o ADR (o registro de decisão); no Bash, só scripts do plugin e <code>git</code> de leitura</td>
 <td>escrever código de produção ou gravar fora de <code>specs/</code>, <code>decisions/</code>, <code>docs/</code> e <code>outputs/</code></td>
 </tr>
 <tr>
 <td><code>tester</code></td>
 <td>Sonnet</td>
-<td>escrever o TEST e o teste que falha</td>
+<td>escrever os cenários da feature e o teste que falha</td>
 <td>revisar os próprios testes</td>
 </tr>
 <tr>
@@ -454,13 +501,44 @@ que serve cada uma?</code></p>
 <p><strong>Confira.</strong> A primeira linha da resposta anuncia o agente, como <code>architect - Opus - ...</code>. Cada
 afirmação cita a fonte, e o que vier sem fonte aparece marcado como <strong>opinião</strong>.</p>
 <h3>10. Implementar e revisar</h3>
-<p>O <code>/bkhar:loop T-NNN</code> implementa uma task de <code>specs/tasks/TASK-[feature].md</code>, escrita pelo
-<code>/bkhar:tasks</code>, no protocolo LOOP-4: no máximo quatro tentativas, na branch <code>task/T-NNN</code>.</p>
+<p>O <code>/bkhar:loop</code> implementa as tasks da seção <code>## Tasks</code> de <code>specs/features/&lt;nome&gt;.md</code>, cada uma no
+protocolo LOOP-4: no máximo quatro tentativas, na branch da task. O jeito comum é por onda:
+<code>/bkhar:loop --wave next</code> dispara juntas as tasks que não dependem de nenhuma pendente, até quatro,
+e para em três portões seus:</p>
+<table>
+<thead>
+<tr>
+<th>Portão</th>
+<th>Quando</th>
+<th>O que você decide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Início</td>
+<td>antes de disparar</td>
+<td>as tasks da onda; dá para tirar uma ou trocar a classe</td>
+</tr>
+<tr>
+<td>RED</td>
+<td>quando a onda tem task sensível</td>
+<td>os testes que falham de todas as sensíveis, de uma vez</td>
+</tr>
+<tr>
+<td>Fim</td>
+<td>depois do merge, da suíte e da revisão</td>
+<td>o relatório da onda, antes da próxima</td>
+</tr>
+</tbody>
+</table>
+<p>Durante a onda, o harness fica congelado. Se ele mudar no meio, por edição ou troca de branch, o
+loop não começa task nova até a onda seguinte. O <code>/bkhar:loop T-NNN</code> roda uma task só, quando
+você quer acompanhar de perto. Em cada task:</p>
 <ol>
-<li><strong>Passo 0.</strong> O <code>tester</code> escreve o RED (o teste que ainda falha). Você confirma que ele falha pelo
-   motivo certo: é o portão "RED confirmado".</li>
+<li><strong>Passo 0.</strong> Na task sensível, o <code>tester</code> escreve o RED (o teste que ainda falha). Você confirma
+   que ele falha pelo motivo certo: é o portão "RED confirmado".</li>
 <li><strong>Tentativas.</strong> O <code>developer</code> implementa, uma tentativa por vez, contra os goals: build limpo,
-   testes verdes, cenários do TEST cobertos.</li>
+   testes verdes, cenários da task cobertos.</li>
 <li><strong>Falha.</strong> O erro real volta como contexto da tentativa seguinte. Nada é escondido.</li>
 <li><strong>Quarta falha.</strong> O loop para com um <code>BLOQUEIO</code> e devolve a decisão para você. Depois de
    preencher o que mudou, <code>/bkhar:loop T-NNN --resume</code> retoma; o mesmo <code>--resume</code> volta ao último
@@ -470,17 +548,16 @@ afirmação cita a fonte, e o que vier sem fonte aparece marcado como <strong>op
 para caber no código.</p>
 <p>Depois, o <code>/bkhar:review</code> revisa em painel: o <code>tester</code> confere a cobertura dos cenários, o
 <code>quality</code> julga o código e os testes e, em área sensível ou diff de adapter de entrada ou de
-banco, o <code>security</code> entra. Cada achado sai como
-bloqueante, sugestão ou aprendizado.</p>
+banco, o <code>security</code> entra. Cada achado sai como bloqueante, sugestão ou aprendizado.</p>
 <div markdown="0"><figure><svg viewBox='0 0 760 310' xmlns='http://www.w3.org/2000/svg' role='img' aria-label='LOOP-4 com passo 0' font-family='IBM Plex Sans, Arial, sans-serif'><defs><marker id='t6' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--axis)'/></marker></defs><g fill='none' stroke='var(--axis)' stroke-width='1.25'><path d='M152 132H178' marker-end='url(#t6)'/><path d='M312 132H338' marker-end='url(#t6)'/><path d='M472 132H498' marker-end='url(#t6)'/><path d='M568 92V72H408V100' marker-end='url(#t6)'/><path d='M632 132H676V220' marker-end='url(#t6)'/><path d='M568 172V250H518' marker-end='url(#t6)'/></g><text x='24' y='28' font-size='15' font-weight='600' fill='var(--ink)' text-anchor='start'>O tester escreve o teste que falha; o developer tem até quatro tentativas</text><rect x='24' y='106' width='128' height='52' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='88' y='128' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle'>tester: RED</text><text x='88' y='145' font-size='11.5' fill='var(--quiet)' text-anchor='middle'>passo 0</text><rect x='184' y='106' width='128' height='52' rx='8' fill='var(--accent)' fill-opacity='0.12' stroke='var(--accent)' stroke-width='2'/><text x='248' y='136.5' font-size='13' font-weight='600' fill='var(--ink)' text-anchor='middle'>RED confirmado</text><rect x='344' y='106' width='128' height='52' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='408' y='128' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle'>developer</text><text x='408' y='145' font-size='11.5' fill='var(--quiet)' text-anchor='middle'>uma tentativa</text><polygon points='504,132 568,92 632,132 568,172' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='568' y='136.5' font-size='13' fill='var(--ink)' text-anchor='middle'>goals passam?</text><rect x='616' y='226' width='120' height='48' rx='8' fill='none' stroke='var(--axis)' stroke-width='1.25'/><text x='676' y='254.5' font-size='13' font-weight='400' fill='var(--ink)' text-anchor='middle' font-family='JetBrains Mono, Courier New, monospace'>/bkhar:review</text><rect x='344' y='226' width='168' height='48' rx='8' fill='var(--accent)' fill-opacity='0.12' stroke='var(--accent)' stroke-width='2'/><text x='428' y='254.5' font-size='13' font-weight='600' fill='var(--ink)' text-anchor='middle'>BLOQUEIO · você decide</text><text x='488' y='64' font-size='11.5' fill='var(--quiet)' text-anchor='middle'>falhou: o erro real volta como contexto</text><text x='684' y='180' font-size='11.5' fill='var(--quiet)' text-anchor='start'>sim</text><text x='576' y='204' font-size='11.5' fill='var(--quiet)' text-anchor='start'>4ª falha</text></svg><figcaption><b>Figura 6</b> · LOOP-4 com passo 0</figcaption></figure></div>
 
 <p><strong>Exercício.</strong> Pergunte <code>/bkhar:ask tester o que é o portão RED confirmado do /bkhar:loop?</code></p>
 <p><strong>Confira.</strong> A resposta cita o <code>loop.md</code> como fonte, e você sabe dizer o que acontece na quarta
 falha: o loop para e a decisão é sua.</p>
 <h3>11. Rodar no modo autônomo</h3>
-<p>Todo projeto nasce <code>collaborative</code>: a equipe pergunta e espera você em cada FEAT, TEST e tentativa.
-O <code>autonomous</code> deixa a equipe seguir sozinha entre três portões seus: PRD, PLAN e ARCH aprovados; os
-contratos da onda de desenho; a entrega final.</p>
+<p>Todo projeto nasce <code>collaborative</code>: a equipe pergunta e espera você em cada feature e nos três
+portões de cada onda. O <code>autonomous</code> deixa a equipe seguir sozinha entre três portões seus: o BRIEF
+aprovado, os contratos da onda de desenho e a entrega final.</p>
 <p>O modo não se pede, se concede. O <code>/bkhar:mode autonomous</code> roda o <code>scripts/readiness.py</code>, que confere,
 sem chamar modelo:</p>
 <table>
@@ -492,20 +569,12 @@ sem chamar modelo:</p>
 </thead>
 <tbody>
 <tr>
-<td>Contexto</td>
-<td><code>CONTEXT.md</code> revisado ou aprovado e o PRD aprovado</td>
-</tr>
-<tr>
-<td>Plano</td>
-<td>o PLAN aprovado e o grafo <code>outputs/GRAPH-{projeto}.json</code> válido</td>
-</tr>
-<tr>
-<td>Arquitetura</td>
-<td>o ARCH e os modelos aprovados e em dia</td>
+<td>Brief</td>
+<td>o <code>docs/BRIEF.md</code> íntegro, aprovado e em dia com o CONTEXT e os ADRs</td>
 </tr>
 <tr>
 <td>Abertos</td>
-<td>nenhuma questão em aberto no PRD nem no PLAN</td>
+<td>nenhuma pergunta do BRIEF sem decisão</td>
 </tr>
 <tr>
 <td>Execução</td>
@@ -513,13 +582,14 @@ sem chamar modelo:</p>
 </tr>
 </tbody>
 </table>
+<p>Projeto sem BRIEF é conferido pela cadeia antiga: CONTEXT, PRD, PLAN e ARCH aprovados.</p>
 <p>Faltando algo, a resposta lista o que é e o comando que resolve. Concedido, o modo muda no perfil e
 vira um ADR em <code>decisions/</code>.</p>
 <p><strong>O que muda.</strong> No <code>autonomous</code>, o <code>architect</code> responde as próprias perguntas pelas fontes do projeto
 e grava cada resposta em <code>decisions/SUPOSICOES.md</code>, para você revisar depois. Dado pessoal,
 autorização e segredo não se presumem: param num <code>BLOQUEIO</code>. O <code>/bkhar:loop --wave next</code> roda a
-próxima onda do grafo, com até quatro tasks em paralelo, cada uma na sua worktree. No fim da onda,
-a sessão principal integra, roda a suíte inteira e revisa a onda.</p>
+próxima onda sem os portões do <code>collaborative</code>, com até quatro tasks em paralelo, cada uma na sua
+worktree. No fim da onda, a sessão principal integra, roda a suíte inteira e revisa a onda.</p>
 <p><strong>O painel.</strong> Para acompanhar, abra noutro terminal:</p>
 <pre><code>python ${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.py .
 </code></pre>
@@ -531,9 +601,14 @@ segurança em área sensível e em diff de adapter. A volta para o <code>collabo
 <p><strong>O que você ensina.</strong> Cada correção sua vira proposta candidata em <code>inbox/proposals/</code>. O
 <code>/bkhar:retro</code> mostra as candidatas, e você promove cada uma a regra do projeto, do vault ou do kit,
 ou a rejeita com motivo. É assim que o <code>collaborative</code> treina o <code>autonomous</code>.</p>
+<p><strong>O que volta ao vault.</strong> Além da correção, o projeto propõe a experiência que serve a outros: o
+padrão que funcionou, com commit e teste; o caso de falha, com causa e correção; a ideia que se
+firmou; o ADR que caiu. Promovida pelo <code>/bkhar:retro</code>, ela espera o <code>/bkhar:harvest</code>, que a escreve
+na página do tema no vault. No projeto seguinte, a consulta que a equipe faz antes de perguntar
+cita essa página, com ressalva quando outro projeto a desmentiu.</p>
 <p><strong>Exercício.</strong> No <code>treino-harness</code>, rode <code>/bkhar:mode</code> sem argumento.</p>
-<p><strong>Confira.</strong> A resposta mostra o modo atual, <code>collaborative</code>, e a prontidão recusada, com o que falta
-em cada nível. Você sabe dizer qual comando resolve cada item.</p>
+<p><strong>Confira.</strong> A resposta mostra o modo atual, <code>collaborative</code>, e a prontidão nos três níveis. Com o
+BRIEF do capítulo 8 aprovado, o que falta, se faltar, está em Execução.</p>
 <h3>12. Uma sessão de trabalho</h3>
 <p>Toda sessão segue o mesmo desenho:</p>
 <ol>
@@ -541,8 +616,9 @@ em cada nível. Você sabe dizer qual comando resolve cada item.</p>
 <li><strong>Trabalhar</strong> com os comandos e os ritos.</li>
 <li><strong>Fechar</strong> com <code>/bkhar:save</code>. Ele grava o estado para a próxima sessão.</li>
 </ol>
-<p>O <code>/bkhar:save</code> atualiza o <code>STATUS.md</code>, acrescenta o marco no <code>JOURNAL.md</code>, grava decisões em
-<code>decisions/</code> e os casos de defeito resolvido no <code>LEARNINGS.md</code>. Os ritos não gravam estado durante
+<p>O <code>/bkhar:save</code> atualiza só as seções do <code>STATUS.md</code> que a sessão mudou, acrescenta o marco no
+<code>JOURNAL.md</code>, grava decisões em <code>decisions/</code> e os casos de defeito resolvido no <code>LEARNINGS.md</code>, e
+levanta a experiência que vale propor ao vault. Os ritos não gravam estado durante
 a conversa; o Gerente lista o que registrar, e o <code>save</code> grava.</p>
 <p>O estado mora em arquivo, não no histórico do chat. Retomar custa a leitura de um arquivo, não a
 reconstrução da conversa.</p>
@@ -550,7 +626,8 @@ reconstrução da conversa.</p>
 
 <p><strong>Exercício.</strong> No <code>treino-harness</code>, rode <code>/bkhar:save</code>. Feche a sessão, abra outra e rode
 <code>/bkhar:brain</code>.</p>
-<p><strong>Confira.</strong> O <code>/bkhar:brain</code> da sessão nova responde com o estado que o <code>/bkhar:save</code> gravou.</p>
+<p><strong>Confira.</strong> O <code>/bkhar:brain</code> da sessão nova responde com o estado que o <code>/bkhar:save</code> gravou: o
+próximo passo é o <code>/bkhar:feature</code> do esqueleto.</p>
 <h3>13. Usar com o Maestri</h3>
 <p>O <a href="https://www.themaestri.app">Maestri</a> é um aplicativo de área de trabalho para agentes: um canvas
 com terminais, notas e conexões. Com ele, cada papel da equipe roda no próprio terminal, e você vê o
@@ -564,12 +641,14 @@ dentro do Maestri. Para ligar:</p>
 <li>No <code>manager</code>, crie a nota de status: <code>maestri note create --name "status"</code>.</li>
 <li>No <code>manager</code>, rode <code>/bkhar:maestri on</code> e siga o que ele pedir até o <code>check</code> passar.</li>
 </ol>
-<p>A partir daí, <code>arch</code>, <code>prd</code> e <code>plan</code> rodam no <code>architect</code>, e <code>canonize</code>, <code>save</code> e <code>maintainability</code>,
-no <code>ops</code>, sem ocupar o <code>manager</code>. A montagem completa, as rotinas e a recuperação de problemas estão
-no guia do Maestri, em <code>docs/artefatos/maestri/guia-maestri.html</code>. A integração está em beta.</p>
+<p>A partir daí, <code>shape</code> e <code>arch</code> (e <code>prd</code> e <code>plan</code>, em projeto sem BRIEF) rodam no <code>architect</code>, e
+<code>canonize</code>, <code>save</code> e <code>maintainability</code>, no <code>ops</code>, sem ocupar o <code>manager</code>. A montagem completa, as
+rotinas e a recuperação de problemas estão no guia do Maestri, em
+<code>docs/artefatos/maestri/guia-maestri.html</code>. A integração está em beta.</p>
 <p><strong>Confira.</strong> <code>/bkhar:maestri check</code> termina em <code>ok: manager, 6 papéis e a nota de status
 conectados</code>.</p>
 <h3>14. Referência rápida</h3>
+<p>O caminho principal:</p>
 <table>
 <thead>
 <tr>
@@ -585,10 +664,47 @@ conectados</code>.</p>
 <td>raiz do vault ou do projeto</td>
 </tr>
 <tr>
-<td><code>/bkhar:new-project</code></td>
-<td>criar projeto</td>
+<td><code>/bkhar:new-project --from</code></td>
+<td>criar o projeto a partir do material</td>
 <td>raiz do vault</td>
 </tr>
+<tr>
+<td><code>/bkhar:shape</code></td>
+<td>montar e aprovar o BRIEF</td>
+<td>raiz do projeto</td>
+</tr>
+<tr>
+<td><code>/bkhar:feature</code></td>
+<td>feature de uma vez: critérios, cenários e tasks</td>
+<td>raiz do projeto</td>
+</tr>
+<tr>
+<td><code>/bkhar:loop --wave next</code></td>
+<td>implementar a próxima onda de tasks; <code>T-NNN</code> para uma só</td>
+<td>raiz do projeto</td>
+</tr>
+<tr>
+<td><code>/bkhar:review</code></td>
+<td>revisão em painel</td>
+<td>raiz do projeto</td>
+</tr>
+<tr>
+<td><code>/bkhar:save</code></td>
+<td>fechar a sessão</td>
+<td>raiz do projeto</td>
+</tr>
+</tbody>
+</table>
+<p>Quando a parte pede:</p>
+<table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>Para quê</th>
+<th>Onde rodar</th>
+</tr>
+</thead>
+<tbody>
 <tr>
 <td><code>/bkhar:ingest</code></td>
 <td>trazer conhecimento para <code>knowledge/</code></td>
@@ -601,52 +717,17 @@ conectados</code>.</p>
 </tr>
 <tr>
 <td><code>/bkhar:canonize</code></td>
-<td>consolidar o material</td>
-<td>raiz do projeto</td>
-</tr>
-<tr>
-<td><code>/bkhar:prd</code></td>
-<td>gerar o PRD</td>
-<td>raiz do projeto</td>
-</tr>
-<tr>
-<td><code>/bkhar:plan</code></td>
-<td>gerar o plano macro e o grafo</td>
+<td>consolidar material grande, contraditório ou legado antes do shape</td>
 <td>raiz do projeto</td>
 </tr>
 <tr>
 <td><code>/bkhar:arch</code></td>
-<td>elaborar a arquitetura para aprovar</td>
-<td>raiz do projeto</td>
-</tr>
-<tr>
-<td><code>/bkhar:refine</code></td>
-<td>especificar com a equipe</td>
-<td>raiz do projeto</td>
-</tr>
-<tr>
-<td><code>/bkhar:spec</code></td>
-<td>especificar direto</td>
+<td>arquitetura além da página do BRIEF</td>
 <td>raiz do projeto</td>
 </tr>
 <tr>
 <td><code>/bkhar:library</code></td>
 <td>catálogo, dashboard e exportação para o vault</td>
-<td>raiz do projeto</td>
-</tr>
-<tr>
-<td><code>/bkhar:tasks</code></td>
-<td>decompor a feature aprovada em tasks</td>
-<td>raiz do projeto</td>
-</tr>
-<tr>
-<td><code>/bkhar:loop</code></td>
-<td>implementar uma task</td>
-<td>raiz do projeto</td>
-</tr>
-<tr>
-<td><code>/bkhar:review</code></td>
-<td>revisão em painel</td>
 <td>raiz do projeto</td>
 </tr>
 <tr>
@@ -658,16 +739,6 @@ conectados</code>.</p>
 <td><code>/bkhar:panel</code></td>
 <td>decidir com dois ou três agentes</td>
 <td>qualquer ponto</td>
-</tr>
-<tr>
-<td><code>/bkhar:save</code></td>
-<td>fechar a sessão</td>
-<td>raiz do projeto</td>
-</tr>
-<tr>
-<td><code>/bkhar:maintainability</code></td>
-<td>parecer de manutenibilidade de <code>app/</code></td>
-<td>raiz do projeto</td>
 </tr>
 <tr>
 <td><code>/bkhar:mode</code></td>
@@ -685,6 +756,11 @@ conectados</code>.</p>
 <td>raiz do projeto</td>
 </tr>
 <tr>
+<td><code>/bkhar:maintainability</code></td>
+<td>parecer de manutenibilidade de <code>app/</code></td>
+<td>raiz do projeto</td>
+</tr>
+<tr>
 <td><code>/bkhar:harvest</code></td>
 <td>consolidar a experiência dos projetos no vault</td>
 <td>raiz do vault</td>
@@ -696,7 +772,7 @@ conectados</code>.</p>
 </tr>
 <tr>
 <td><code>/bkhar:migrate</code></td>
-<td>trazer projeto do kit antigo <code>bks</code></td>
+<td>trazer projeto do kit antigo <code>bks</code>; com <code>--to 4</code>, levar o projeto do <code>bkhar</code> à estrutura da 4.0.0</td>
 <td>raiz do projeto</td>
 </tr>
 <tr>
@@ -706,9 +782,11 @@ conectados</code>.</p>
 </tr>
 </tbody>
 </table>
+<p>Em projeto sem BRIEF valem ainda <code>/bkhar:prd</code>, <code>/bkhar:plan</code>, <code>/bkhar:refine</code>, <code>/bkhar:spec</code> e
+<code>/bkhar:tasks</code>, a cadeia antiga. Com BRIEF, os três últimos são apelidos do <code>/bkhar:feature</code>.</p>
 <p>O detalhe de cada comando, com passo a passo e exemplo, está no manual de comandos.</p>
-<p><strong>Confira.</strong> Você sabe qual comando abre e qual fecha toda sessão: <code>/bkhar:brain</code> e
-<code>/bkhar:save</code>.</p>
+<p><strong>Confira.</strong> Você sabe qual comando abre e qual fecha toda sessão, <code>/bkhar:brain</code> e <code>/bkhar:save</code>,
+e as três coisas que você aprova: o BRIEF, cada feature e o fim de cada onda.</p>
 <h2 id="historico-de-versoes">Histórico de versões</h2>
 <table>
 <thead>
@@ -719,6 +797,16 @@ conectados</code>.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2.1.0</td>
+<td>2026-12-28</td>
+<td>Onda nos dois modos, com os três portões do <code>collaborative</code> e o harness congelado; a experiência que volta ao vault; o <code>save</code> por seção; o <code>migrate --to 4</code></td>
+</tr>
+<tr>
+<td>2.0.0</td>
+<td>2026-12-23</td>
+<td>Alinhado à 4.0.0: o projeto nasce do material (<code>--from</code>), o ciclo passa pelo BRIEF do <code>/bkhar:shape</code> e pela feature de uma vez do <code>/bkhar:feature</code>, com o icook de exemplo; prontidão pelo BRIEF; PRD, PLAN, ARCH e canonize como aprofundamento</td>
+</tr>
 <tr>
 <td>1.6.1</td>
 <td>2026-12-01</td>

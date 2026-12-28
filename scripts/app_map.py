@@ -26,6 +26,8 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import risk  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'hooks', 'scripts'))
+import _gitexe as gitexe  # noqa: E402
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, 'reconfigure'):
@@ -105,7 +107,7 @@ def under(path, root):
 
 def git_commit(repo):
     try:
-        out = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=repo, capture_output=True, text=True)
+        out = subprocess.run([gitexe.git(repo), 'rev-parse', '--short', 'HEAD'], cwd=repo, capture_output=True, text=True)
         return out.stdout.strip() or None
     except OSError:
         return None
@@ -505,7 +507,7 @@ def segment_of(repo, path):
 
 
 def changed_files(repo, git_range):
-    out = subprocess.run(['git', 'diff', '--name-only', git_range], cwd=repo, capture_output=True, text=True)
+    out = subprocess.run([gitexe.git(repo), 'diff', '--name-only', git_range], cwd=repo, capture_output=True, text=True)
     if out.returncode != 0:
         raise MapError('git diff %s falhou: %s' % (git_range, out.stderr.strip()))
     return [l for l in out.stdout.splitlines() if l.strip()]

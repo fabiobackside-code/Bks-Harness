@@ -43,6 +43,13 @@ def project():
     return root
 
 
+def in_vault():
+    vault = tempfile.mkdtemp()
+    root = os.path.join(vault, 'repos', 'private', 'proj')
+    os.makedirs(os.path.join(root, 'decisions'))
+    return root, vault
+
+
 def test_propose():
     print('\nproposta candidata')
     root = project()
@@ -90,7 +97,7 @@ def test_scrub():
 
 def test_vault_export():
     print('\nida ao vault')
-    root, vault = project(), tempfile.mkdtemp()
+    root, vault = in_vault()
     try:
         ok = lr.propose(root, 'aprendizado', 'Teste de integração sobe PostgreSQL por Testcontainers.',
                         'commit abc123 corrigiu o teste flaky', origem='/bkhar:review · quality')
@@ -106,13 +113,12 @@ def test_vault_export():
         check('exportar de novo não duplica', again['exportadas'] == [], again)
         check('sem vault não faz nada', lr.export_to_vault(root, None)['exportadas'] == [])
     finally:
-        shutil.rmtree(root)
         shutil.rmtree(vault)
 
 
 def test_promote_and_reject():
     print('\npromoção e rejeição')
-    root, vault, kit = project(), tempfile.mkdtemp(), tempfile.mkdtemp()
+    (root, vault), kit = in_vault(), tempfile.mkdtemp()
     try:
         a = lr.propose(root, 'correcao', 'Regra A.', 'ev', origem='x')
         b = lr.propose(root, 'correcao', 'Regra B.', 'ev', origem='x')
@@ -139,7 +145,7 @@ def test_promote_and_reject():
         except lr.LearningError:
             check('promover ao vault sem vault recusa', True)
     finally:
-        for d_ in (root, vault, kit):
+        for d_ in (vault, kit):
             shutil.rmtree(d_)
 
 

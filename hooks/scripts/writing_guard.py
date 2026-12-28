@@ -63,6 +63,8 @@ NOTE_START = re.compile(r'^\s*(>\s*)+\*Decis[aã]o:')
 QUOTE = re.compile(r'^\s*(>\s*)+')
 LIST_ITEM = re.compile(r'^\s*([-*]|\d+\.)\s+')
 NOT_PROSE = re.compile(r'^\s*(\||#|---|\*\*\*|<)')
+BRIEF_NAME = 'brief.md'
+BRIEF_ID = re.compile(r'^(S|P)\d+$')
 SENTENCE_SPLIT = re.compile(r'(?<=[.!?])\**\s+(?=[A-ZÀ-Ú"*(])')
 
 
@@ -136,8 +138,14 @@ def prose_lines(lines):
         yield i + 1, line
 
 
-def analyze(text, known, max_words=MAX_WORDS):
-    """Lista de (linha, regra, trecho) do documento inteiro."""
+def is_brief(path):
+    return os.path.basename(path).lower() == BRIEF_NAME
+
+
+def analyze(text, known, max_words=MAX_WORDS, brief=False):
+    """Lista de (linha, regra, trecho); no BRIEF, ids S/P e fonte com ADR fazem parte do formato."""
+    if brief:
+        known = set(known) | {'BRIEF'}
     findings = []
     defined = set()
     paragraph = []
@@ -173,7 +181,7 @@ def analyze(text, known, max_words=MAX_WORDS):
             continue
 
         bare = CODE_SPAN.sub('', line)
-        for _ in ADR.finditer(bare):
+        for _ in ([] if brief else ADR.finditer(bare)):
             add(n, 'ADR fora da nota de decisão', line)
         if EMOJI.search(line):
             add(n, 'emoji ou marca de severidade', line)
@@ -182,7 +190,7 @@ def analyze(text, known, max_words=MAX_WORDS):
                 add(n, 'muleta: ' + rule, line)
         for m in ACRONYM.finditer(bare):
             s = m.group(0)
-            if s in known or s in defined:
+            if s in known or s in defined or (brief and BRIEF_ID.match(s)):
                 continue
             defined.add(s)
             if not re.search(r'\b%s\s*\(|\(\s*%s\b' % (s, s), bare):
@@ -221,7 +229,7 @@ def hook(payload):
         return
     with io.open(path, encoding='utf-8') as fh:
         text = fh.read()
-    findings = analyze(text, known_acronyms(path))
+    findings = analyze(text, known_acronyms(path), brief=is_brief(path))
     ranges = written_ranges(payload, text)
     if ranges is not None:
         findings = [f for f in findings if any(a <= f[0] <= b for a, b in ranges)]
@@ -252,7 +260,7 @@ def cli(argv):
     total = []
     for f in files:
         with io.open(f, encoding='utf-8-sig') as fh:
-            for n, rule, t in analyze(fh.read(), known_acronyms(f), max_words):
+            for n, rule, t in analyze(fh.read(), known_acronyms(f), max_words, brief=is_brief(f)):
                 total.append((f, n, rule, t))
     if summary:
         counts = {}

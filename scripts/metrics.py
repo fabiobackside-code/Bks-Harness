@@ -22,7 +22,8 @@ if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 STATUS_LABEL = {'running': 'em curso', 'blocked': 'bloqueada', 'terminal': 'terminal', 'done': 'concluída'}
-TAG = re.compile(r'<tool-use-id>([^<]+)</tool-use-id>.*?<subagent_tokens>(\d+)</subagent_tokens>', re.S)
+MAIN_ROLE = 'manager'
+TASK_ID = re.compile(r'\bT-\d+\b')
 
 
 def _ts(text):
@@ -72,8 +73,11 @@ def windows(st, now):
 
 
 def _records(paths):
-    """Mensagens com uso, notificações de subagente e perguntas ao usuário, com a hora de cada uma."""
-    msgs, calls, subs, asks, seen = [], {}, [], [], set()
+    """Mensagens com uso, consumo de subagente por papel e perguntas ao usuário, com a hora de cada uma."""
+    msgs, subs, asks, seen = [], [], [], set()
+    ledger = session_cost.SubagentLedger()
+    for path in paths:
+        ledger.meta.update(session_cost.subagent_meta(path))
     for path in paths:
         with io.open(path, encoding='utf-8', errors='replace') as fh:
             for line in fh:
@@ -89,13 +93,16 @@ def _records(paths):
                 for blk in content if isinstance(content, list) else []:
                     if isinstance(blk, dict) and blk.get('type') == 'tool_use':
                         if blk.get('name') == 'Agent':
-                            role = (blk.get('input') or {}).get('subagent_type') or 'geral'
-                            calls[blk.get('id')] = role.split(':')[-1]
+                            inp = blk.get('input') or {}
+                            ledger.call(blk.get('id'), inp.get('subagent_type'), inp.get('model'),
+                                        inp.get('description'))
                         elif blk.get('name') == 'AskUserQuestion':
                             asks.append(at)
                 if 'subagent_tokens' in line:
-                    for uid, tokens in TAG.findall(line):
-                        subs.append((at, uid, int(tokens)))
+                    for aid, uid, tokens in session_cost.notifications(line):
+                        delta = ledger.notify(aid, uid, tokens)
+                        if delta:
+                            subs.append((at, aid, uid, delta))
                 usage = m.get('usage') if isinstance(m, dict) else None
                 if not isinstance(usage, dict):
                     continue
@@ -111,7 +118,10 @@ def _records(paths):
                                                usage.get('cache_creation_input_tokens') or 0) or 0,
                          cache_write_1h=cw.get('ephemeral_1h_input_tokens') or 0)
                 msgs.append((at, m.get('model') or 'desconhecido', u))
-    roles = [(at, calls.get(uid, 'desconhecido'), tokens) for at, uid, tokens in subs]
+    roles = []
+    for at, aid, uid, tokens in subs:
+        info = ledger.role(aid, uid)
+        roles.append((at, info['tipo'].split(':')[-1], tokens, set(TASK_ID.findall(info.get('descricao') or ''))))
     return msgs, roles, asks
 
 
@@ -159,9 +169,12 @@ def build(repo, transcripts=None, now=None):
         for w in hit:
             w['tokens'] += tokens // len(hit)
             w['cost_usd'] += cost / len(hit)
-    for at, role, tokens in roles:
-        for w in _hits(wins, at, now):
-            w['roles'][role] = w['roles'].get(role, 0) + tokens
+            w['roles'][MAIN_ROLE] = w['roles'].get(MAIN_ROLE, 0) + tokens // len(hit)
+    for at, role, tokens, named in roles:
+        hit = _hits(wins, at, now)
+        hit = [w for w in hit if w['task'] in named] or hit
+        for w in hit:
+            w['roles'][role] = w['roles'].get(role, 0) + tokens // len(hit)
     for at in asks:
         for w in _hits(wins, at, now):
             w['questions'] += 1
@@ -177,6 +190,21 @@ def build(repo, transcripts=None, now=None):
     with io.open(os.path.join(out, 'METRICAS.md'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(render(states, wins, now))
     return wins
+
+
+def overlap(wins, now):
+    """Paralelo medido: tasks com janela sobreposta a outra task e o maior número rodando junto."""
+    spans = [(_ts(w['start']), _ts(w['end']) if w['end'] else now, w['task'])
+             for w in wins if w['phase'] != 'bloqueio']
+    shared = set()
+    for i, (s1, e1, t1) in enumerate(spans):
+        for s2, e2, t2 in spans[i + 1:]:
+            if t1 != t2 and s1 < e2 and s2 < e1:
+                shared.update((t1, t2))
+    peak = 0
+    for s, _, _ in spans:
+        peak = max(peak, len({t for s2, e2, t in spans if s2 <= s < e2}))
+    return {'tasks': sorted(shared), 'peak': peak}
 
 
 def _dur(seconds):
@@ -227,7 +255,13 @@ def render(states, wins, now):
         lines.append('| %s | %d | %s | %d | %s | %d | %s | %d%% |' % (
             cls, len(tasks.get(cls, ())), key, a['n'], _dur(a['time']), a['tokens'], _usd(a['cost']),
             round(100 * a['cost'] / total)))
-    lines += ['', '## Por papel', '', '| Papel | Tokens |', '|---|---:|']
+    par = overlap(wins, now)
+    lines += ['', '## Paralelo', '',
+              'Tasks com janela sobreposta a outra: %d%s. Maior número de tasks ao mesmo tempo: %d.'
+              % (len(par['tasks']), ' (%s)' % ', '.join(par['tasks']) if par['tasks'] else '', par['peak'])]
+    lines += ['', '## Por papel', '',
+              '`%s` é a sessão principal; os outros papéis são subagentes.' % MAIN_ROLE, '',
+              '| Papel | Tokens |', '|---|---:|']
     lines += ['| %s | %d |' % (r, t) for r, t in sorted(roles.items(), key=lambda kv: -kv[1])] or ['| — | 0 |']
     lines += ['', '## Onde travou', '',
               '| Task | Classe | Estado | Ciclos | Bloqueios | Quedas | Fase mais longa | Último placar |',

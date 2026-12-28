@@ -1,5 +1,5 @@
 ---
-description: Traz um projeto do kit bks para o bkhar. Confere o layout, cria o que falta pelos templates, troca /bks: por /bkhar: no WORKFLOW.md e no CLAUDE.md e grava o .bkhar.json. Não commita.
+description: Traz um projeto do kit bks para o bkhar — confere o layout, cria o que falta, troca /bks: por /bkhar: e grava o .bkhar.json. Com --to 4, leva um projeto do bkhar para a estrutura enxuta da 4.0.0, com a tag antes-da-4 como ponto de volta. Não commita.
 ---
 
 Migre o projeto atual do plugin `bks` para o `bkhar`. Rode com a sessão aberta **na raiz do repo
@@ -8,6 +8,9 @@ abrir a sessão na pasta do projeto.
 
 O layout do projeto não muda: o que muda é quem o lê. Projeto que não passar por aqui continua
 funcionando com `/bks:*`; os dois plugins convivem até o fim da migração.
+
+Com `--to 4`, pule para a seção "Para a estrutura da 4.0.0". Projeto ainda no `bks` passa antes
+pela migração normal, abaixo, e commita.
 
 ## Passo 1 — conferir antes de mexer
 
@@ -25,8 +28,7 @@ funcionando com `/bks:*`; os dois plugins convivem até o fim da migração.
 | `JOURNAL.md` | cria pelo template, com a entrada da migração |
 | `.bks-profile.json` | pergunta o perfil (Passo 2) |
 | `brain/` | cria a pasta pelo template |
-| `specs/features/`, `specs/tests/`, `specs/tasks/` | cria as pastas vazias |
-| `docs/library/architecture/models/`, `docs/library/architecture/render/`, `docs/library/site/` | cria as pastas vazias; `outputs/ARCH-*.md` antigo não se move: o próximo `/bkhar:arch` o lê como entrada |
+| `specs/features/` | cria a pasta vazia; `specs/tests/` e `specs/tasks/` que já existem ficam |
 
 Mostre a tabela e espere o ok antes de criar qualquer coisa.
 
@@ -85,6 +87,41 @@ git commit -m "chore: migra para o bks-harness"
 
 Depois do commit, o próximo passo é abrir a sessão de novo e rodar `/bkhar:brain` para conferir que
 o retomar funciona.
+
+## Para a estrutura da 4.0.0 (`--to 4`)
+
+Leva o projeto à estrutura do `ADR-037`: `docs/` com BRIEF, ARCHITECTURE, CONTEXT, `input/` e
+`design/`, sem `docs/canonical/` nem `docs/history/`. O que sai da árvore fica na tag `antes-da-4`.
+
+1. **Conferir.** Se o `WORKFLOW.md` ou o `CLAUDE.md` ainda citam `/bks:`, pare: o projeto migra
+   antes para o `bkhar`. Se o `STATUS.md` mostra task em andamento, avise e pergunte se segue.
+2. **Plano.** Rode e cole a saída:
+
+   ```
+   python ${CLAUDE_PLUGIN_ROOT}/scripts/migrate4.py plan .
+   ```
+
+   Com `bloqueio`, pare e diga o que destrava: commitar a mudança pendente, tirar o arquivo não
+   rastreado da pasta que sai, ou decidir à mão o destino do que está em subpasta de
+   `docs/canonical/`. Sem bloqueio, mostre o plano e **espere o ok**. Com a nota de BRIEF não
+   aprovado, diga que PRD, PLAN e ARCH ficam até o `/bkhar:shape` aprovar o BRIEF; depois disso,
+   rodar de novo os absorve.
+3. **Aplicar.** Com o ok:
+
+   ```
+   python ${CLAUDE_PLUGIN_ROOT}/scripts/migrate4.py apply .
+   ```
+
+   Ele põe a tag no commit atual e só depois move e remove, com `git mv` e `git rm`. Se havia
+   `docs/library/`, regere o catálogo e o dashboard no lugar novo com
+   `python ${CLAUDE_PLUGIN_ROOT}/scripts/library.py index .` e `library.py build .`.
+4. **Registrar.** No `STATUS.md`, troque os caminhos antigos do mapa de documentos pelos novos. No
+   topo do `JOURNAL.md`, uma entrada "Migrado para a estrutura da 4.0.0", com o que saiu e a tag.
+   O `CLAUDE.md` e o `WORKFLOW.md` do projeto que citam `docs/canonical/` passam a citar `docs/`.
+5. **Mostrar, não commitar.** `git status --short` e o commit sugerido:
+   `git commit -m "chore: migra para a estrutura da 4.0.0"`. Para desfazer antes do commit:
+   `git restore --source=HEAD --staged --worktree .` e `git tag -d antes-da-4`. Depois do commit,
+   `git show antes-da-4:<caminho>` devolve qualquer arquivo que saiu.
 
 ## Regras
 

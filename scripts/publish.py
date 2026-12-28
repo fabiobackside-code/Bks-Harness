@@ -18,6 +18,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'hooks', 'scripts'))
+import _gitexe as gitexe  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ALLOW = (
@@ -50,7 +53,7 @@ def allowed(rel):
 
 
 def tracked_files(root):
-    out = subprocess.run(['git', 'ls-files', '-z'], cwd=root, capture_output=True, check=True)
+    out = subprocess.run([gitexe.git(root), 'ls-files', '-z'], cwd=root, capture_output=True, check=True)
     return [p for p in out.stdout.decode('utf-8').split('\0') if p]
 
 
@@ -139,11 +142,11 @@ def external_changes(output, dest):
 
 def incoming(dest, patch_path):
     """Grava o patch das mudanças do público desde a última publicação; devolve o caminho ou None."""
-    last = subprocess.run(['git', '-C', dest, 'log', '-1', '--format=%H', '--', MANIFEST],
+    last = subprocess.run([gitexe.git(dest), '-C', dest, 'log', '-1', '--format=%H', '--', MANIFEST],
                           capture_output=True, text=True).stdout.strip()
     if not last:
         return None
-    diff = subprocess.run(['git', '-C', dest, 'diff', '--binary', last, 'HEAD', '--', '.',
+    diff = subprocess.run([gitexe.git(dest), '-C', dest, 'diff', '--binary', last, 'HEAD', '--', '.',
                            ':(exclude)%s' % MANIFEST], capture_output=True).stdout
     os.makedirs(os.path.dirname(patch_path), exist_ok=True)
     with open(patch_path, 'wb') as fh:
@@ -155,7 +158,7 @@ def tag_hint(root, dest):
     v = version(root)
     if not v:
         return None
-    tags = subprocess.run(['git', '-C', dest, 'tag', '-l', 'v' + v], capture_output=True, text=True).stdout
+    tags = subprocess.run([gitexe.git(dest), '-C', dest, 'tag', '-l', 'v' + v], capture_output=True, text=True).stdout
     if tags.strip():
         return 'a tag v%s já existe no público: a versão do plugin.json não mudou desde a última' % v
     return ('versão %s: depois do merge da release na main do público, rode no clone '

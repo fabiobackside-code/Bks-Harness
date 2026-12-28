@@ -89,7 +89,7 @@ Para consulta, a ficha tem só Código, Executor, Entrada, Ports lidas, Saída e
 
 ## 6. Tasks desta Feature
 
-Preenchido após execução de `/bks-sdd --feature-task`.
+Preenchido pelo `/bkhar:tasks`, no fluxo sem BRIEF. No `/bkhar:feature`, as tasks ficam no mesmo arquivo da feature.
 Enquanto vazio, o status desta feature é "Aprovada" mas não "Em execução".
 
 | ID | Descrição | Dependência |
@@ -105,8 +105,8 @@ Enquanto vazio, o status desta feature é "Aprovada" mas não "Em execução".
 
 ## 8. Test Spec
 
-Preenchido após execução de `/bks-sdd --feature-tests` (Fase 5.2).
-Enquanto não aprovado, o comando `/bks-sdd --feature-task` fica bloqueado para esta feature.
+Preenchido quando o `tester` escreve os cenários.
+Enquanto não aprovado, as tasks desta feature não se escrevem.
 
 - **Arquivo:** `spec/tests/TEST-[nome].md`
 - **Status:** *(pendente | Draft | Aprovada)*
@@ -125,7 +125,7 @@ Draft → Review → Aprovada → Em execução → Concluída
 ```
 - `Draft`: gerado pela skill, ainda não revisado pelo usuário
 - `Review`: usuário está revisando critérios de aceite
-- `Aprovada`: usuário aprovou — pronto para `/bks-sdd --feature-task`
+- `Aprovada`: usuário aprovou — pronto para as tasks
 - `Em execução`: tasks geradas e pelo menos uma em andamento
 - `Concluída`: todos os critérios de aceite verificados
 
@@ -152,7 +152,7 @@ Para projetos .NET, TypeScript ou Go: campo `Padrão de implementação` obrigat
 da transação por código. Ver `references/txc-guidelines.md` Seções 3 e 6 para os executores e a
 ficha.
 
-**Tasks (§6):** Preenchido automaticamente por `/bks-sdd --feature-task`.
+**Tasks (§6):** Preenchido com as tasks da feature.
 Não preencher manualmente — a skill atualiza esta seção e cria os arquivos correspondentes.
 **Atenção:** o `--feature-task` só é desbloqueado após o `TEST-[nome].md` correspondente
 estar com `Status: Aprovada` (§8). Ver Fase 5.2.
@@ -160,7 +160,7 @@ estar com `Status: Aprovada` (§8). Ver Fase 5.2.
 **Rastreabilidade (§7):** A skill preenche automaticamente com base no projeto e plano em foco.
 Verificar se os números de seção do PRD estão corretos após geração.
 
-**Test Spec (§8):** Preenchido automaticamente por `/bks-sdd --feature-tests`.
+**Test Spec (§8):** Preenchido com os cenários do `tester`.
 Não preencher manualmente — a skill cria o arquivo e atualiza o status nesta seção.
 
 ---

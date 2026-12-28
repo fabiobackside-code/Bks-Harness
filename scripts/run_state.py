@@ -13,19 +13,24 @@ Uso:
 """
 import argparse
 import glob
+import hashlib
 import io
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'hooks', 'scripts'))
+import _gitexe as gitexe  # noqa: E402
 import wave_graph  # noqa: E402
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 MAX_ATTEMPTS = 4
+HARNESS_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = ('passou', 'bloqueada', 'nao-reproduz')
 
 
@@ -57,7 +62,7 @@ def _read(path):
 def _graph(repo):
     graph = wave_graph.load(repo)
     if graph is None:
-        raise StateError('outputs/GRAPH-{projeto}.json não encontrado')
+        raise StateError('sem grafo: nem outputs/GRAPH-{projeto}.json nem feature aprovada com tasks')
     problems = wave_graph.validate(graph)
     if problems:
         raise StateError('grafo inválido: %s' % '; '.join(problems))
@@ -81,6 +86,48 @@ def _save(repo, task, event):
     return task
 
 
+def harness(repo=None):
+    """Impressão do harness: commit e mudança local rastreada; None fora de git."""
+    try:
+        exe = gitexe.git(repo)
+    except OSError:
+        return None
+
+    def git(*args):
+        r = subprocess.run((exe, '-C', HARNESS_ROOT) + args, capture_output=True)
+        return r.stdout if r.returncode == 0 else None
+    head = git('rev-parse', 'HEAD')
+    diff = git('diff', 'HEAD', '--no-ext-diff', '--binary')
+    if head is None or diff is None:
+        return None
+    return {'commit': head.decode().strip(), 'local': hashlib.sha1(diff).hexdigest() if diff else None}
+
+
+def _run(repo):
+    path = os.path.join(run_dir(repo), 'run.json')
+    return _read(path) if os.path.exists(path) else {'pausado': False}
+
+
+def _write_run(repo, data):
+    data['atualizado'] = now()
+    _write(os.path.join(run_dir(repo), 'run.json'), data)
+
+
+def harness_changed(repo):
+    """Motivo quando o harness mudou desde o início da onda; vazio quando está igual."""
+    saved = _run(repo).get('harness')
+    if not saved:
+        return ''
+    current = harness(repo)
+    if current == saved:
+        return ''
+    if current is None:
+        return 'o harness deixou de ser legível pelo git desde o início da onda'
+    if current['commit'] != saved['commit']:
+        return 'o harness passou de %s para %s no meio da onda' % (saved['commit'][:7], current['commit'][:7])
+    return 'o harness ganhou mudança local não commitada no meio da onda'
+
+
 def init(repo):
     graph = _graph(repo)
     created = []
@@ -90,24 +137,29 @@ def init(repo):
             if os.path.exists(path):
                 continue
             t = next(x for x in graph['tasks'] if x['id'] == tid)
+            closed = tid in (graph.get('concluidas') or [])
             task = {'id': tid, 'onda': n, 'titulo': t.get('titulo', ''), 'tipo': t['tipo'],
                     'papel': t['papel'], 'lente': t.get('lente'), 'modelo': None,
-                    'estado': 'pendente', 'tentativa': 0, 'worktree': None, 'inicio': None,
-                    'fim': None, 'custo_usd': None, 'eventos': []}
+                    'estado': 'passou' if closed else 'pendente', 'tentativa': 0, 'worktree': None,
+                    'inicio': None, 'fim': None, 'custo_usd': None, 'eventos': []}
             _save(repo, task, 'criada')
             created.append(tid)
-    if not os.path.exists(os.path.join(run_dir(repo), 'run.json')):
-        _write(os.path.join(run_dir(repo), 'run.json'), {'pausado': False, 'atualizado': now()})
+    run = _run(repo)
+    busy = any(s not in ('pendente',) + RESULTS for s in state_map(repo).values())
+    if not busy or 'harness' not in run:
+        run['harness'] = harness(repo)
+    _write_run(repo, run)
     return created
 
 
 def paused(repo):
-    path = os.path.join(run_dir(repo), 'run.json')
-    return os.path.exists(path) and bool(_read(path).get('pausado'))
+    return bool(_run(repo).get('pausado'))
 
 
 def set_paused(repo, value):
-    _write(os.path.join(run_dir(repo), 'run.json'), {'pausado': bool(value), 'atualizado': now()})
+    run = _run(repo)
+    run['pausado'] = bool(value)
+    _write_run(repo, run)
 
 
 def state_map(repo):
@@ -120,6 +172,10 @@ def start(repo, tid, worktree=None, model=None):
         raise StateError('task %s não está no grafo' % tid)
     if paused(repo):
         raise StateError('execução pausada; retome antes de começar task')
+    changed = harness_changed(repo)
+    if changed:
+        raise StateError('%s; termine as tasks em curso e rode init para a próxima onda usar a versão nova'
+                         % changed)
     if tid not in wave_graph.ready(graph, repo, state_map(repo)):
         raise StateError('task %s não está liberada: entrada sem aprovar, produtor em curso ou teto de %d'
                          % (tid, wave_graph.MAX_PARALLEL))
@@ -214,7 +270,7 @@ def snapshot(repo):
     tasks.sort(key=lambda t: (t['onda'], t['id']))
     graph = wave_graph.load(repo)
     return {'tasks': tasks, 'waves': wave_graph.waves(graph) if graph else [],
-            'paused': paused(repo),
+            'paused': paused(repo), 'harness_mudou': harness_changed(repo),
             'ready': wave_graph.ready(graph, repo, state_map(repo)) if graph else []}
 
 
@@ -228,6 +284,8 @@ def render(repo):
             t['onda'], t['id'], t['papel'], t['modelo'] or '-', t['estado'], t['inicio'] or '-',
             '-' if t['custo_usd'] is None else 'US$ %.2f' % t['custo_usd']))
     lines.append('liberadas agora: %s' % (', '.join(snap['ready']) or 'nenhuma'))
+    if snap['harness_mudou']:
+        lines.append('harness congelado violado: %s' % snap['harness_mudou'])
     return '\n'.join(lines)
 
 

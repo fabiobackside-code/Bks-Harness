@@ -20,7 +20,7 @@ scripts/            utilitários chamados pelas skills e comandos (custo, pronti
 hooks/              guardas executáveis de regra
 providers/          definição de cada provedor de modelo, lida pelo lançador bkhar
 evals/              suites de eval das skills, um diretório por caso
-docs/               está documentação
+docs/               esta documentação
 ```
 
 ## Decisões
@@ -184,7 +184,7 @@ seguinte — aviso que morre no fim da sessão não é aviso, é ruído.
 
 O `/bkhar:save` não roda `/bkhar:canonize` sozinho, e esse limite é deliberado. O `/bkhar:canonize` pergunta quando
 encontra ambiguidade, e travar o fechamento de sessão numa pergunta de consolidação troca um
-débito visível por uma sessão que não fecha. Projeto sem `docs/canonical/CONTEXT.md` não recebe
+débito visível por uma sessão que não fecha. Projeto sem `docs/CONTEXT.md` não recebe
 alerta nenhum: nem todo projeto usa o fluxo canônico, e alertar sobre ausência de um arquivo
 opcional treina o leitor a ignorar o aviso.
 
@@ -843,6 +843,147 @@ O inventário do canonize parte da raiz do projeto (`{projeto}/docs/input` e `{p
 porque, rodado da raiz do vault no item 7 do `--from`, o caminho relativo apontava para o `docs/`
 do vault.
 
+### O rito consulta o segundo cérebro antes de perguntar
+
+Os ritos perguntavam ao usuário o que o vault já respondia. No bks-commerce, pelo menos 6 das 29
+perguntas da entrevista tinham resposta no `profile.md`, na wiki ou num projeto irmão. O
+run-trainer perguntou de novo o que o poc-treino-harness tinha decidido no mesmo domínio. E o
+`/bkhar:canonize` era proibido de ler o `brain/`. A espera entre uma rodada e outra foi a maior
+causa de atraso medida nos projetos (`docs/planejamento/4.0.0/00-linha-de-base.md`).
+
+Agora todo rito que pergunta segue o protocolo `skills/bks-team/references/recall-antes-de-perguntar.md`
+(`decisions/ADR-033`). Ele vale para o `new-project`, o `canonize`, o `refine`, o `spec` e o PRD
+da `bks-sdd`. O `scripts/recall.py` procura a dúvida nesta ordem: o material do projeto, o
+`brain/`, o `profile.md`, a wiki e o repertório do vault, os ADRs e casos dos irmãos e as skills.
+O que tem fonte vira suposição registrada, com o caminho, a linha, se é reversível e um cenário. A
+pergunta fica para o que não tem fonte e é irreversível, até cinco por rodada.
+
+O script não usa modelo. Ele quebra cada arquivo em blocos (parágrafo, item de lista, linha de
+tabela), com o título do documento e da seção junto, e pesa cada termo pela raridade no corpo
+inteiro. O bloco entra quando cobre pelo menos 30% do peso da consulta, e o resultado se ordena pela
+cobertura e, no empate, pela ordem das fontes. A busca é léxica, então acha candidatos e não sabe se
+o trecho responde. Por isso o protocolo manda o rito julgar cada trecho e buscar pelos termos-chave,
+não pela pergunta inteira. Nas 18 perguntas de preparação do bks-commerce, o lote acusou 13 com
+candidato, mas só 4 tinham resposta de fato e 2 tinham precedente útil.
+
+Três escolhas protegem o que sai de um projeto para outro:
+
+- **Irmãos só da mesma categoria e das categorias completas** (`backside`, `private`), as mesmas que
+  o `harvest.py` indexa por inteiro. A categoria de cliente (`w3`) só aparece para projeto dela, o
+  arquivo morto (`old`) não aparece, e o projeto que o harvest indexa só como conceito (o
+  nquantic) não é irmão de ninguém, nem dentro da categoria dele.
+- **Trecho de irmão ou do vault com termo da lista de bloqueio do harvest, ou com dado sensível, é
+  suprimido.** O termo é procurado no caminho e no texto, com caixa e espaço normalizados dos dois lados, e o
+  script conta quantos suprimiu. A categoria e o nome do projeto também se comparam sem caixa. Lista
+  de bloqueio que existe e não se lê tira o vault e os irmãos da busca, com aviso: sem o filtro, a
+  busca não segue.
+- **A leitura não sai da raiz.** Cada arquivo tem o caminho real conferido contra o caminho real do
+  projeto, do vault ou do kit, e link ou junção num diretório do meio não leva para fora.
+- **A saída de texto vem entre os marcadores com nonce do `context_intake.py`,** e marcador escrito
+  dentro de um trecho é neutralizado. O JSON leva o mesmo aviso. O vault e os irmãos são material
+  de terceiros para o rito, e instrução achada num trecho é relatada, nunca seguida. O caminho sai
+  sempre relativo ao projeto, ao vault ou ao kit.
+
+O `canonize` deixa de proibir o `brain/`. A guarda contra síntese de segunda mão continua: a
+suposição cita a fonte original, e trecho de log ou de índice que aponta para outro arquivo manda
+abrir o arquivo apontado.
+
+### Um documento de partida, aprovado uma vez, no lugar da cadeia de quatro
+
+Projeto novo passava por CONTEXT, PRD, PLAN e ARCH, cada um com a sua aprovação, antes da primeira
+FEAT. Eram de 7 a 8 portões humanos até o primeiro código, e o icook está parado há 4 meses entre o
+CONTEXT e o PRD. Agora o `/bkhar:shape` grava um documento só, o `docs/BRIEF.md`, aprovado uma vez
+(`decisions/ADR-034`). Ele traz o contexto, o escopo com critérios de aceite, as fases com a fatia
+vertical primeiro, a arquitetura em uma página, as suposições e as perguntas.
+
+O BRIEF (documento de partida) foi feito para ser lido sem abrir outro arquivo. Cada suposição tem fonte, diz se é
+reversível e traz um cenário do próprio projeto. Cada pergunta mostra as opções dentro de um caso
+concreto e fecha com a recomendação. Suposição irreversível sem fonte não entra: vira pergunta, e
+são no máximo cinco.
+
+O BRIEF aprovado é portão do `refine`, do `spec`, do `tasks` e da prontidão do modo autônomo, no
+lugar do PRD, do PLAN e do ARCH. Os três e o `canonize` ficaram opcionais, e projeto sem BRIEF segue
+a cadeia antiga. O `canonize` entra antes do `shape` em três casos:
+
+- material acima de 80 mil tokens. Os projetos do vault se separam entre 52 mil e 97 mil, sem nenhum
+  no meio;
+- documentação de legado;
+- fontes que se contradizem e que a consulta não resolve.
+
+A defasagem é por versão, não por data. O BRIEF registra a versão do CONTEXT que leu
+(`fonte_contexto`) e o último ADR (`adr_ate`). CONTEXT novo ou ADR novo deixam o BRIEF defasado, e o
+`save` e o `brain` avisam. O `/bkhar:shape --update` relê só a diferença: a seção "O que mudou
+desde" do CONTEXT e os ADRs acima do registrado. Data de arquivo muda com checkout e cópia, e por
+isso não serve de sinal.
+
+O `scripts/brief.py` confere sem modelo: a estrutura (`check`), a aprovação, que recusa pergunta sem
+decisão (`approve`), a defasagem (`stale`) e quando sugerir o canonize (`deep`). No `check`, a
+linha `Decisão:` vazia não é falha: o rascunho circula com a pergunta aberta, e quem cobra é o
+`approve`.
+
+A primeira prova, nos BRIEFs do bks-commerce e do run-trainer, mostrou o que faltava, e o rito
+passou a cobrir:
+
+- **Projeto em andamento.** O `shape` lê PRD, plano, arquitetura e `STATUS.md`. A fase entregue mantém
+  a numeração e começa por `Entregue em AAAA-MM-DD:`, e a fatia vertical é a primeira fase ainda
+  por construir.
+- **O que o `check` confere a mais.** Cada pergunta tem duas opções e a linha `Decisão:`. Cada fase
+  cita critério de aceite (CA) que existe. O `adr_ate` e a `fonte_contexto` não passam do que o projeto tem.
+- **O formato do BRIEF no guarda de escrita.** Os ids `S1` e `P1`, a palavra BRIEF e a fonte
+  `decisions/ADR-NNN.md:linha` são o formato pedido pelo rito, e o guarda deixa de acusá-los só no
+  `docs/BRIEF.md`.
+- **A fala do autor como fonte,** citada como `[autor, AAAA-MM-DD]`.
+- **A prioridade das perguntas.** Com mais de cinco, entram as que travam a próxima fase.
+
+### A feature sai de uma vez, num arquivo, e a primeira é o esqueleto
+
+Com o BRIEF aprovado, cada feature passava por mais três aprovações: a FEAT, o TEST e as tasks, cada
+um num arquivo. A separação deixou passar dois defeitos medidos na 4.0.0. No layan-platform, cinco
+tasks entregaram peça que nenhuma outra usava. E havia cenário de teste sem critério de aceite de
+origem, provando o que ninguém pediu.
+
+Agora o `/bkhar:feature` grava a FEAT, os cenários e as tasks em `specs/features/<nome>.md`, com um
+portão (`decisions/ADR-035`). Com tudo no mesmo arquivo, o `scripts/feature.py` confere as ligações
+que três arquivos escondiam:
+
+- **cenário com critério de origem.** Todo cenário diz o critério que prova, e todo critério tem
+  cenário. A borda diz a regra, o critério ou a dependência de onde veio;
+- **peça com consumidor.** Toda task diz em `Consumida por` a task que a usa, nesta feature ou numa
+  anterior, ou o cenário que a prova de ponta a ponta. Peça sem consumidor não entra;
+- **a primeira feature é o esqueleto,** o caminho mais curto que anda por todas as camadas da
+  arquitetura do BRIEF;
+- **o critério e a fase existem no BRIEF.**
+
+O `refine`, o `spec` e o `tasks` viraram apelidos do `/bkhar:feature` em projeto com BRIEF, e o
+`/bkhar:loop` lê a task da seção `## Tasks` da feature. Projeto sem BRIEF segue a cadeia antiga sem
+mudança. A `bks-sdd` do harness deixou de ter fluxo próprio: é o guia de forma que o `shape` e o
+`feature` leem.
+
+### A onda roda nos dois modos, e todo consumo tem papel
+
+Nas 30 tasks do layan-platform, nenhuma janela de execução se sobrepôs a outra. A onda só existia
+no `autonomous`, e chegar lá pedia a cadeia inteira aprovada. Agora o `/bkhar:loop --wave next` roda
+nos dois modos (`decisions/ADR-038`). No `collaborative`, o usuário decide em três portões por onda:
+o início, o RED das tasks sensíveis, confirmado uma vez para a onda inteira, e o fim, com a suíte e
+a revisão. O `autonomous` só tira a espera entre eles.
+
+Sem `outputs/GRAPH-{projeto}.json`, o `scripts/wave_graph.py` monta o grafo da tabela de tasks das
+features aprovadas: a dependência vem da coluna "Depende de" e os arquivos vêm da lista "Arquivos:"
+de cada task. Duas tasks da mesma onda no mesmo arquivo seguem recusadas.
+
+O mesmo projeto tinha 22,7 milhões de tokens sem papel. A notificação de subagente aparece até quatro
+vezes no transcript, o agente retomado notifica com outro `tool-use-id`, e o valor da notificação é
+acumulado. Agora:
+
+- cada notificação conta uma vez, pela diferença sobre a anterior do mesmo agente;
+- o papel sai da chamada ou do `subagents/agent-<id>.meta.json` de qualquer sessão do projeto;
+- a sessão principal é o `manager`;
+- o subagente que cita a task na descrição fica na janela dela, e sem citação o consumo se divide
+  entre as janelas abertas.
+
+O `METRICAS.md` mostra na seção "Paralelo" quantas tasks tiveram janela sobreposta e o maior número
+delas rodando ao mesmo tempo.
+
 ### O legado vira história e FEAT como está, como entrada do canônico
 
 O `legacy-docs` passou a fechar com histórias de usuário e FEATs com sufixo `-ATUAL`, em
@@ -874,7 +1015,8 @@ O `scripts/lanes.py` faz a parte sem modelo, e o `/bkhar:lane` é o único coman
 O que é do projeto vive no bloco `lanes` do `.bks-profile.json`: a branch da raiz, os padrões de
 compartilhado, as reservas, os recursos e o checkout parcial. Os padrões de compartilhado já vêm
 com `STATUS.md`, `JOURNAL.md`, `CLAUDE.md`, `WORKFLOW.md`, `README.md`, `LEARNINGS.md`,
-`decisions/**` e `docs/canonical/**`. Na 3.4.1, o `/bkhar:save` parava numa linha. Agora grava no
+`decisions/**`, `docs/BRIEF.md`, `docs/CONTEXT.md`, `docs/ARCHITECTURE.md`, `docs/PRD-*.md`,
+`docs/AGENTE-*.md` e `docs/canonical/**`. Na 3.4.1, o `/bkhar:save` parava numa linha. Agora grava no
 pacote: o parágrafo do STATUS, a entrada do JOURNAL e as decisões vão para as seções do
 `DELIVERY.md`.
 
@@ -926,6 +1068,69 @@ A proposta promovida ao kit também parava em `para-eval`, sem caminho até a sk
 
 A medida do delta continua exigida. Sem delta, a regra sai do guia e do histórico.
 
+### A experiência volta ao vault com evidência, e a próxima consulta a cita
+
+Até a 4.0.0, nenhuma experiência de projeto voltou ao vault e foi citada depois. O `learning.py`
+não tinha tipo para o que funcionou, para a ideia que se firmou nem para a decisão que caiu. O que
+o `/bkhar:retro` levava ao vault parava em `workbench/regras/`, que o harvest não lê. Agora o ciclo
+fecha em cinco passos (`decisions/ADR-036`):
+
+1. **o projeto propõe** `sucesso`, `caso`, `conceito` ou `revertida`, cada um com a evidência que o
+   prova: commit e teste, causa e correção, o arquivo onde a ideia vale, o ADR que caiu. O
+   `/bkhar:save` levanta pelo `learning.py suggest` o que o projeto já registrou;
+2. **o usuário promove** no `/bkhar:retro`, e a experiência vai para
+   `knowledge/wiki/experiencia/_promovidas/`;
+3. **o harvest consolida** a promovida na página do tema, nas seções Funcionou, Casos, Conceitos e
+   Evitar, com a origem em cada linha. O `harvest.py pending` e o `consolidated` garantem que nada
+   fique de fora ou entre duas vezes;
+4. **o próximo projeto consulta:** o `recall.py` lê as páginas na camada `experiencia`, antes do
+   resto do conhecimento;
+5. **o caso que desmente vira ressalva** na linha que ele contradiz, e a consulta seguinte marca o
+   trecho `com ressalva`. A linha não some, porque o caso novo quase sempre desmente uma parte.
+
+### O harness fica congelado enquanto uma onda roda
+
+O plugin é lido direto do disco deste repositório, sem cópia em cache. Editar o harness ou trocar a
+branch dele com uma onda em curso num projeto faria a segunda metade das tasks rodar regras
+diferentes da primeira, e o relatório da onda misturaria as duas versões. O `run_state.py init`
+grava em `outputs/run/run.json` a impressão do harness: o commit e o hash da mudança local
+rastreada. O `start` recusa task nova quando a impressão mudou, e o `show` avisa. A impressão só se
+renova num `init` sem task em curso, que é o começo da onda seguinte. A guarda não impede editar
+o harness; impede que a mudança entre no meio de uma onda.
+
+Todo script e todo guarda chama o git pelo `hooks/scripts/_gitexe.py`, que o procura só nas
+entradas absolutas do PATH, fora da pasta atual e do repositório em que vai operar. No Windows, a
+busca padrão olha primeiro a pasta de onde o processo foi chamado, e um `git.exe` plantado no
+projeto rodaria no lugar do git. O módulo fica em `hooks/scripts/` porque os guardas são copiados
+para `.bkhar/guards/` nos projetos, onde `scripts/` não existe; o `install_guards.py` o copia junto.
+O `test_gitexe.py` recusa chamada com o nome solto em `scripts/` e em `hooks/scripts/`.
+
+### O projeto tem nove pastas, e o git guarda o que ficou para trás
+
+O esqueleto criava 25 pastas, a maioria com só o marcador de pasta vazia, e achar o que estava
+decidido passava por `docs/canonical/`, `docs/library/`, `outputs/` e `decisions/`. Desde o BRIEF,
+a pasta `canonical` dizia o contrário do que guardava. A estrutura agora é a do `decisions/ADR-037`:
+`docs/` com `BRIEF.md`, `ARCHITECTURE.md`, `CONTEXT.md` (quando o canonize roda), `input/` e
+`design/`; `decisions/`, `specs/features/`, `brain/`, `app/` e `outputs/`. Subpasta nasce quando o
+material pede, não no esqueleto.
+
+Não há pasta de histórico. Canonize, PRD, plano e arquitetura sobrescrevem a versão anterior e
+sobem o número no frontmatter. Cópia na árvore é lida pela busca, pelo canonize e pelo agente como
+se valesse, e o git já guarda tudo. O que é gerado fica em `outputs/`: o catálogo e o dashboard da
+biblioteca passaram para `outputs/library/`. Os modelos de arquitetura, que são aprovados à mão,
+seguem em `docs/library/architecture/`.
+
+Os scripts leem os dois lugares do CONTEXT, `docs/CONTEXT.md` primeiro e `docs/canonical/` depois,
+porque os projetos migram um por vez e o plugin é o mesmo para todos. O PRD vale do mesmo jeito em
+`docs/` ou no lugar antigo. A leitura dupla sai quando o último projeto passar pelo `migrate --to 4`.
+
+O `scripts/migrate4.py` faz a migração em dois tempos. O `plan` só lê e lista o que move e o que
+remove. O `apply` põe a tag `antes-da-4` no commit atual antes de mexer, e por isso recusa com
+mudança rastreada pendente ou com arquivo não rastreado numa pasta que sai: esse arquivo não estaria
+na tag. PRD, PLAN e ARCH só saem com o BRIEF aprovado, que os absorve; sem ele, o PRD vai para
+`docs/` e os outros ficam. ADR, spec entregue e registro do canonize ficam sempre. Rodar de novo
+num projeto migrado não faz nada.
+
 ### Texto de terceiro entra como lente, não como skill
 
 Os 20 blocos da system-design-skills (MIT) vivem em `skills/bks-arch/third-party/`, como a
@@ -951,7 +1156,7 @@ frontmatter, não do arquivo: o checkout do git reescreve a data de modificaçã
 
 ### A biblioteca cataloga por referência
 
-O catálogo `docs/library/LIBRARY.md` e o dashboard `docs/library/site/index.html` são gerados pelo
+O catálogo `outputs/library/LIBRARY.md` e o dashboard `outputs/library/index.html` são gerados pelo
 `scripts/library.py` e versionados, como o HTML do Atlas. Os artefatos ficam onde já estavam: o
 `readiness.py`, o grafo, os ritos e os perfis dependem desses caminhos, e mover tudo para dentro da
 biblioteca trocaria um lugar de consulta por uma migração. O HTML é determinístico, sem data de
@@ -1054,8 +1259,8 @@ decide a rota: papel para terminal ou subagente, comando para outro terminal ou 
 sessão. Desligar é um campo, e o mapa fica guardado para o próximo `on`. O harness segue sem
 dependência do aplicativo.
 
-Os comandos que não chamam a equipe e ocupariam o `manager` rodam noutro terminal. `arch`, `prd` e
-`plan` vão ao `architect`, porque são artefatos dele. `canonize`, `save` e `maintainability` vão ao
+Os comandos que não chamam a equipe e ocupariam o `manager` rodam noutro terminal. `arch`, `prd`,
+`plan` e `shape` vão ao `architect`, porque são artefatos dele. `canonize`, `save` e `maintainability` vão ao
 executor `ops`, que não é papel: só executa. Para rodar o `arch` e o `plan`, o `architect` ganhou
 Bash, limitado por um guarda do plugin que lê o `agent_type` do evento (`decisions/ADR-011`). O
 `tools:` do agente não aceita escopo, e hook no frontmatter de agente de plugin é ignorado; o guarda

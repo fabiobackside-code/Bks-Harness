@@ -22,11 +22,11 @@ if hasattr(sys.stdout, 'reconfigure'):
 
 ROLES = ('architect', 'developer', 'tester', 'quality', 'security', 'scribe')
 NO_BASH = ('quality', 'security', 'scribe')
-DELEGABLE = ('arch', 'prd', 'plan', 'canonize', 'save', 'maintainability')
-NEEDS_BASH = ('arch', 'plan', 'save')
+DELEGABLE = ('arch', 'prd', 'plan', 'canonize', 'shape', 'save', 'maintainability')
+NEEDS_BASH = ('arch', 'plan', 'shape', 'save')
 DEFAULT = {'enabled': True, 'manager': 'manager', 'roles': {r: r for r in ROLES},
            'executors': {'ops': 'ops'}, 'notes': {'status': 'status'},
-           'delegate': {'arch': 'architect', 'prd': 'architect', 'plan': 'architect',
+           'delegate': {'arch': 'architect', 'prd': 'architect', 'plan': 'architect', 'shape': 'architect',
                         'canonize': 'ops', 'save': 'ops', 'maintainability': 'ops'}}
 
 

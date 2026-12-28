@@ -10,8 +10,11 @@ import stat
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'hooks', 'scripts'))
+import _gitexe as gitexe  # noqa: E402
+
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GUARDS = ('secret_guard.py', 'no_dispatcher.py', 'comment_budget.py', 'dotnet_project.py', '_common.py')
+GUARDS = ('secret_guard.py', 'no_dispatcher.py', 'comment_budget.py', 'dotnet_project.py', '_common.py', '_gitexe.py')
 HOSTS = ('github', 'gitlab', 'none')
 MARK = 'bkhar-guards'
 GITLAB_JOB = '.bkhar/guards/gitlab-ci.yml'
@@ -23,7 +26,7 @@ def kit_version():
 
 
 def git(project, *args):
-    return subprocess.run(['git', *args], cwd=project, capture_output=True, text=True)
+    return subprocess.run([gitexe.git(project), *args], cwd=project, capture_output=True, text=True)
 
 
 def copy_template(name, dest):

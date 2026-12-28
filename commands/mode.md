@@ -24,14 +24,15 @@ Uso: `/bkhar:mode` · `/bkhar:mode collaborative` · `/bkhar:mode autonomous`
 **Para `autonomous`:**
 
 - Saída 1 (RECUSADA): não troque. Agrupe o que falta por nível e diga, para cada item, o comando que
-  o resolve (`/bkhar:canonize`, `/bkhar:prd`, `/bkhar:plan`, `/bkhar:arch` — ou `/bkhar:arch --update`
-  quando o nível Arquitetura aponta defasagem — ou responder à questão em aberto). Pare.
+  o resolve (`/bkhar:shape` ou `/bkhar:shape --update` no nível Brief; `/bkhar:canonize`,
+  `/bkhar:prd`, `/bkhar:plan`, `/bkhar:arch` — ou `/bkhar:arch --update` quando o nível Arquitetura
+  aponta defasagem — sem BRIEF; ou responder à questão em aberto). Pare.
 - Saída 0 (CONCEDIDA): mostre os avisos e o que muda no projeto:
   - `refine` e `spec` sem pergunta ao usuário; cada resposta presumida vai para
     `decisions/SUPOSICOES.md`;
-  - portões do usuário: PRD, PLAN e ARCH (já aprovados), contratos da onda de desenho (em `poc`, a
+  - portões do usuário: o BRIEF, ou PRD, PLAN e ARCH sem BRIEF (já aprovados), contratos da onda de desenho (em `poc`, a
     revisão sem bloqueante os aprova), entrega final;
-  - `/bkhar:loop --wave N` passa a rodar as ondas do grafo.
+  - `/bkhar:loop --wave N` segue de uma onda para a outra sem os três portões do `collaborative`.
 
   Em `rigor: completo` ou `mvp`, diga que os contratos da onda de desenho continuam com o usuário.
 

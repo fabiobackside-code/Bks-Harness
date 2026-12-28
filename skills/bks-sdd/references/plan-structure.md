@@ -90,7 +90,6 @@ Remover itens conforme forem resolvidos. Plano pronto para execução quando est
 ## 7. Fontes
 
 - `PRD-[nome].md`: base principal do plano
-- `workspace-[nome]/research/PRD.md`: contexto macro do workspace *(se consultado)*
 - [outros arquivos ou referências usadas no planejamento]
 ```
 

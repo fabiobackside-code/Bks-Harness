@@ -20,8 +20,8 @@ API, domínio, banco. Se a API ainda não existe, o projeto precisa de `fullstac
 | Fase | Produz |
 |---|---|
 | entrada | `docs/input/` |
-| consolidação | `docs/canonical/CONTEXT.md` |
-| produto | `docs/canonical/PRD-{projeto}.md` |
+| consolidação | `docs/CONTEXT.md` |
+| produto | `docs/PRD-{projeto}.md` |
 | design | telas, fluxos, sistema visual em `docs/design/` |
 | mocks | protótipo navegavel em `outputs/mocks/` |
 | especificação | `specs/features/`, `specs/tests/` |

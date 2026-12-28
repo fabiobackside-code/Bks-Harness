@@ -216,9 +216,97 @@ def test_inbox():
         shutil.rmtree(root)
 
 
+FEATURE = """---
+tipo: feature
+nome: reserva
+fase: 1
+fatia: esqueleto
+status: aprovada
+relacionada: —
+atualizado: 2026-12-24
+---
+
+## Tasks
+
+| ID | Título | Classe | Peça | Depende de | Consumida por | Cenários | Status |
+|---|---|---|---|---|---|---|---|
+| T-001 | porta | produto | `Porta` | — | T-002 | C1 | Concluída |
+| T-002 | adapter | produto | `Adapter` | T-001 | C1 | C1 | Pendente |
+| T-003 | tela | produto | `Tela` | T-001 | C1 | C1 | Pendente |
+"""
+
+
+def test_feature_graph():
+    print('\nonda a partir da feature, sem GRAPH')
+    root = tempfile.mkdtemp()
+    try:
+        write(root, 'specs/features/reserva.md', FEATURE)
+        rs.init(root)
+        check('task concluída na tabela nasce como passou', load(root, 'T-001')['estado'] == 'passou')
+        rs.start(root, 'T-002', model='sonnet')
+        rs.start(root, 'T-003', model='sonnet')
+        both = [load(root, t)['estado'] for t in ('T-002', 'T-003')]
+        check('T-002 e T-003 em curso ao mesmo tempo', all(s.startswith('em curso') for s in both), both)
+    finally:
+        shutil.rmtree(root)
+
+
+def test_frozen_harness():
+    print('\nharness congelado durante a onda')
+    import subprocess
+
+    def git(cwd, *args):
+        subprocess.run(('git', '-C', cwd, '-c', 'user.email=t@t', '-c', 'user.name=t') + args,
+                       check=True, capture_output=True)
+
+    kit, root = tempfile.mkdtemp(), tempfile.mkdtemp()
+    saved = rs.HARNESS_ROOT
+    try:
+        git(kit, 'init', '-q')
+        write(kit, 'skills/x.md', 'v1\n')
+        git(kit, 'add', '-A')
+        git(kit, 'commit', '-qm', 'v1')
+        rs.HARNESS_ROOT = kit
+        graph = {'projeto': 'p', 'tasks': [
+            {'id': 'T-%03d' % i, 'titulo': 't%d' % i, 'tipo': 'construcao', 'papel': 'developer', 'lente': None,
+             'depende_de': [], 'consome': [], 'produz': ['app/m%d' % i], 'arquivos': ['app/m%d/a.cs' % i]}
+            for i in (1, 2)]}
+        write(root, 'outputs/GRAPH-p.json', json.dumps(graph))
+        rs.init(root)
+        check('init grava a impressão do harness', rs._run(root).get('harness', {}).get('commit'))
+        rs.set_paused(root, True)
+        rs.set_paused(root, False)
+        check('pausar e retomar não apagam a impressão', rs._run(root).get('harness'))
+        rs.start(root, 'T-001')
+        check('harness igual: nada a acusar', rs.harness_changed(root) == '')
+
+        write(kit, 'skills/x.md', 'v2 local\n')
+        check('mudança local no harness é acusada', 'local' in rs.harness_changed(root), rs.harness_changed(root))
+        git(kit, 'commit', '-qam', 'v2')
+        check('commit novo no harness é acusado', 'no meio da onda' in rs.harness_changed(root), rs.harness_changed(root))
+        try:
+            rs.start(root, 'T-002')
+            check('task nova recusada com o harness mudado', False)
+        except rs.StateError as exc:
+            check('task nova recusada com o harness mudado', 'harness' in str(exc), str(exc))
+        check('o show avisa', 'harness congelado violado' in rs.render(root), rs.render(root))
+        rs.init(root)
+        check('init com task em curso não renova a impressão', rs.harness_changed(root) != '')
+        rs.finish(root, 'T-001', 'passou')
+        rs.init(root)
+        check('init sem task em curso adota a versão nova', rs.harness_changed(root) == '')
+        rs.start(root, 'T-002')
+        check('a task segue depois do init', rs.get(root, 'T-002')['estado'] == 'em curso')
+    finally:
+        rs.HARNESS_ROOT = saved
+        shutil.rmtree(kit, ignore_errors=True)
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def main():
     print('testes do run_state.py')
-    for fn in (test_lifecycle, test_refusals, test_not_reproduced, test_pause_and_show, test_inbox):
+    for fn in (test_lifecycle, test_refusals, test_not_reproduced, test_pause_and_show, test_inbox,
+               test_feature_graph, test_frozen_harness):
         fn()
     print('\n%d verificacoes, %d falhas' % (checks, len(failures)))
     return 1 if failures else 0
